@@ -1687,6 +1687,8 @@ function updateWorld(dt) {
     handbrake: (keys.handbrake || touch.handbrake) ? 1 : 0,
     tuning: {
       ...getVehicleTuning(garageState, { engineLevel, handlingLevel }),
+      maxSpeed: getVehicleTuning(garageState, { engineLevel, handlingLevel }).maxSpeed * (1 - vehicleDamage * .0025),
+      acceleration: getVehicleTuning(garageState, { engineLevel, handlingLevel }).acceleration * (1 - vehicleDamage * .001),
       brakePower: getVehicleTuning(garageState, { engineLevel, handlingLevel }).brakePower + handlingLevel * 3,
       steeringScale: getVehicleTuning(garageState, { engineLevel, handlingLevel }).steeringScale * steeringSensitivity
     }
