@@ -1556,7 +1556,7 @@ function updateEngineAudio(){
   const now=engineAudio.ctx.currentTime;
   engineAudio.osc.frequency.setTargetAtTime(38+rpm*.018,now,.08);
   engineAudio.harmonic.frequency.setTargetAtTime(76+rpm*.036,now,.08);
-  engineAudio.gain.gain.setTargetAtTime(gameStarted&&!paused?.035:.0001,now,.12);
+  engineAudio.gain.gain.setTargetAtTime((gameStarted && !paused) ? 0.035 : 0.0001,now,.12);
   engineAudio.filter.frequency.setTargetAtTime(260+rpm*.12,now,.1);
 }
 
