@@ -1390,6 +1390,39 @@ for (let i = 0; i < 10; i++) {
   world.add(npc); traffic.push(npc);
 }
 
+// First-person cockpit: lightweight original geometry, shown only in the player's cockpit camera.
+const cockpit = new THREE.Group();
+cockpit.visible = false;
+car.add(cockpit);
+const cockpitDash = new THREE.Mesh(new THREE.BoxGeometry(1.82,.24,.62), new THREE.MeshStandardMaterial({color:0x111a20,roughness:.42,metalness:.28}));
+cockpitDash.position.set(0,1.19,-.92); cockpit.add(cockpitDash);
+const dashTop = new THREE.Mesh(new THREE.BoxGeometry(1.9,.075,.68), new THREE.MeshStandardMaterial({color:0x263139,roughness:.55,metalness:.18}));
+dashTop.position.set(0,1.34,-.88); cockpit.add(dashTop);
+const instrumentPanel = new THREE.Mesh(new THREE.BoxGeometry(.64,.27,.035), new THREE.MeshStandardMaterial({color:0x071117,emissive:0x0c3440,emissiveIntensity:.75,roughness:.22}));
+instrumentPanel.position.set(-.48,1.39,-1.19); cockpit.add(instrumentPanel);
+const centerScreen = new THREE.Mesh(new THREE.BoxGeometry(.48,.28,.035), new THREE.MeshStandardMaterial({color:0x07131b,emissive:0x07506a,emissiveIntensity:.9,roughness:.2}));
+centerScreen.position.set(.43,1.39,-1.18); cockpit.add(centerScreen);
+const screenTextMat = new THREE.MeshStandardMaterial({color:0x8be8f2,emissive:0x2a9eb0,emissiveIntensity:1.2});
+for(let i=0;i<4;i++){
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(.12,.018,.012),screenTextMat);
+  bar.position.set(-.62+(i%2)*.22,1.43-Math.floor(i/2)*.08,-1.215);cockpit.add(bar);
+}
+const steeringColumn = new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.48,12),carbon);
+steeringColumn.rotation.x=Math.PI/2;steeringColumn.position.set(-.48,1.12,-.57);cockpit.add(steeringColumn);
+const cockpitWheel = new THREE.Mesh(new THREE.TorusGeometry(.31,.045,10,36),carbon);
+cockpitWheel.position.set(-.48,1.27,-.76);cockpit.add(cockpitWheel);
+const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.07,20),alloy);
+wheelHub.rotation.x=Math.PI/2;wheelHub.position.set(-.48,1.27,-.76);cockpit.add(wheelHub);
+for(let a=0;a<3;a++){
+  const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.29,.045),alloy);
+  spoke.position.set(-.48,1.27,-.76);spoke.rotation.z=a*Math.PI*2/3;cockpit.add(spoke);
+}
+const cockpitSeat = new THREE.Mesh(new THREE.BoxGeometry(.72,.72,.24),new THREE.MeshStandardMaterial({color:0x151d22,roughness:.9}));
+cockpitSeat.position.set(-.48,.85,.58);cockpit.add(cockpitSeat);
+const cockpitPillar = new THREE.Mesh(new THREE.BoxGeometry(.09,.95,.1),carbon);
+cockpitPillar.position.set(-.91,1.58,-.2);cockpitPillar.rotation.z=-.12;cockpit.add(cockpitPillar);
+const passengerPillar = cockpitPillar.clone();passengerPillar.position.x=.91;passengerPillar.rotation.z=.12;cockpit.add(passengerPillar);
+
 // KH-WORLD: player-only adaptive headlights (NPC clones are created before these lights).
 let automaticHeadlights = false;
 const playerHeadlights = [];
@@ -1978,11 +2011,22 @@ function updateWorld(dt) {
   }
   vehicleState.x = car.position.x; vehicleState.z = car.position.z;
   carCollider.setTranslation({ x: car.position.x, y: .82, z: car.position.z }, true);
-  const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
-  const off = offsets[camMode].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
   const target = car.position.clone().add(new THREE.Vector3(0, 1.0, 0));
-  camera.position.lerp(target.clone().add(off), 1 - Math.pow(.001, dt));
-  camera.lookAt(target.clone().add(new THREE.Vector3(0, .25, -2.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)));
+  if(camMode===2){
+    // Put the camera inside the cabin and look through the windscreen, not at the car roof.
+    const cockpitOffset=new THREE.Vector3(0,1.62,.38).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+    const cockpitLook=new THREE.Vector3(0,1.48,-18).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+    camera.position.lerp(car.position.clone().add(cockpitOffset),1-Math.pow(.001,dt));
+    camera.lookAt(car.position.clone().add(cockpitLook));
+    cockpit.visible=true; cabin.visible=false; roof.visible=false;
+    cockpitWheel.rotation.z=-vehicleState.steerAngle*1.8;
+  }else{
+    const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
+    const off = offsets[camMode].clone().applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+    camera.position.lerp(target.clone().add(off),1-Math.pow(.001,dt));
+    camera.lookAt(target.clone().add(new THREE.Vector3(0,.25,-2.3).applyAxisAngle(new THREE.Vector3(0,1,0),heading)));
+    cockpit.visible=false; cabin.visible=true; roof.visible=true;
+  }
   $('speed').textContent = (speed < -0.15 ? 'R ' : '') + fmt(Math.abs(speed) * 3.6);
   if(Math.abs(speed)>.5 && !onFoot){fuelLevel=Math.max(0,fuelLevel-dt*Math.abs(speed)*.00072);updateFuelHud();if(fuelLevel===0){speed=0;vehicleState.speed=0;say('Tank leer! Fahre zur Tankstelle oder tanke nach.');}}
   const nearPump=car.position.distanceTo(new THREE.Vector3(18,0,-115))<13;
