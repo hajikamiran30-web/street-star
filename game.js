@@ -1121,14 +1121,14 @@ for (const x of [-.72, .72]) {
 }
 box(car, 1.05, .18, .1, trim, 0, .73, -2.38, false);
 // Detailed front fascia, grille mesh and functional-looking rear light clusters.
-box(car,1.18,.34,.075,carbon,0,.91,-2.365,false);
+box(car,1.18,.34,.075,trim,0,.91,-2.365,false);
 for(let slat=0;slat<4;slat++)box(car,1.02,.025,.035,alloy,0,.79+slat*.075,-2.414,false);
 for(const side of [-1,1]){
   box(car,.16,.12,.08,headMat,side*.72,.88,-2.405,false);
   box(car,.34,.07,.07,tailMat,side*.72,.91,2.405,false);
   const mirror=box(car,.22,.12,.34,carPaint,side*1.12,1.7,-.72,false);mirror.rotation.z=side*-.12;
 }
-box(car,.9,.09,.08,carbon,0,.62,2.4,false);
+box(car,.9,.09,.08,trim,0,.62,2.4,false);
 const wheels = [], frontWheels = [];
 for (const x of [-1.12, 1.12]) for (const z of [-1.48, 1.48]) {
   const wheel = new THREE.Group(); wheel.position.set(x, .48, z); car.add(wheel); wheels.push(wheel);
