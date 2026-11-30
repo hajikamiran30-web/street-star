@@ -10,10 +10,16 @@ CURRENT PLAYABLE SYSTEMS
 - Regression tests cover forward direction, reverse direction, braking, left/right steering and coasting; GitHub Actions runs them on pushes and pull requests.
 - Procedural city district with roads, sidewalks, street lamps, parks, building facades and ambient boulevard traffic.
 - Continuous day/evening/night lighting and sky-color cycle.
-- Functional garage panel with persistent engine and handling upgrades; upgrades spend in-game euros and change acceleration, top speed, braking and steering response.
+- Functional garage with saved engine/handling upgrades and adjustable steering sensitivity; upgrades spend euros and change acceleration, top speed, braking and steering response.
+- Character customization: change jacket, trousers, hair color and hairstyle; choices are saved locally.
+- City map overlay with player position and airport/harbour landmarks.
+- Phone hub with shortcuts to map, jobs, character and garage; includes a clearly labeled offline guide, not a connected generative AI.
+- Two one-time jobs (courier and taxi) with target rings, euro/credit rewards and locally saved completion state.
+- Ambient traffic reacts to nearby player vehicles with basic following and soft collision response.
+- Mobile performance preset reduces antialiasing, pixel ratio and shadow-map resolution on narrow screens.
 - Four purchasable homes: City Loft, Townhouse, Sunset Villa and Skyline Penthouse.
 - Exit the car, walk to a property, inspect and purchase it, then enter a furnished first-person home interior.
-- Local browser save for wallet, property ownership and first mission completion (device/browser only; not cloud sync).
+- Local browser save for wallet, property ownership, first mission, jobs, garage upgrades and avatar customization (device/browser only; not cloud sync).
 - GitHub Actions quality pipeline checks JavaScript syntax and required mobile-control bindings on pushes and pull requests.
 - In-game balances: euros, credits and simulated BitKoin. BitKoin is fictional game currency, not a real crypto asset.
 
@@ -25,7 +31,10 @@ Mobile:
 - Right RÜCKW. pedal: first slows forward motion, then engages reverse; it never accelerates forward.
 - AUSSTEIGEN / EINSTEIGEN: switch between car and on-foot mode.
 - E / INTERAGIEREN: inspect or enter a property while nearby.
-- Garage: buy up to three engine and handling upgrades with euros; upgrade levels are saved locally.
+- Garage: buy up to three engine and handling upgrades with euros; tune steering sensitivity and save settings locally.
+- Character: customize jacket, trousers, hair color and hairstyle.
+- Jobs: start courier or taxi orders and drive to the matching colored target ring.
+- Map/phone: open the city map, inspect your position and use the offline guide.
 - Camera button: switch camera; pause button: pause/resume.
 
 Keyboard:
@@ -41,7 +50,7 @@ GitHub Pages serves index.html from the main branch root:
 https://hajikamiran30-web.github.io/street-star/
 
 IMPORTANT STATUS
-This is an actively evolving browser prototype, not a finished AAA or photorealistic game. The city, vehicle and interiors are procedural placeholder geometry. Traffic is simple ambient movement, not a full traffic simulation. The current build now has a separate, regression-tested arcade vehicle controller, but it is not a full rigid-body simulator with tyre contact patches or suspension simulation. It does not yet include the complete planned vehicle catalogue, advanced vehicle physics, full character creator/clothing, enterable buildings beyond the four properties, furniture placement, a persistent garage inventory, jobs and activity progression, aircraft, boats, full NPC AI, multiplayer, cloud accounts/saves, or a connected generative AI assistant. The automated pipeline currently runs code-quality checks; it does not autonomously rewrite or publish game features. Those systems need to be built and tested in separate milestones. Visual quality and frame rate depend on the device and browser.
+This is an actively evolving browser prototype, not a finished AAA or photorealistic game. The city, vehicle and interiors are procedural placeholder geometry. Traffic is simple ambient movement, not a full traffic simulation. The current build now has a separate, regression-tested arcade vehicle controller, but it is not a full rigid-body simulator with tyre contact patches or suspension simulation. It does not yet include the complete planned vehicle catalogue, licensed high-detail 3D assets, advanced vehicle physics, full character creator/clothing, furniture placement, aircraft, boats, full pedestrian/NPC AI, multiplayer, cloud accounts/saves, or a connected generative AI assistant. The automated pipeline currently runs code-quality checks; it does not autonomously rewrite or publish game features. Those systems need to be built and tested in separate milestones. Visual quality and frame rate depend on the device and browser.
 
 NEXT DEVELOPMENT MILESTONES
 1. Replace placeholder geometry with optimized, licensed high-quality 3D assets and physically based materials.
