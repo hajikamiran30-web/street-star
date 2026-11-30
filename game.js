@@ -820,7 +820,7 @@ function buildCityChunk(cx,cz){
     pedestrians.forEach((p,i)=>{
       dummy.position.set(p.x,.98*p.scale,p.z);dummy.scale.set(p.scale,p.scale,p.scale);dummy.rotation.set(0,citySeed(p.x,p.z,35)*Math.PI*2,0);dummy.updateMatrix();bodyMesh.setMatrixAt(i,dummy.matrix);bodyMesh.setColorAt(i,new THREE.Color(p.color));
       dummy.position.set(p.x,1.78*p.scale,p.z);dummy.scale.setScalar(p.scale);dummy.updateMatrix();headMesh.setMatrixAt(i,dummy.matrix);
-      pedestrianAnim.push({x:p.x,z:p.z,phase:p.phase,scale:p.scale,index:i,left:leftLegs,right:rightLegs});
+      pedestrianAnim.push({x:p.x,z:p.z,baseX:p.x,baseZ:p.z,phase:p.phase,scale:p.scale,index:i,left:leftLegs,right:rightLegs,body:bodyMesh,head:headMesh,dodgeX:0,dodgeZ:0,yaw:citySeed(p.x,p.z,35)*Math.PI*2});
     });
     [bodyMesh,headMesh,leftLegs,rightLegs].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;group.add(mesh);});
   }
@@ -1339,6 +1339,20 @@ for (let i = 0; i < 10; i++) {
   npc.traverse(object => {
     if (object.isMesh && object.material === carPaint) object.material = paint;
   });
+  // Give selected traffic slots recognisable utility-vehicle silhouettes.
+  if(i===7 || i===9){
+    const isBus=i===9;
+    const shell=new THREE.Mesh(new THREE.BoxGeometry(2.12,isBus?1.55:1.28,isBus?6.35:4.85),new THREE.MeshPhysicalMaterial({color:trafficPaints[i],roughness:.38,metalness:.28,clearcoat:.5}));
+    shell.position.set(0,isBus?1.55:1.28,0);shell.castShadow=true;npc.add(shell);
+    const glass=new THREE.Mesh(new THREE.BoxGeometry(2.14,.72,isBus?4.7:2.55),new THREE.MeshStandardMaterial({color:0x1d2c38,roughness:.22,metalness:.25}));
+    glass.position.set(0,isBus?1.88:1.55,isBus?-.12:-.18);npc.add(glass);
+    const front=new THREE.Mesh(new THREE.BoxGeometry(1.75,.52,.06),new THREE.MeshStandardMaterial({color:0xd9e4e9,roughness:.5}));
+    front.position.set(0,isBus?2.12:1.82,isBus?-3.19:-2.45);npc.add(front);
+    npc.userData.vehicleType=isBus?'city-bus':'delivery-van';
+    npc.userData.cruise=isBus?6.4:7.1;npc.userData.currentSpeed=npc.userData.cruise;
+  } else {
+    npc.userData.vehicleType=i===3?'sport-sedan':'car';
+  }
   // Small body-width/height variations create a mixed fleet without new geometry assets.
   const shapeScale=[1,.94,1.04,.98,1.08][i%5];
   npc.scale.set(shapeScale,shapeScale,1+(i%3)*.035);
@@ -1902,19 +1916,35 @@ function updateWorld(dt) {
   if($('fuelValue'))$('fuelValue').textContent=Math.round(fuelLevel)+'%';
 
   }
-  // Animate only the pedestrians in currently streamed chunks (at most a small capped set).
+  // Pedestrians make a small safe sidestep when a vehicle approaches their pavement.
   const walkClock=performance.now()*.004;
   for(const chunk of cityChunks.values()){
     const people=chunk.pedestrianAnim||[];
     for(const person of people){
+      const px=onFoot?avatar.position.x:car.position.x,pz=onFoot?avatar.position.z:car.position.z;
+      const dx=person.baseX-px,dz=person.baseZ-pz,dist=Math.hypot(dx,dz);
+      const shouldDodge=dist<6.5;
+      const amount=shouldDodge?THREE.MathUtils.clamp((6.5-dist)/4.5,0,1):0;
+      const side=Math.sign(dx||1);
+      const targetX=person.baseX+side*.9*amount;
+      const targetZ=person.baseZ+Math.sign(dz||1)*.25*amount;
+      person.dodgeX=THREE.MathUtils.damp(person.dodgeX,targetX-person.baseX,5,dt);
+      person.dodgeZ=THREE.MathUtils.damp(person.dodgeZ,targetZ-person.baseZ,5,dt);
+      person.x=person.baseX+person.dodgeX;person.z=person.baseZ+person.dodgeZ;
+      const yaw=shouldDodge?Math.atan2(dx,dz):person.yaw;
+      pedestrianDummy.position.set(person.x,.98*person.scale,person.z);pedestrianDummy.rotation.set(0,yaw,0);pedestrianDummy.scale.setScalar(person.scale);pedestrianDummy.updateMatrix();person.body.setMatrixAt(person.index,pedestrianDummy.matrix);
+      pedestrianDummy.position.set(person.x,1.78*person.scale,person.z);pedestrianDummy.rotation.set(0,yaw,0);pedestrianDummy.updateMatrix();person.head.setMatrixAt(person.index,pedestrianDummy.matrix);
       const swing=Math.sin(walkClock+person.phase)*.22*person.scale;
       pedestrianDummy.position.set(person.x-.105,.48*person.scale,person.z);
-      pedestrianDummy.rotation.set(swing,0,0);pedestrianDummy.scale.setScalar(person.scale);pedestrianDummy.updateMatrix();
+      pedestrianDummy.rotation.set(swing,yaw,0);pedestrianDummy.scale.setScalar(person.scale);pedestrianDummy.updateMatrix();
       person.left.setMatrixAt(person.index,pedestrianDummy.matrix);
       pedestrianDummy.position.x=person.x+.105;pedestrianDummy.rotation.x=-swing;pedestrianDummy.updateMatrix();
       person.right.setMatrixAt(person.index,pedestrianDummy.matrix);
     }
-    if(people.length){people[0].left.instanceMatrix.needsUpdate=true;people[0].right.instanceMatrix.needsUpdate=true;}
+    if(people.length){
+      people[0].left.instanceMatrix.needsUpdate=true;people[0].right.instanceMatrix.needsUpdate=true;
+      people[0].body.instanceMatrix.needsUpdate=true;people[0].head.instanceMatrix.needsUpdate=true;
+    }
   }
   impactCooldown = Math.max(0, impactCooldown - dt);
   for (const npc of traffic) {
