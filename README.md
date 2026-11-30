@@ -13,7 +13,9 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 ## Aktueller Spielumfang
 
 - Prozedurale 3D-Stadt mit Straßennetz, Gebäuden, Fenstern, Eingängen, ausgewählten Balkonen, Dächern und Grünflächen.
-- Erweiterte Spielwelt mit ungefähr 650 × 650 Spieleinheiten und befahrbaren Stadtvierteln.
+- 4 km × 4 km Weltmaßstab, instanzierte Außenbezirke, räumlich indizierte Gebäudekollisionen und maßstabsgetreue Kartenprojektion.
+- Fußgängerbewegung mit Gebäudekollision und seitlichem Gleiten an Hindernissen.
+- 4.000 × 4.000 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter, zentralem Detail-Stadtgebiet und instanzierten Außenbezirken für mobile Performance.
 - 3D-Flughafen mit Flugzeugmodell und Hafenbereich mit Frachtschiff, Containern und Kran.
 - Fahrbares Fahrzeug mit Verfolger-, Nah- und Cockpitkamera.
 - Mobile Touch-Steuerung mit Lenk-Joystick, Gas, Bremse und Rückwärtsgang; Tastatursteuerung am PC.
