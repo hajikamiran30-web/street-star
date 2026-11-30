@@ -20,6 +20,7 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 - Fußgängerbewegung mit Gebäudekollision und seitlichem Gleiten an Hindernissen.
 - 8.000 × 8.000 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter, zentralem Detail-Stadtgebiet und instanzierten Außenbezirken für mobile Performance.
 - 3D-Flughafen mit Flugzeugmodell und Hafenbereich mit Frachtschiff, Containern und Kran.
+- Vier zusätzliche CC0-GLB-Modelle aus Kenney-Paketen: Cabrio, Truck, Palme und Hochhaus; werden über Three.js GLTFLoader nach dem Spielstart nachgeladen. Quellen und Lizenzen: [ASSETS.md](./ASSETS.md).
 - Fahrbares Fahrzeug mit Verfolger-, Nah- und Cockpitkamera.
 - Mobile Touch-Steuerung mit Lenk-Joystick, Gas, Bremse und Rückwärtsgang; Tastatursteuerung am PC.
 - Aussteigen, zu Fuß laufen und vier begehbare Immobilien kaufen.
@@ -48,4 +49,4 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 
 ## Noch nicht fertig
 
-STREET STAR ist weiterhin ein Ausbau-Prototyp und kein fertiges AAA-Spiel. Noch fehlen unter anderem mehrere vollwertige Fahrzeugmodelle mit Auswahl, hochwertige externe 3D-Assets, fortgeschrittene Fußgänger- und Verkehrs-KI, weitere Aktivitäten und Missionen, umfangreichere Innenräume mit Einrichtung, Flug- und Bootssteuerung, Multiplayer, Cloud-Spielstände und ein echtes verbundenes KI-Backend. Die tatsächliche Bildrate muss auf unterstützten Mobilgeräten gemessen werden; 30 FPS werden nicht pauschal garantiert.
+STREET STAR ist weiterhin ein Ausbau-Prototyp und kein fertiges AAA-Spiel. Noch fehlen unter anderem mehrere vollwertige Fahrzeugmodelle mit Auswahl, weitere hochwertige externe 3D-Assets, fortgeschrittene Fußgänger- und Verkehrs-KI, weitere Aktivitäten und Missionen, umfangreichere Innenräume mit Einrichtung, Flug- und Bootssteuerung, Multiplayer, Cloud-Spielstände und ein echtes verbundenes KI-Backend. Die tatsächliche Bildrate muss auf unterstützten Mobilgeräten gemessen werden; 30 FPS werden nicht pauschal garantiert.
