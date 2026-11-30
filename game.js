@@ -1459,7 +1459,49 @@ const cockpitSeat = new THREE.Mesh(new THREE.BoxGeometry(.72,.72,.24),new THREE.
 cockpitSeat.position.set(-.48,.85,.58);cockpit.add(cockpitSeat);
 const cockpitPillar = new THREE.Mesh(new THREE.BoxGeometry(.09,.95,.1),carbon);
 cockpitPillar.position.set(-.91,1.58,-.2);cockpitPillar.rotation.z=-.12;cockpit.add(cockpitPillar);
-const passengerPillar = cockpitPillar.clone();passengerPillar.position.x=.91;passengerPillar.rotation.z=.12;cockpit.add(passengerPillar);
+const passengerPillar = cockpitPillar.clone();
+passengerPillar.position.x=.91;passengerPillar.rotation.z=.12;cockpit.add(passengerPillar);
+
+// Detailed cabin trim, centre console and driver arms to match the first-person reference.
+const cabinLeather = new THREE.MeshStandardMaterial({color:0x10171c,roughness:.48,metalness:.22});
+const cabinSilver = new THREE.MeshStandardMaterial({color:0x87949a,roughness:.32,metalness:.72});
+const cabinScreen = new THREE.MeshStandardMaterial({color:0x071c2a,emissive:0x07506c,emissiveIntensity:1.15,roughness:.2});
+const sleeveMat = new THREE.MeshStandardMaterial({color:0xe8e8df,roughness:.94});
+const skinMat = new THREE.MeshStandardMaterial({color:0xc58c69,roughness:.78});
+const consoleBase = new THREE.Mesh(new THREE.BoxGeometry(.78,.16,.9),cabinLeather);
+consoleBase.position.set(.42,.88,-.36);cockpit.add(consoleBase);
+const consoleScreen = new THREE.Mesh(new THREE.BoxGeometry(.68,.34,.035),cabinScreen);
+consoleScreen.position.set(.42,1.22,-.76);consoleScreen.rotation.x=-.12;cockpit.add(consoleScreen);
+const consoleFrame = new THREE.Mesh(new THREE.BoxGeometry(.75,.41,.045),cabinSilver);
+consoleFrame.position.set(.42,1.22,-.785);consoleFrame.rotation.x=-.12;cockpit.add(consoleFrame);
+cockpit.remove(consoleScreen);cockpit.add(consoleScreen);
+const dashPassenger = new THREE.Mesh(new THREE.BoxGeometry(.86,.12,.58),cabinLeather);
+dashPassenger.position.set(.53,1.18,-.91);cockpit.add(dashPassenger);
+const gloveBox = new THREE.Mesh(new THREE.BoxGeometry(.72,.22,.025),cabinLeather);
+gloveBox.position.set(.54,.99,-1.205);cockpit.add(gloveBox);
+const centerStack = new THREE.Mesh(new THREE.BoxGeometry(.36,.48,.42),cabinLeather);
+centerStack.position.set(.43,1.02,-.25);cockpit.add(centerStack);
+for(let i=0;i<3;i++){
+  const control=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,12),cabinSilver);
+  control.rotation.x=Math.PI/2;control.position.set(.43,1.14-i*.1,-.475);cockpit.add(control);
+}
+const makeArm=(start,end,radius,material)=>{
+  const a=new THREE.Vector3(...start),b=new THREE.Vector3(...end),delta=b.clone().sub(a);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,delta.length(),10),material);
+  mesh.position.copy(a.add(b).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+  cockpit.add(mesh);return mesh;
+};
+makeArm([-.98,.91,.2],[-.68,1.14,-.54],.105,sleeveMat);
+makeArm([.98,.91,.2],[-.3,1.12,-.55],.105,sleeveMat);
+for(const [x,y,z] of [[-.67,1.17,-.59],[-.29,1.16,-.6]]){
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),skinMat);
+  hand.position.set(x,y,z);hand.scale.set(1.25,.72,.82);cockpit.add(hand);
+}
+const mirrorHousing=new THREE.Mesh(new THREE.BoxGeometry(.3,.11,.14),cabinLeather);
+mirrorHousing.position.set(0,1.92,-.34);cockpit.add(mirrorHousing);
+const mirrorGlass=new THREE.Mesh(new THREE.BoxGeometry(.25,.065,.012),new THREE.MeshStandardMaterial({color:0x56717a,metalness:.5,roughness:.18}));
+mirrorGlass.position.set(0,1.92,-.415);cockpit.add(mirrorGlass);
+
 
 // KH-WORLD: player-only adaptive headlights (NPC clones are created before these lights).
 let automaticHeadlights = false;
