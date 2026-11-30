@@ -13,10 +13,12 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 ## Aktueller Spielumfang
 
 - Prozedurale 3D-Stadt mit Straßennetz, Gebäuden, Fenstern, Eingängen, ausgewählten Balkonen, Dächern und Grünflächen.
-- 4 km × 4 km Weltmaßstab, instanzierte Außenbezirke und maßstabsgetreue Kartenprojektion.
-- Rapier 3D (WASM) für Gebäudekollisionen und Hindernis-Sweeps von Auto und Spielfigur; die Fahrdynamik ist weiterhin ein eigener Arcade-Controller und wird schrittweise ausgebaut.
+- 8 km × 8 km Weltmaßstab, instanzierte Außenbezirke und maßstabsgetreue Kartenprojektion.
+- Three.js für 3D-Rendering und Rapier 3D (WASM) für Kollisionen und Hindernis-Sweeps; die Fahrdynamik nutzt einen separaten Arcade-Controller.
+- Weltaufbau erst nach Betätigung von „SPIEL STARTEN“; Straßen und Stadt werden in getrennten Arbeitsschritten aufgebaut, damit das Startmenü sofort reagiert.
+- Instanzierte Innenstadt-Fassaden und 1-km-Außenbezirks-Chunks reduzieren Draw Calls und ermöglichen Frustum-Culling.
 - Fußgängerbewegung mit Gebäudekollision und seitlichem Gleiten an Hindernissen.
-- 4.000 × 4.000 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter, zentralem Detail-Stadtgebiet und instanzierten Außenbezirken für mobile Performance.
+- 8.000 × 8.000 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter, zentralem Detail-Stadtgebiet und instanzierten Außenbezirken für mobile Performance.
 - 3D-Flughafen mit Flugzeugmodell und Hafenbereich mit Frachtschiff, Containern und Kran.
 - Fahrbares Fahrzeug mit Verfolger-, Nah- und Cockpitkamera.
 - Mobile Touch-Steuerung mit Lenk-Joystick, Gas, Bremse und Rückwärtsgang; Tastatursteuerung am PC.
