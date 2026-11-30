@@ -73,3 +73,12 @@ test('garage handling tuning increases steering lock', () => {
   stepVehicle(upgraded, { steer: 1, tuning: { steeringScale: 1.2 } }, 0.04);
   assert.ok(Math.abs(upgraded.steerAngle) > Math.abs(stock.steerAngle));
 });
+
+
+test('steering sensitivity can be tuned in both directions', () => {
+  const low = createVehicleState(); low.speed = 8;
+  const high = createVehicleState(); high.speed = 8;
+  stepVehicle(low, { steer: 1, tuning: { steeringScale: 0.75 } }, 0.04);
+  stepVehicle(high, { steer: 1, tuning: { steeringScale: 1.25 } }, 0.04);
+  assert.ok(Math.abs(high.steerAngle) > Math.abs(low.steerAngle));
+});
