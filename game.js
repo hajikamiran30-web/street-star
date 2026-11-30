@@ -1560,7 +1560,8 @@ function updateEngineAudio(){
   engineAudio.filter.frequency.setTargetAtTime(260+rpm*.12,now,.1);
 }
 
-function animate(now) {function animate(now) {
+function animate(now) {let lastAutosave=0;
+function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
   hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
@@ -1569,6 +1570,7 @@ function animate(now) {function animate(now) {
 
   if(!gameStarted){const a=now*.00012;camera.position.set(12+Math.sin(a)*112,34+Math.sin(a*.7)*4,Math.cos(a)*112);camera.lookAt(-14,4,0);introWater.position.y=.03+Math.sin(now*.0015)*.045;}
   updateEngineAudio();
+  if(gameStarted && now-lastAutosave>5000){save();lastAutosave=now;}
   if (gameStarted && !paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
     updateMap();
