@@ -10,7 +10,7 @@ test('new garage always starts with the starter car', () => {
 
 test('saved garage ignores unknown IDs and invalid selection', () => {
   const garage = createGarageState({ ownedVehicles: ['sport-coupe', 'bad-id'], selectedVehicle: 'bad-id' });
-  assert.deepEqual(garage.ownedVehicles, ['sport-coupe', 'starter-sedan']);
+  assert.deepEqual(garage.ownedVehicles, ['starter-sedan', 'sport-coupe']);
   assert.equal(garage.selectedVehicle, 'starter-sedan');
 });
 
