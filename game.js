@@ -365,7 +365,41 @@ function makeWorldLandmarks() {
       const wheel=cylinder(plane,.16,.16,1.1,trim,side*2.2,-1.15,-7,8);wheel.rotation.x=Math.PI/2;
     }
   }
-  [[-5,205,Math.PI/2],[75,205,Math.PI/2],[-5,300,-Math.PI/2],[75,300,-Math.PI/2]].forEach(p=>addGateAircraft(p[0],p[1],p[2]));
+  const gateStands=[[-5,205,Math.PI/2],[75,205,Math.PI/2],[-5,300,-Math.PI/2],[75,300,-Math.PI/2]];
+  gateStands.forEach(p=>addGateAircraft(p[0],p[1],p[2]));
+  // Passenger jet bridges: enclosed glass corridors connect the terminal to the gate apron.
+  const bridgeGlass=new THREE.MeshPhysicalMaterial({color:0x9fc8d0,roughness:.2,metalness:.18,transparent:true,opacity:.72});
+  const bridgeFrame=mat(0xb7c0c1,.42,.32), bridgeDark=mat(0x59666a,.72,.2);
+  for(const [x,z] of [[-5,205],[75,205],[-5,300],[75,300]]){
+    const direction=z<250?1:-1;
+    const bridge=new THREE.Group();bridge.position.set(x,0,z);airport.add(bridge);
+    const length=direction>0?27:27;
+    box(bridge,5.4,4.2,length,bridgeFrame,0,8.2,-direction*13.5);
+    box(bridge,4.3,3.2,length+.4,bridgeGlass,0,8.35,-direction*13.5,false,false);
+    box(bridge,5.8,.45,length+.8,roofMat,0,10.45,-direction*13.5);
+    box(bridge,5.8,.4,length+.8,bridgeDark,0,6.1,-direction*13.5);
+    for(const side of [-1,1]) for(let zOff=direction>0?-25:-2;direction>0?zOff<=-2:zOff>=-25;zOff+=direction*5){
+      box(bridge,.16,3.3,.16,bridgeFrame,side*2.35,8.3,zOff);
+    }
+    // A short articulated boarding head reaches toward the parked aircraft door.
+    box(bridge,3.4,3.6,5.5,bridgeFrame,0,7.8,direction*-28.5);
+    box(bridge,3.1,2.7,5.7,bridgeGlass,0,7.9,direction*-28.5,false,false);
+    box(bridge,3.8,.35,6.1,roofMat,0,9.75,direction*-28.5);
+    cylinder(bridge,.38,.38,1.8,bridgeDark,0,5.2,direction*-22,10);
+  }
+  // Runway edge lights and taxiway inset lights improve night-time airport navigation.
+  const runwayLamp=new THREE.MeshStandardMaterial({color:0xd9f4ff,emissive:0x8bcfff,emissiveIntensity:2.4});
+  const taxiLamp=new THREE.MeshStandardMaterial({color:0x49d5a5,emissive:0x1aa879,emissiveIntensity:1.6});
+  for(const z of [-350,-310,-270,-230,-190,-150,-110,-70,-30,10,50,90,130,170,210,250,290,330,370,410]){
+    for(const side of [-1,1]){
+      const light=new THREE.Mesh(new THREE.SphereGeometry(1.05,6,5),runwayLamp);
+      light.scale.set(.32,.24,.32);light.position.set(-590+side*47,.48,z);airport.add(light);
+    }
+  }
+  for(const x of [-35,-15,5,25,45,65,85,105,125,145,165,185,205]){
+    const light=new THREE.Mesh(new THREE.SphereGeometry(.8,6,5),taxiLamp);
+    light.scale.set(.28,.2,.28);light.position.set(x,.42,150);airport.add(light);
+  }
   // East-coast beachfront hotel strip: resort towers, promenade and a long pool deck.
   const resort=new THREE.Group();resort.position.set(850,0,-300);resort.scale.setScalar(.3);world.add(resort);
   const resortGlass=new THREE.MeshPhysicalMaterial({color:0x9ac4ce,roughness:.2,metalness:.3,transparent:true,opacity:.82});
