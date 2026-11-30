@@ -108,6 +108,10 @@ const $ = id => document.getElementById(id);
 let gameStarted = false;
 let worldBuilt = false;
 let startPending = false;
+const CITY_CHUNK_SIZE = 600;
+const CITY_LOAD_RADIUS = mobilePerformanceMode ? 1 : 2;
+const cityChunks = new Map();
+let cityStreamBusy = false;
 $('startGame').addEventListener('click', async () => {
   if (startPending || gameStarted) return;
   startPending = true;
@@ -692,10 +696,7 @@ updateFuelHud();
 
 
 /* Streaming city: only nearby 600m districts exist in memory. */
-const CITY_CHUNK_SIZE = 600;
-const CITY_LOAD_RADIUS = mobilePerformanceMode ? 1 : 2;
-const cityChunks = new Map();
-let cityStreamBusy = false;
+
 function citySeed(x,z,salt=0){const n=Math.sin(x*127.1+z*311.7+salt*74.7)*43758.5453;return n-Math.floor(n);}
 function buildCityChunk(cx,cz){
   const key=cx+':'+cz;if(cityChunks.has(key))return;
