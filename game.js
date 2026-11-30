@@ -1,10 +1,59 @@
 import * as THREE from 'three';
 import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
 import { WORLD_SIZE, WORLD_HALF, clampToWorld, worldToMap } from './world-config.mjs';
-import RAPIER from 'rapier';
-await RAPIER.init();
-const physicsWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(WORLD_HALF, .25, WORLD_HALF).setTranslation(0, -.25, 0));
+let RAPIER = null;
+let physicsWorld = null;
+let physicsReady = false;
+try {
+  const rapierModule = await import('rapier');
+  RAPIER = rapierModule.default ?? rapierModule;
+  await RAPIER.init();
+  physicsWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(WORLD_HALF, .25, WORLD_HALF).setTranslation(0, -.25, 0));
+  physicsReady = true;
+} catch (error) {
+  console.warn('STREET STAR: Rapier unavailable; using lightweight collision fallback.', error);
+  const makeFallbackController = () => {
+    let movement = { x: 0, y: 0, z: 0 };
+    return {
+      setMaxSlopeClimbAngle() {}, enableAutostep() {}, setApplyImpulsesToDynamicBodies() {},
+      computeColliderMovement(collider, desired) {
+        const halfX = collider.halfX ?? .34, halfZ = collider.halfZ ?? .34;
+        const origin = collider.translation ?? { x: 0, z: 0 };
+        const collides = (x, z) => nearbySolidZones(x, z).some(zone =>
+          Math.abs(x - zone.x) < halfX + zone.hx && Math.abs(z - zone.z) < halfZ + zone.hz
+        );
+        let dx = desired.x, dz = desired.z;
+        if (collides(origin.x + dx, origin.z + dz)) {
+          if (!collides(origin.x + dx, origin.z)) dz = 0;
+          else if (!collides(origin.x, origin.z + dz)) dx = 0;
+          else { dx = 0; dz = 0; }
+        }
+        movement = { x: dx, y: desired.y ?? 0, z: dz };
+      },
+      computedMovement() { return movement; }
+    };
+  };
+  const makeDescriptor = (halfX = .34, halfZ = .34) => ({
+    halfX, halfZ, position: { x: 0, y: 0, z: 0 },
+    setTranslation(x, y, z) { this.position = { x, y, z }; return this; }
+  });
+  physicsWorld = {
+    createCollider(desc) {
+      return {
+        halfX: desc.halfX ?? .34, halfZ: desc.halfZ ?? .34,
+        translation: desc.position ?? { x: 0, y: 0, z: 0 },
+        setTranslation(p) { this.translation = p; },
+        setRotation() {}
+      };
+    },
+    createCharacterController() { return makeFallbackController(); }
+  };
+  RAPIER = { ColliderDesc: {
+    cuboid(hx, _hy, hz) { return makeDescriptor(hx, hz); },
+    capsule(_halfHeight, radius) { return makeDescriptor(radius, radius); }
+  }};
+}
 
 /* STREET STAR — procedural city + drivable car + purchasable walk-through homes.
    This is a browser prototype: all geometry is generated locally and saved ownership is per device. */
@@ -80,13 +129,15 @@ function cylinder(parent, rt, rb, h, material, x, y, z, sides = 12) {
 }
 const SOLID_CELL_SIZE = 120;
 const solidZoneBuckets = new Map();
-function registerSolidZone(zone) {
+function registerSolidZone(zone, withPhysics = true) {
   solidZones.push(zone);
   const halfHeight = Math.max(2.5, (zone.height || 18) / 2);
-  physicsWorld.createCollider(
-    RAPIER.ColliderDesc.cuboid(zone.hx, halfHeight, zone.hz)
-      .setTranslation(zone.x, halfHeight, zone.z)
-  );
+  if (withPhysics && physicsReady) {
+    physicsWorld.createCollider(
+      RAPIER.ColliderDesc.cuboid(zone.hx, halfHeight, zone.hz)
+        .setTranslation(zone.x, halfHeight, zone.z)
+    );
+  }
   const key = Math.floor(zone.x / SOLID_CELL_SIZE) + ':' + Math.floor(zone.z / SOLID_CELL_SIZE);
   if (!solidZoneBuckets.has(key)) solidZoneBuckets.set(key, []);
   solidZoneBuckets.get(key).push(zone);
@@ -159,7 +210,7 @@ function makeOuterDistricts() {
     const depth = isIndustrial ? 31 : 24;
     const color = isIndustrial ? 0x777e80 : [0x89969a,0x9b9b8e,0x6f858b,0xb0a99b][Math.floor(seed * 4)];
     positions.push({ x, z, height, width, depth, color });
-    registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2, height });
+    registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2, height }, false);
   }
   const buildings = new THREE.InstancedMesh(geometry, material, positions.length);
   const dummy = new THREE.Object3D();
