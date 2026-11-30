@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
 import { resolveTrafficImpact, applyVehicleDamage, repairVehicle } from './traffic-physics.mjs';
+import { getTrafficTargetSpeed } from './traffic-ai.mjs';
 import { VEHICLES, createGarageState, getVehicleTuning, purchaseVehicle, selectVehicle } from './vehicle-catalog.mjs';
 import { WORLD_SIZE, WORLD_HALF, clampToWorld, worldToMap } from './world-config.mjs';
 let RAPIER = null;
@@ -1745,10 +1746,12 @@ function updateWorld(dt) {
   for (const npc of traffic) {
     const direction = npc.userData.direction;
     const dx = Math.abs(npc.position.x - car.position.x);
-    const gap = direction > 0 ? car.position.z - npc.position.z : npc.position.z - car.position.z;
-    // Traffic eases off when the player's car is close ahead in the same lane.
-    const following = !onFoot && dx < 5.2 && gap > 0 && gap < 24;
-    const targetCruise = following ? npc.userData.cruise * THREE.MathUtils.clamp((gap - 4) / 20, .12, 1) : npc.userData.cruise;
+    // Each traffic car checks whether the player is actually ahead in its travel direction.
+    const targetCruise = getTrafficTargetSpeed({
+      playerX: car.position.x, playerZ: car.position.z,
+      npcX: npc.position.x, npcZ: npc.position.z,
+      direction, cruiseSpeed: npc.userData.cruise, onFoot
+    });
     npc.userData.currentSpeed = THREE.MathUtils.damp(npc.userData.currentSpeed ?? npc.userData.cruise, targetCruise, 2.4, dt);
     npc.position.z -= direction * npc.userData.currentSpeed * dt;
     if (npc.position.z < -205) npc.position.z = 205;
