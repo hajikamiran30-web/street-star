@@ -226,6 +226,7 @@ function makeOuterDistricts() {
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .88 });
   const chunks = new Map();
+  const frontWindows = [], sideWindows = [];
   for (let bx = -WORLD_HALF + 80; bx <= WORLD_HALF - 80; bx += 120) {
     for (let bz = -WORLD_HALF + 80; bz <= WORLD_HALF - 80; bz += 120) {
       for (const ox of [-20, 20]) for (const oz of [-20, 20]) {
@@ -240,6 +241,19 @@ function makeOuterDistricts() {
         const key = Math.floor((x + WORLD_HALF) / 1000) + ':' + Math.floor((z + WORLD_HALF) / 1000);
         if (!chunks.has(key)) chunks.set(key, []);
         chunks.get(key).push({ x, z, height, width, depth, color });
+        // Add real facade depth around the playable metropolitan belt; keep distant suburbs light.
+        if (Math.abs(x) < 1900 && Math.abs(z) < 1900 && seed > .12) {
+          const rows = Math.max(1, Math.floor((height - 5) / 6));
+          for (let row = 0; row < rows; row++) {
+            const y = 3.2 + row * 6;
+            for (const offset of [-5, 5]) {
+              frontWindows.push({ x: x + offset, y, z: z + depth / 2 + .055 });
+              frontWindows.push({ x: x + offset, y, z: z - depth / 2 - .055 });
+              sideWindows.push({ x: x + width / 2 + .055, y, z: z + offset });
+              sideWindows.push({ x: x - width / 2 - .055, y, z: z + offset });
+            }
+          }
+        }
         registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2, height }, false);
       }
     }
@@ -255,12 +269,25 @@ function makeOuterDistricts() {
       buildings.setColorAt(i, new THREE.Color(p.color));
     });
     buildings.instanceMatrix.needsUpdate = true;
+    if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
     buildings.castShadow = false;
     buildings.receiveShadow = true;
     buildings.frustumCulled = true;
     buildings.computeBoundingSphere();
     world.add(buildings);
   }
+  const windowMaterial = new THREE.MeshStandardMaterial({ color: 0x9dbbc4, roughness: .24, metalness: .18, emissive: 0x172b32, emissiveIntensity: .12 });
+  const addWindowInstances = (items, geometry) => {
+    if (!items.length) return;
+    const mesh = new THREE.InstancedMesh(geometry, windowMaterial, items.length);
+    const windowDummy = new THREE.Object3D();
+    items.forEach((p, i) => { windowDummy.position.set(p.x, p.y, p.z); windowDummy.updateMatrix(); mesh.setMatrixAt(i, windowDummy.matrix); });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = false; mesh.receiveShadow = true;
+    world.add(mesh);
+  };
+  addWindowInstances(frontWindows, new THREE.BoxGeometry(2.6, 1.65, .12));
+  addWindowInstances(sideWindows, new THREE.BoxGeometry(.12, 1.65, 2.6));
   const treeSpots = [];
   for (let x = -WORLD_HALF + 140; x <= WORLD_HALF - 140; x += 180) {
     for (let z = -WORLD_HALF + 140; z <= WORLD_HALF - 140; z += 180) {
@@ -673,16 +700,20 @@ stickBase.addEventListener('pointerdown', e => {
   stickBase.setPointerCapture(e.pointerId); moveStick(e);
 });
 stickBase.addEventListener('pointermove', moveStick);
-['pointerup','pointercancel','lostpointercapture'].forEach(type => stickBase.addEventListener(type, e => {
-  if (touch.pointer === e.pointerId) resetStick();
-}));
+const endStick = e => { if (touch.pointer === e.pointerId) resetStick(); };
+['pointerup','pointercancel','lostpointercapture'].forEach(type => stickBase.addEventListener(type, endStick));
+addEventListener('pointerup', endStick, { passive: true });
+addEventListener('pointercancel', endStick, { passive: true });
 function bindPedal(id, key) {
   const button = $(id);
   const set = value => { touch[key] = value; button.classList.toggle('down', value); };
   button.addEventListener('pointerdown', e => {
     e.preventDefault(); button.setPointerCapture(e.pointerId); set(true);
   });
-  ['pointerup','pointercancel','lostpointercapture'].forEach(type => button.addEventListener(type, () => set(false)));
+  const release = () => set(false);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(type => button.addEventListener(type, release));
+  addEventListener('pointerup', release, { passive: true });
+  addEventListener('pointercancel', release, { passive: true });
 }
 bindPedal('gasPedal', 'gas');
 bindPedal('brakePedal', 'brake');
