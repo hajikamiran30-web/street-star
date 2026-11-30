@@ -1,0 +1,25 @@
+name: STREET STAR quality pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  browser-game-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate game module syntax
+        run: |
+          node --input-type=commonjs -e "const fs=require('fs'); const s=fs.readFileSync('game.js','utf8').replace(/^import \\* as THREE from 'three';\\s*/, ''); new Function(s); console.log('game.js syntax OK')"
+      - name: Check mobile control contract
+        run: |
+          node --input-type=commonjs -e "const fs=require('fs'); const h=fs.readFileSync('index.html','utf8'); const g=fs.readFileSync('game.js','utf8'); for (const id of ['stickBase','gasPedal','brakePedal','reversePedal','pause']) if (!h.includes('id=\"'+id+'\"')) throw new Error('Missing UI control: '+id); for (const token of [\"bindPedal('gasPedal', 'gas')\",\"bindPedal('brakePedal', 'brake')\",\"bindPedal('reversePedal', 'reverse')\"]) if (!g.includes(token)) throw new Error('Missing input binding: '+token); console.log('Mobile controls OK')"
