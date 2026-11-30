@@ -13,7 +13,8 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 ## Aktueller Spielumfang
 
 - Prozedurale 3D-Stadt mit Straßennetz, Gebäuden, Fenstern, Eingängen, ausgewählten Balkonen, Dächern und Grünflächen.
-- 4 km × 4 km Weltmaßstab, instanzierte Außenbezirke, räumlich indizierte Gebäudekollisionen und maßstabsgetreue Kartenprojektion.
+- 4 km × 4 km Weltmaßstab, instanzierte Außenbezirke und maßstabsgetreue Kartenprojektion.
+- Rapier 3D (WASM) für Gebäudekollisionen und Hindernis-Sweeps von Auto und Spielfigur; die Fahrdynamik ist weiterhin ein eigener Arcade-Controller und wird schrittweise ausgebaut.
 - Fußgängerbewegung mit Gebäudekollision und seitlichem Gleiten an Hindernissen.
 - 4.000 × 4.000 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter, zentralem Detail-Stadtgebiet und instanzierten Außenbezirken für mobile Performance.
 - 3D-Flughafen mit Flugzeugmodell und Hafenbereich mit Frachtschiff, Containern und Kran.
