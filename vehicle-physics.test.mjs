@@ -56,3 +56,20 @@ test('steering lock reduces as road speed increases', () => {
   const fastDistance = Math.hypot(fast.x, fast.z);
   assert.ok(Math.abs(fast.heading) / fastDistance < Math.abs(slow.heading) / slowDistance, 'high-speed turning radius should be larger');
 });
+
+
+test('garage engine tuning increases acceleration and top speed', () => {
+  const stock = run(createVehicleState(), { throttle: 1 }, 3);
+  const upgraded = run(createVehicleState(), { throttle: 1, tuning: { acceleration: 16, maxSpeed: 60 } }, 3);
+  assert.ok(upgraded.speed > stock.speed);
+  const capped = run(createVehicleState(), { throttle: 1, tuning: { acceleration: 25, maxSpeed: 30 } }, 10);
+  assert.ok(capped.speed <= 30.001);
+});
+
+test('garage handling tuning increases steering lock', () => {
+  const stock = createVehicleState(); stock.speed = 8;
+  const upgraded = createVehicleState(); upgraded.speed = 8;
+  stepVehicle(stock, { steer: 1 }, 0.04);
+  stepVehicle(upgraded, { steer: 1, tuning: { steeringScale: 1.2 } }, 0.04);
+  assert.ok(Math.abs(upgraded.steerAngle) > Math.abs(stock.steerAngle));
+});
