@@ -108,6 +108,7 @@ let startPending = false;
 $('startGame').addEventListener('click', async () => {
   if (startPending || gameStarted) return;
   startPending = true;
+  startEngineAudio();
   const startButton = $('startGame');
   startButton.disabled = true;
   startButton.textContent = 'WELT WIRD GELADEN …';
@@ -661,6 +662,7 @@ const jobs = [
 try {
   let fuelLevel=99, radioOn=false;
 let radioTimer=null, hornAudio=null, radioAudio=null;
+let engineAudio=null;
 const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
   fuelLevel = Number.isFinite(saved.fuelLevel) ? THREE.MathUtils.clamp(saved.fuelLevel,0,99) : fuelLevel;
@@ -1533,6 +1535,31 @@ for(const sx of [-1,1])for(const sz of [-1,1]){const tire=new THREE.Mesh(new THR
 introCar.position.set(-27,0,9);introCar.rotation.y=-.28;
 const introLamp=new THREE.PointLight(0x00dfff,35,100);introLamp.position.set(-10,22,18);introScene.add(introLamp);
 
+function startEngineAudio(){
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  try{
+    if(!engineAudio){
+      const ctx=new AudioContextClass(),osc=ctx.createOscillator(),harmonic=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+      osc.type='sawtooth';harmonic.type='triangle';osc.frequency.value=62;harmonic.frequency.value=124;
+      filter.type='lowpass';filter.frequency.value=480;
+      gain.gain.value=.0001;
+      osc.connect(filter);harmonic.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+      osc.start();harmonic.start();engineAudio={ctx,osc,harmonic,gain,filter};
+    }
+    if(engineAudio.ctx.state==='suspended')void engineAudio.ctx.resume();
+  }catch(error){console.warn('STREET STAR engine audio unavailable',error);}
+}
+function updateEngineAudio(){
+  if(!engineAudio||engineAudio.ctx.state!=='running')return;
+  const rpm=Math.min(7600,900+Math.abs(speed)*92+((touch.gas||keys.gas)?1250:0));
+  const now=engineAudio.ctx.currentTime;
+  engineAudio.osc.frequency.setTargetAtTime(38+rpm*.018,now,.08);
+  engineAudio.harmonic.frequency.setTargetAtTime(76+rpm*.036,now,.08);
+  engineAudio.gain.gain.setTargetAtTime(gameStarted&&!paused?.035:.0001,now,.12);
+  engineAudio.filter.frequency.setTargetAtTime(260+rpm*.12,now,.1);
+}
+
 function animate(now) {function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
@@ -1541,6 +1568,7 @@ function animate(now) {function animate(now) {
   if(typeof headMat!=='undefined'&&headMat)headMat.emissiveIntensity=lightsOn?2.4:.35;
 
   if(!gameStarted){const a=now*.00012;camera.position.set(12+Math.sin(a)*112,34+Math.sin(a*.7)*4,Math.cos(a)*112);camera.lookAt(-14,4,0);introWater.position.y=.03+Math.sin(now*.0015)*.045;}
+  updateEngineAudio();
   if (gameStarted && !paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
     updateMap();
