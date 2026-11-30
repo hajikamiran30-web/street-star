@@ -133,6 +133,23 @@ function makeCity() {
         box(world, 0.08, 1.35, 1.05, glass, x + w / 2 + .045, y, z + zz, false, false);
     }
     box(world, w + 1.4, 0.2, d + 1.4, concrete, x, 0.2, z, false);
+    // Street-level entrance and a subtle storefront/sign detail.
+    box(world, 1.35, 2.45, 0.12, frame, x - w * .22, 1.35, z + d / 2 + .12, false);
+    box(world, 1.02, 1.55, 0.035, darkGlass, x - w * .22, 1.45, z + d / 2 + .2, false, false);
+    if ((Math.abs(x + z) / 30) % 3 < .5) {
+      box(world, Math.min(7, w * .72), .42, .34, mat(0x263b3d), x, 3.05, z + d / 2 + .22, false);
+      box(world, Math.min(4.5, w * .5), .07, .04, mat(0x9ef2ce), x, 3.08, z + d / 2 + .41, false, false);
+      // A few buildings get real projecting balcony slabs and rails.
+      for (const bx of [-w * .25, w * .25]) {
+        box(world, 2.7, .12, 1.05, concrete, x + bx, Math.min(h - 1.5, 6.2), z + d / 2 + .55, false);
+        box(world, 2.7, .75, .08, trim, x + bx, Math.min(h - 1.05, 6.65), z + d / 2 + 1.02, false);
+      }
+    }
+    if ((Math.round(x / 30) + Math.round(z / 30)) % 4 === 0) {
+      const rooftop = mat(0x555e61, .7, .25);
+      box(world, 2.8, 1.1, 2.4, rooftop, x + w * .18, h + 1.05, z - d * .12);
+      box(world, 1.1, .6, 1.1, trim, x - w * .18, h + .8, z + d * .12);
+    }
   }
   // Airport and harbour landmarks remain distant orientation points.
   box(world, 70, .25, 42, mat(0x59636a), -112, .1, -145, false);
@@ -140,6 +157,36 @@ function makeCity() {
   box(world, 8, 7, 8, mat(0x526d7d), -128, 6, -145);
   box(world, 6, .3, 110, mat(0x3d4a50), 128, .1, -138, false);
   for (let x = 95; x < 155; x += 12) box(world, 2, .2, 100, mat(0xd5d9d4), x, .22, -138, false);
+
+  // A low-poly passenger aircraft on the airport apron.
+  const aircraft = new THREE.Group(); aircraft.position.set(-112, .9, -126); world.add(aircraft);
+  const planeWhite = mat(0xdce3e4, .42, .22), planeAccent = mat(0x6da9a7, .38, .3);
+  box(aircraft, 1.9, 1.25, 17, planeWhite, 0, 0, 0);
+  box(aircraft, 24, .32, 3.8, planeWhite, 0, -.12, -.3);
+  box(aircraft, 7.2, .22, 2.4, planeWhite, 0, .72, 6.4);
+  box(aircraft, .35, 2.5, 2.3, planeAccent, 0, 1.7, 6.9);
+  box(aircraft, 1.15, .55, 2.5, darkGlass, 0, .25, -7.3, false, false);
+  for (const side of [-1, 1]) {
+    const engine = cylinder(aircraft, .58, .58, 2.2, trim, side * 5.3, -.48, -.35, 16);
+    engine.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 7; i++) box(aircraft, .12, .12, .12, darkGlass, side * 5.3, .15, -5.8 + i * 1.65, false, false);
+  }
+
+  // Working-harbour scenery: cargo vessel, stacked containers and a dock crane.
+  const vessel = new THREE.Group(); vessel.position.set(128, 0, -138); world.add(vessel);
+  box(vessel, 10, 2.1, 30, mat(0x344c55, .55, .3), 0, .3, 0);
+  box(vessel, 8.6, .35, 26, mat(0x9b443a, .7), 0, 1.45, -.2);
+  box(vessel, 5.2, 4.3, 5.2, mat(0xe4e7df), 0, 3.7, 9.2);
+  box(vessel, 4.8, 1.8, 5, darkGlass, 0, 5.25, 9.2, false, false);
+  for (let row = 0; row < 2; row++) for (let col = -1; col <= 1; col++) {
+    box(vessel, 3.05, 2.1, 5.4, mat([0x315e74,0xa36b3f,0x687c58][(row + col + 3) % 3]), col * 3.15, 2.6 + row * 2.2, -3.2);
+  }
+  const crane = new THREE.Group(); crane.position.set(150, 0, -138); world.add(crane);
+  const craneMat = mat(0xd7b65f, .55, .25);
+  box(crane, .65, 16, .65, craneMat, 0, 8, 0);
+  box(crane, 1, .65, 17, craneMat, -7.5, 15.6, 0);
+  box(crane, .45, 11, .45, craneMat, -14.2, 10.2, 0);
+  box(crane, .12, 7, .12, trim, -14.2, 5.2, 0, false);
 }
 
 const properties = [
