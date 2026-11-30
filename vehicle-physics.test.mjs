@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
+
+const run = (state, input, seconds, hz = 60) => {
+  for (let i = 0; i < seconds * hz; i++) stepVehicle(state, input, 1 / hz);
+  return state;
+};
+
+test('gas moves forward in the direction the visible car nose points', () => {
+  const s = run(createVehicleState(), { throttle: 1 }, 2);
+  assert.ok(s.speed > 0);
+  assert.ok(s.z < -1, 'forward must be toward -Z, not +Z');
+});
+
+test('reverse pedal moves backward and never forward', () => {
+  const s = run(createVehicleState(), { reverse: 1 }, 2);
+  assert.ok(s.speed < 0);
+  assert.ok(s.z > 1, 'reverse must move toward +Z');
+});
+
+test('brake stops a moving car without putting it into reverse', () => {
+  const s = run(createVehicleState(), { throttle: 1 }, 2);
+  run(s, { brake: 1 }, 2);
+  assert.equal(s.speed, 0);
+  assert.ok(s.z < 0, 'braking must not move the car backwards');
+});
+
+test('right steering curves to the right while moving forward', () => {
+  const s = run(createVehicleState(), { throttle: 1, steer: 1 }, 2);
+  assert.ok(s.x > 0, 'right steering should move the car toward +X');
+  assert.ok(s.heading < 0, 'right steering should rotate the -Z nose toward +X');
+});
+
+test('left steering curves to the left while moving forward', () => {
+  const s = run(createVehicleState(), { throttle: 1, steer: -1 }, 2);
+  assert.ok(s.x < 0, 'left steering should move the car toward -X');
+  assert.ok(s.heading > 0);
+});
+
+test('neutral input coasts without reversing', () => {
+  const s = run(createVehicleState(), { throttle: 1 }, 1);
+  const before = s.z;
+  run(s, {}, 1);
+  assert.ok(s.speed > 0);
+  assert.ok(s.z < before);
+});
