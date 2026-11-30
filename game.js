@@ -59,6 +59,7 @@ try {
    This is a browser prototype: all geometry is generated locally and saved ownership is per device. */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9eb7c2);
+scene.background.setHex(0x9eb7c2);
 scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00034);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 3600);
 camera.position.set(0, 10, 25); camera.lookAt(0, 0, 0);
@@ -911,6 +912,25 @@ for (const x of [-1.12, 1.12]) for (const z of [-1.48, 1.48]) {
     spoke.position.set(0, Math.sin(a * Math.PI * 2 / 5) * .12, Math.cos(a * Math.PI * 2 / 5) * .12);
   }
 }
+// Premium sports-car body kit: sculpted front fascia, splitter, side skirts and rear wing.
+const carbon = new THREE.MeshStandardMaterial({color:0x10171c,roughness:.34,metalness:.62});
+const accent = new THREE.MeshStandardMaterial({color:0x00d9e8,emissive:0x006a78,emissiveIntensity:.42,roughness:.28,metalness:.45});
+box(car,1.42,.22,.12,carbon,0,.72,-2.39,false);
+box(car,1.05,.16,.13,carbon,0,.59,-2.42,false);
+box(car,1.62,.12,.16,carbon,0,.66,2.39,false);
+for(const side of [-1,1]){
+  box(car,.18,.16,3.55,carbon,side*1.04,.58,0,false);
+  box(car,.13,.055,2.65,accent,side*1.105,.68,-.08,false);
+  box(car,.34,.11,.08,accent,side*.73,1.16,-2.405,false);
+  box(car,.38,.1,.08,accent,side*.73,1.13,2.405,false);
+  const support=box(car,.09,.46,.12,carbon,side*.62,2.16,1.72,false);
+}
+box(car,1.38,.13,.24,carbon,0,2.37,1.75,false);
+box(car,1.7,.08,.28,carPaint,0,2.42,1.75,false);
+box(car,.9,.16,.08,carbon,0,1.0,-2.47,false);
+for(let i=-2;i<=2;i++){
+  box(car,.12,.08,.035,accent,i*.22,1.08,-2.46,false);
+}
 car.position.y = 0;
 
 // Ambient traffic uses the same vehicle proportions and follows the central boulevard.
@@ -1426,10 +1446,10 @@ function updateWorld(dt) {
   const day = (nowDay + dt * .00035) % 1;
   nowDay = day;
   const daylight = THREE.MathUtils.clamp((Math.sin(day * Math.PI * 2 - Math.PI / 2) + .18) / 1.18, .08, 1);
-  sun.intensity = .22 + daylight * 2.15;
-  hemi.intensity = .22 + daylight * 1.32;
+  sun.intensity = .52 + daylight * 1.95;
+  hemi.intensity = .62 + daylight * 1.08;
   sun.position.set(Math.cos(day * Math.PI * 2) * 100, 25 + daylight * 95, Math.sin(day * Math.PI * 2) * 80);
-  const skyDay = new THREE.Color(0x9eb7c2), skyNight = new THREE.Color(0x101a2a);
+  const skyDay = new THREE.Color(0x9eb7c2), skyNight = new THREE.Color(0x263b50);
   scene.background.copy(skyNight).lerp(skyDay, daylight);
   scene.fog.color.copy(scene.background);
   missionRing.rotation.z += dt * .45;
