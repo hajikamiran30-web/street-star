@@ -19,11 +19,13 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 - Instanzierte Innenstadt-Fassaden und 1-km-Außenbezirks-Chunks reduzieren Draw Calls und ermöglichen Frustum-Culling.
 - Fußgängerbewegung mit Gebäudekollision und seitlichem Gleiten an Hindernissen.
 - 8.000 × 8.000 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter, zentralem Detail-Stadtgebiet und instanzierten Außenbezirken für mobile Performance.
-- 3D-Flughafen mit Flugzeugmodell und Hafenbereich mit Frachtschiff, Containern und Kran.
-- Vier zusätzliche CC0-GLB-Modelle aus Kenney-Paketen: Cabrio, Truck, Palme und Hochhaus; werden über Three.js GLTFLoader nach dem Spielstart nachgeladen. Quellen und Lizenzen: [ASSETS.md](./ASSETS.md).
+- Erweiterter 3D-Flughafen mit langer Startbahn, Taxiwegen, Glas-Terminal, Tower und Flugzeug; Küstenhafen mit Containerstapeln und Kran.
+- Küstenmeer, zwei Seen, Sandstrand, 3D-Gebirgskette und Palmenküste.
+- CC0-3D-Cabrio als Spieler-Startfahrzeug; zusätzliche Sportwagen, SUV, Truck, Taxi, Palmen und Hochhäuser werden über GLTFLoader nachgeladen. Quellen und Lizenzen: [ASSETS.md](./ASSETS.md).
 - Fahrbares Fahrzeug mit Verfolger-, Nah- und Cockpitkamera.
 - Mobile Touch-Steuerung mit Lenk-Joystick, Gas, Bremse und Rückwärtsgang; Tastatursteuerung am PC.
-- Aussteigen, zu Fuß laufen und vier begehbare Immobilien kaufen.
+- Aussteigen, zu Fuß laufen und acht kaufbare Immobilien mit betretbaren Innenräumen.
+- Warnblinker, Cockpitkamera und mobiles Bug-Reporting über GitHub Issues.
 - Garage mit Motor- und Fahrwerks-Upgrades sowie einstellbarer Lenkempfindlichkeit.
 - Charakterfarben und Frisur anpassen.
 - Kurier- und Taxi-Aufträge, Verkehr, Tag-Nacht-Wechsel, Stadtkarte, Handy-Menü und Offline-Spieltipps.
@@ -49,4 +51,4 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 
 ## Noch nicht fertig
 
-STREET STAR ist weiterhin ein Ausbau-Prototyp und kein fertiges AAA-Spiel. Noch fehlen unter anderem mehrere vollwertige Fahrzeugmodelle mit Auswahl, weitere hochwertige externe 3D-Assets, fortgeschrittene Fußgänger- und Verkehrs-KI, weitere Aktivitäten und Missionen, umfangreichere Innenräume mit Einrichtung, Flug- und Bootssteuerung, Multiplayer, Cloud-Spielstände und ein echtes verbundenes KI-Backend. Die tatsächliche Bildrate muss auf unterstützten Mobilgeräten gemessen werden; 30 FPS werden nicht pauschal garantiert.
+STREET STAR ist weiterhin ein Ausbau-Prototyp und kein fertiges AAA-Spiel. Noch fehlen unter anderem eine vollständige Fahrzeugauswahl mit individuellen Fahrphysikprofilen, fortgeschrittene Fußgänger- und Verkehrs-KI, Flug- und Bootssteuerung, Multiplayer, Cloud-Spielstände und ein echtes verbundenes KI-Backend. Die 3D-Modelle werden über ein externes CDN geladen; ohne Verbindung bleiben die prozeduralen Ersatzmodelle aktiv. Die tatsächliche Bildrate muss auf unterstützten Mobilgeräten gemessen werden; 30 FPS werden nicht pauschal garantiert.
