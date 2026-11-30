@@ -2,7 +2,9 @@
 import { clamp } from './vehicle-physics.mjs';
 
 export function resolveTrafficImpact(vehicle, collision) {
-  const relativeSpeed = Math.max(0, Math.abs(vehicle.speed || 0) + Math.abs(collision.otherSpeed || 0));
+  const playerSpeed = Math.abs(vehicle.speed || 0);
+  const otherSpeed = Math.abs(collision.otherSpeed || 0);
+  const relativeSpeed = collision.opposing ? playerSpeed + otherSpeed : Math.abs(playerSpeed - otherSpeed);
   const severity = clamp((relativeSpeed - 3) / 32, 0, 1);
   const damage = Math.round(severity * 28);
   const side = Math.sign(collision.side || 1);
