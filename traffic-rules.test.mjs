@@ -15,7 +15,7 @@ test('traffic slows before a red signal and passes on green', () => {
 test('police pursuit accelerates toward and turns toward the player', () => {
   const next = stepPolicePursuit({ x: 0, z: 20, heading: 0, speed: 0 }, { x: 10, z: 0 }, .5);
   assert.ok(next.speed > 0);
-  assert.ok(next.heading > 0);
+  assert.ok(next.heading < 0);
   assert.ok(next.distance > 0);
 });
 
