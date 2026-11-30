@@ -7,6 +7,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9eb7c2);
 scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00155);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 900);
+camera.position.set(0, 10, 25); camera.lookAt(0, 0, 0);
 const mobilePerformanceMode = innerWidth < 800;
 const renderer = new THREE.WebGLRenderer({ antialias: !mobilePerformanceMode, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobilePerformanceMode ? 1.25 : 1.65));
@@ -17,6 +18,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 document.body.appendChild(renderer.domElement);
+renderer.domElement.style.position = 'fixed'; renderer.domElement.style.inset = '0'; renderer.domElement.style.zIndex = '0';
 
 const hemi = new THREE.HemisphereLight(0xdcecf7, 0x45504b, 1.55);
 scene.add(hemi);
@@ -45,6 +47,15 @@ const cityMaterials = [0x9dacae, 0x777f82, 0xc3bba9, 0x8d9990, 0x687b86, 0xb5b0a
 const solidZones = [];
 const fmt = n => Math.round(n).toLocaleString('de-DE');
 const $ = id => document.getElementById(id);
+let gameStarted = false;
+$('startGame').addEventListener('click', () => {
+  gameStarted = true;
+  $('startScreen').style.display = 'none';
+  $('hud').style.display = 'block';
+  last = performance.now();
+  say('Willkommen in STREET STAR. Viel Spaß in der Stadt!');
+});
+$('startHow').addEventListener('click', () => say('Mobil: linker Joystick zum Lenken, rechts Gas/Bremse/Rückwärts. PC: WASD oder Pfeile, Leertaste bremst. E interagiert.'));
 const toast = $('toast');
 let toastTimer;
 function say(message) {
@@ -63,25 +74,25 @@ function cylinder(parent, rt, rb, h, material, x, y, z, sides = 12) {
   mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
 function makeRoads() {
-  box(world, 430, 0.5, 430, grass, 0, -0.5, 0, false);
-  for (let p = -180; p <= 180; p += 60) {
-    box(world, 15, 0.12, 400, asphalt, p, 0.01, 0, false);
-    box(world, 400, 0.12, 15, asphalt, 0, 0.015, p, false);
-    box(world, 18.5, 0.18, 403, sidewalk, p + 16.8, 0.02, 0, false);
-    box(world, 18.5, 0.18, 403, sidewalk, p - 16.8, 0.02, 0, false);
-    box(world, 403, 0.18, 18.5, sidewalk, 0, 0.02, p + 16.8, false);
-    box(world, 403, 0.18, 18.5, sidewalk, 0, 0.02, p - 16.8, false);
-    for (let z = -190; z < 190; z += 13) {
+  box(world, 650, 0.5, 650, grass, 0, -0.5, 0, false);
+  for (let p = -300; p <= 300; p += 60) {
+    box(world, 15, 0.12, 650, asphalt, p, 0.01, 0, false);
+    box(world, 650, 0.12, 15, asphalt, 0, 0.015, p, false);
+    box(world, 18.5, 0.18, 653, sidewalk, p + 16.8, 0.02, 0, false);
+    box(world, 18.5, 0.18, 653, sidewalk, p - 16.8, 0.02, 0, false);
+    box(world, 653, 0.18, 18.5, sidewalk, 0, 0.02, p + 16.8, false);
+    box(world, 653, 0.18, 18.5, sidewalk, 0, 0.02, p - 16.8, false);
+    for (let z = -315; z < 315; z += 13) {
       box(world, 0.16, 0.025, 5.2, lane, p, 0.09, z, false, false);
       box(world, 5.2, 0.025, 0.16, lane, z, 0.09, p, false, false);
     }
     for (const side of [-1, 1]) {
-      box(world, 0.34, 0.22, 400, curb, p + side * 9.5, 0.14, 0, false);
-      box(world, 400, 0.22, 0.34, curb, 0, 0.14, p + side * 9.5, false);
+      box(world, 0.34, 0.22, 650, curb, p + side * 9.5, 0.14, 0, false);
+      box(world, 650, 0.22, 0.34, curb, 0, 0.14, p + side * 9.5, false);
     }
   }
   // Repeated street lamps and benches give scale to the streets.
-  for (let x = -150; x <= 150; x += 60) for (let z = -150; z <= 150; z += 60) {
+  for (let x = -270; x <= 270; x += 60) for (let z = -270; z <= 270; z += 60) {
     for (const s of [-1, 1]) {
       const px = x + s * 12.2, pz = z + 12.2;
       cylinder(world, 0.11, 0.16, 5.5, trim, px, 2.8, pz, 8);
@@ -99,7 +110,7 @@ function makeTree(x, z, scale = 1) {
   crown2.position.set(x + 0.7 * scale, 3.2 * scale, z + 0.3 * scale); world.add(crown2);
 }
 function makeCity() {
-  for (let x = -165; x <= 165; x += 30) for (let z = -165; z <= 165; z += 30) {
+  for (let x = -285; x <= 285; x += 30) for (let z = -285; z <= 285; z += 30) {
     if (Math.abs(x) < 20 && Math.abs(z) < 20) continue;
     if (properties.some(p => Math.abs(p.x - x) < 23 && Math.abs(p.z - z) < 23)) continue;
     const park = (Math.abs(x / 30 + z / 30) % 7) === 0;
@@ -360,6 +371,7 @@ $('pause').onclick = () => {
 };
 
 addEventListener('keydown', e => {
+  if (!gameStarted) return;
   const k = e.key.toLowerCase();
   if (['arrowup','w','arrowdown','s','arrowleft','a','arrowright','d',' '].includes(k)) e.preventDefault();
   if (['arrowup','w'].includes(k)) keys.gas = true;
@@ -371,6 +383,7 @@ addEventListener('keydown', e => {
   if (k === 'escape') closePanels();
 });
 addEventListener('keyup', e => {
+  if (!gameStarted) return;
   const k = e.key.toLowerCase();
   if (['arrowup','w'].includes(k)) keys.gas = false;
   if (['arrowdown','s'].includes(k)) keys.reverse = false;
@@ -546,7 +559,7 @@ $('garageHandlingUpgrade').onclick = () => {
   money -= cost; handlingLevel++; save(); updateWallet(); updateGaragePanel(); say('Fahrwerk-Upgrade gekauft. Lenkung und Bremsen verbessert!');
 };
 $('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
-function mapPoint(value) { return 12 + ((value + 200) / 400) * 296; }
+function mapPoint(value) { return 12 + ((value + 300) / 600) * 296; }
 function updateMap() {
   const p = onFoot ? avatar.position : car.position;
   $('playerMap').setAttribute('cx', mapPoint(p.x));
@@ -605,8 +618,8 @@ function updateWorld(dt) {
     avatar.rotation.y = heading;
     avatar.position.x -= Math.sin(heading) * walkMove * dt * 3.4;
     avatar.position.z -= Math.cos(heading) * walkMove * dt * 3.4;
-    avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -198, 198);
-    avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -198, 198);
+    avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -298, 298);
+    avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -298, 298);
     const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
     const footOffset = new THREE.Vector3(0, 3.5, 6.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
     camera.position.lerp(footTarget.clone().add(footOffset), 1 - Math.pow(.001, dt));
@@ -656,8 +669,8 @@ function updateWorld(dt) {
     }
   }
   vehicleState.x = car.position.x; vehicleState.z = car.position.z;
-  car.position.x = THREE.MathUtils.clamp(car.position.x, -198, 198);
-  car.position.z = THREE.MathUtils.clamp(car.position.z, -198, 198);
+  car.position.x = THREE.MathUtils.clamp(car.position.x, -298, 298);
+  car.position.z = THREE.MathUtils.clamp(car.position.z, -298, 298);
   const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
   const off = offsets[camMode].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
   const target = car.position.clone().add(new THREE.Vector3(0, 1.0, 0));
@@ -738,11 +751,11 @@ function updateWorld(dt) {
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
-  if (!paused) {
+  if (gameStarted && !paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
     if ($('mapPanel').style.display === 'block') updateMap();
-    renderer.render(scene, camera);
   }
+  renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);
 addEventListener('resize', () => {
