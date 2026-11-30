@@ -1,6 +1,6 @@
-# STREET STAR
+# KH-WORLD
 
-STREET STAR ist ein browserbasiertes 3D-Open-World-Fahrspiel im Early Access. Die Spielwelt wird prozedural mit Three.js aufgebaut; der Fortschritt wird lokal auf dem verwendeten Gerät gespeichert.
+KH-WORLD ist ein browserbasiertes 3D-Open-World-Fahrspiel im Early Access. Die Spielwelt wird prozedural mit Three.js aufgebaut; der Fortschritt wird lokal auf dem verwendeten Gerät gespeichert.
 
 ## Starten
 
@@ -51,4 +51,4 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 
 ## Noch nicht fertig
 
-STREET STAR ist weiterhin ein Ausbau-Prototyp und kein fertiges AAA-Spiel. Noch fehlen unter anderem eine vollständige Fahrzeugauswahl mit individuellen Fahrphysikprofilen, fortgeschrittene Fußgänger- und Verkehrs-KI, Flug- und Bootssteuerung, Multiplayer, Cloud-Spielstände und ein echtes verbundenes KI-Backend. Die 3D-Modelle werden über ein externes CDN geladen; ohne Verbindung bleiben die prozeduralen Ersatzmodelle aktiv. Die tatsächliche Bildrate muss auf unterstützten Mobilgeräten gemessen werden; 30 FPS werden nicht pauschal garantiert.
+KH-WORLD ist weiterhin ein Ausbau-Prototyp und kein fertiges AAA-Spiel. Noch fehlen unter anderem eine vollständige Fahrzeugauswahl mit individuellen Fahrphysikprofilen, fortgeschrittene Fußgänger- und Verkehrs-KI, Flug- und Bootssteuerung, Multiplayer, Cloud-Spielstände und ein echtes verbundenes KI-Backend. Die 3D-Modelle werden über ein externes CDN geladen; ohne Verbindung bleiben die prozeduralen Ersatzmodelle aktiv. Die tatsächliche Bildrate muss auf unterstützten Mobilgeräten gemessen werden; 30 FPS werden nicht pauschal garantiert.
