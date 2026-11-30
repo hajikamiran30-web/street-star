@@ -134,6 +134,59 @@ html,body{background:#090612;color:#f8f5ff}
  .gear-options{gap:3px}
  .gear-option{width:20px;height:20px;min-width:20px;font-size:8px;border-radius:5px}
 }
+
+/* Cockpit HUD layout matched to the saved driving-game reference */
+.cockpit-controls{height:210px;bottom:calc(8px + env(safe-area-inset-bottom))}
+.wheel-wrap{left:12px;bottom:2px;width:154px;height:176px}
+.steering-wheel{width:142px;height:142px}
+.gear-selector{
+  left:auto;right:14px;bottom:238px;transform:none;
+  min-width:44px;padding:8px 6px;gap:6px;border-radius:12px;
+}
+.gear-caption{font-size:7px;letter-spacing:1px}
+.gear-options{flex-direction:column;gap:5px}
+.gear-option{width:34px;height:34px;border-radius:50%;font-size:13px}
+.smile-control{
+  left:auto;right:12px;bottom:184px;transform:none;
+  width:42px;height:42px;border-radius:50%;font-size:23px;
+}
+.pedals{right:12px;bottom:2px;gap:8px}
+.pedal{width:59px;height:112px}
+.pedal.gas{width:63px;height:138px}
+.pedal.brake{height:112px}
+#pause{left:14px;right:auto;top:14px;width:40px;height:40px;padding:0;display:grid;place-items:center;font-size:19px;border-radius:50%;border-color:#ffffff70}
+.speed{
+  left:auto;right:14px;top:76px;bottom:auto;
+  width:76px;height:76px;border:2px solid rgba(0,234,255,.72);
+  border-radius:50%;background:radial-gradient(circle,#111b25ed 0 58%,#00eaff24 60% 100%);
+  box-shadow:0 0 16px rgba(0,234,255,.24),inset 0 0 12px rgba(0,234,255,.12);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:23px;line-height:1;text-align:center;padding:0;
+}
+.speed small{font-size:8px;margin-top:5px;color:#00eaff}
+.menu #vehicleMode{
+  position:fixed;right:13px;bottom:394px;width:42px;height:42px;padding:0;
+  border-radius:50%;display:grid;place-items:center;font-size:0;
+  border-color:rgba(0,234,255,.65);background:rgba(9,17,27,.88);
+}
+.menu #vehicleMode:before{content:"🚶";font-size:21px}
+@media(max-width:430px){
+ .cockpit-controls{height:184px}
+ .wheel-wrap{left:4px;width:126px;height:150px}
+ .steering-wheel{width:116px;height:116px;border-width:9px}
+ .steering-wheel:before{height:43px;top:12px}
+ .steering-wheel:after{top:50px}
+ .gear-selector{right:9px;bottom:218px;padding:6px 5px}
+ .gear-option{width:30px;height:30px}
+ .smile-control{right:8px;bottom:170px;width:37px;height:37px}
+ .pedals{right:8px;gap:6px}
+ .pedal{width:51px;height:96px;font-size:8px}
+ .pedal.gas{width:55px;height:118px}
+ .pedal.brake{height:98px}
+ .speed{right:9px;top:77px;width:62px;height:62px;font-size:19px}
+ .menu #vehicleMode{right:8px;bottom:355px;width:36px;height:36px}
+ #pause{left:9px;top:10px;width:36px;height:36px}
+}
 </style>
 </head>
 <body>
