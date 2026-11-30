@@ -484,7 +484,7 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.9
     panel.textContent = 'STREET STAR konnte nicht geladen werden: ' + detail.slice(0, 900);
   };
   try {
-    await import('./game.js?build=8852996');
+    await import('./game.js?build=20261130-drivefix-2');
   } catch (error) {
     showBootError(error);
   }
