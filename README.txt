@@ -1,4 +1,6 @@
-STREET STAR — Open World Prototype
+STREET STAR — Compact Mobile Driving Simulator
+
+The playable world is now 2.4 km × 2.4 km (5.76 km²), with a compact city, coast, small airport, port and nearby districts. External 3D model requests have been reduced to five selected models for lighter mobile loading.
 
 Live build:
 https://hajikamiran30-web.github.io/street-star/
