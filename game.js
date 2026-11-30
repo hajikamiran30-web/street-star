@@ -138,6 +138,7 @@ const properties = [
 ];
 let money = 2500, credits = 0, bitkoin = 120, owned = {}, missionDone = false;
 let engineLevel = 0, handlingLevel = 0, steeringSensitivity = 1;
+let jacketColor = 0x263a3c, pantsColor = 0x202a32, hairColor = 0x29221e, hairStyle = 'short';
 try {
   const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
@@ -147,9 +148,13 @@ try {
   engineLevel = Number.isInteger(saved.engineLevel) ? THREE.MathUtils.clamp(saved.engineLevel, 0, 3) : 0;
   handlingLevel = Number.isInteger(saved.handlingLevel) ? THREE.MathUtils.clamp(saved.handlingLevel, 0, 3) : 0;
   steeringSensitivity = Number.isFinite(saved.steeringSensitivity) ? THREE.MathUtils.clamp(saved.steeringSensitivity, .75, 1.25) : 1;
+  jacketColor = Number.isInteger(saved.jacketColor) ? saved.jacketColor : jacketColor;
+  pantsColor = Number.isInteger(saved.pantsColor) ? saved.pantsColor : pantsColor;
+  hairColor = Number.isInteger(saved.hairColor) ? saved.hairColor : hairColor;
+  hairStyle = ['short','volume','slick'].includes(saved.hairStyle) ? saved.hairStyle : 'short';
 } catch {}
 function save() {
-  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity })); } catch {}
+  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle })); } catch {}
 }
 function updateWallet() {
   $('euros').textContent = fmt(money); $('credits').textContent = fmt(credits); $('btc').textContent = fmt(bitkoin);
@@ -269,12 +274,13 @@ for (let i = 0; i < 6; i++) {
 
 // A simple third-person player avatar lets the player leave the car and walk to a door.
 const avatar = new THREE.Group(); world.add(avatar); avatar.visible = false;
-const skin = mat(0xb98561, .78), jacket = mat(0x263a3c, .86), pants = mat(0x202a32, .9), shoes = mat(0x111619, .8);
+const skin = mat(0xb98561, .78), jacket = mat(jacketColor, .86), pants = mat(pantsColor, .9), shoes = mat(0x111619, .8);
 const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.34, .68, 4, 8), jacket);
 torso.position.y = 1.15; torso.castShadow = true; avatar.add(torso);
 const head = new THREE.Mesh(new THREE.SphereGeometry(.23, 12, 10), skin);
 head.position.y = 1.88; head.castShadow = true; avatar.add(head);
-const hair = new THREE.Mesh(new THREE.SphereGeometry(.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * .48), mat(0x29221e));
+const hair = new THREE.Mesh(new THREE.SphereGeometry(.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * .48), mat(hairColor));
+hair.scale.set(1, hairStyle === 'volume' ? 1.25 : hairStyle === 'slick' ? .72 : 1, 1);
 hair.position.y = 2.0; avatar.add(hair);
 for (const side of [-1, 1]) {
   const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.105, .48, 3, 6), jacket);
@@ -494,6 +500,13 @@ function updateGaragePanel() {
   $('garageHandlingUpgrade').disabled = handlingLevel >= 3 || money < 1200 + handlingLevel * 2400;
 }
 $('garage').onclick = () => { updateGaragePanel(); $('garagePanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
+$('character').onclick = () => { $('characterPanel').style.display = 'block'; $('driveControls').classList.add('hidden'); $('jacketColor').value = '#' + jacketColor.toString(16).padStart(6,'0'); $('pantsColor').value = '#' + pantsColor.toString(16).padStart(6,'0'); $('hairColor').value = '#' + hairColor.toString(16).padStart(6,'0'); $('hairStyle').value = hairStyle; };
+$('characterClose').onclick = () => { $('characterPanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
+$('jacketColor').addEventListener('input', e => { jacketColor = parseInt(e.target.value.slice(1),16); jacket.color.setHex(jacketColor); save(); });
+$('pantsColor').addEventListener('input', e => { pantsColor = parseInt(e.target.value.slice(1),16); pants.color.setHex(pantsColor); save(); });
+$('hairColor').addEventListener('input', e => { hairColor = parseInt(e.target.value.slice(1),16); hair.material.color.setHex(hairColor); save(); });
+$('hairStyle').addEventListener('change', e => { hairStyle = e.target.value; hair.scale.y = hairStyle === 'volume' ? 1.25 : hairStyle === 'slick' ? .72 : 1; save(); });
+
 $('garageClose').onclick = () => { $('garagePanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
 $('steeringSensitivity').addEventListener('input', e => {
   steeringSensitivity = THREE.MathUtils.clamp(Number(e.target.value), .75, 1.25);
