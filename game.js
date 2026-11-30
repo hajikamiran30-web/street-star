@@ -695,7 +695,7 @@ function buildCityChunk(cx,cz){
       box(group,CITY_CHUNK_SIZE,.22,.24,0,.14,p+side*7.2,false);
     }
   }
-  const buildings=[],front=[],side=[],roofs=[],trees=[];
+  const buildings=[],front=[],side=[],roofs=[],trees=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[];
   for(let bx=-240;bx<=240;bx+=120)for(let bz=-240;bz<=240;bz+=120){
     for(const ox of [-24,24]){ const oz = citySeed(bx,bz,7)>.5 ? -24 : 24;
       const lx=bx+ox,lz=bz+oz,wx=cx*CITY_CHUNK_SIZE+lx,wz=cz*CITY_CHUNK_SIZE+lz;
@@ -719,6 +719,21 @@ function buildCityChunk(cx,cz){
         for(let zz=-d/2+2;zz<d/2-1;zz+=3.8)side.push({x:lx+w/2+.065,y,z:lz+zz});
       }
       if(style!==0)roofs.push({x:lx,y:h+.55,z:lz,w,d});
+      // Layered facade details: slab bands, balcony rails and vertical fins break up the old box-like skyline.
+      if(style===1||style===2||style===4){
+        for(let y=4.2;y<h-1;y+=5.2){
+          facadeBands.push({x:lx,y,z:lz,w,d});
+          if(style===1 && y%2<1.5)balconies.push({x:lx,y:y-.6,z:lz+d/2+.8,w:Math.min(w*.72,15)});
+        }
+      }
+      if(style===2||style===3){
+        const finCount=Math.max(2,Math.floor(w/5));
+        for(let f=0;f<finCount;f++)verticalFins.push({x:lx-w/2+2+f*4.5,z:lz-d/2-.14,h,w:.22});
+      }
+      if(h>25){
+        roofEquipment.push({x:lx-w*.2,y:h+.9,z:lz-d*.15});
+        roofEquipment.push({x:lx+w*.22,y:h+.65,z:lz+d*.18});
+      }
     }
     if(citySeed(cx*600+bx,cz*600+bz,4)>.52)trees.push({x:bx+citySeed(bx,bz,5)*24-12,z:bz+citySeed(bx,bz,6)*24-12});
   }
@@ -736,6 +751,11 @@ function buildCityChunk(cx,cz){
   add(front,new THREE.BoxGeometry(2.2,1.55,.12),windowMat,(o,p)=>o.position.set(p.x,p.y,p.z));
   add(side,new THREE.BoxGeometry(.12,1.55,2.2),windowMat,(o,p)=>o.position.set(p.x,p.y,p.z));
   add(roofs,new THREE.BoxGeometry(1,1,1),mat(0x626b6d,.78),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.set(3.2,.7,2.5);});
+  add(facadeBands,new THREE.BoxGeometry(1,.22,1),mat(0x4c5659,.62,.18),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.w+.35,1,p.d+.35);});
+  add(balconies,new THREE.BoxGeometry(1,.16,.85),mat(0x3c474b,.42,.48),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.w,1,1);});
+  add(balconies,new THREE.BoxGeometry(1,.78,.08),mat(0x82979b,.32,.55),(o,p)=>{o.position.set(p.x,p.y+.42,p.z+.38);o.scale.set(p.w,1,1);});
+  add(verticalFins,new THREE.BoxGeometry(1,1,.28),mat(0x4c5c61,.48,.35),(o,p)=>{o.position.set(p.x,p.h/2,p.z);o.scale.set(1,p.h,1);});
+  add(roofEquipment,new THREE.BoxGeometry(2.2,1.8,1.8),mat(0x596366,.72,.24),(o,p)=>o.position.set(p.x,p.y,p.z));
   add(trees,new THREE.CylinderGeometry(.22,.32,3,7),wood,(o,p)=>o.position.set(p.x,1.5,p.z));
   add(trees,new THREE.IcosahedronGeometry(2.1,1),leaf,(o,p)=>{o.position.set(p.x,4,p.z);o.scale.set(1.1,1.2,1.1);});
   cityChunks.set(key,{group,zones:localZones,cx,cz});
