@@ -9,3 +9,13 @@ export function clampToWorld(value) {
 export function worldToMap(value) {
   return 12 + ((Math.max(-WORLD_HALF, Math.min(WORLD_HALF, value)) + WORLD_HALF) / WORLD_SIZE) * 296;
 }
+
+// Compact 110 × 60 minimap projection for the 2.4 km world.
+export function worldToMiniMapX(value) {
+  const clamped = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, value));
+  return 8 + ((clamped + WORLD_HALF) / WORLD_SIZE) * 94;
+}
+export function worldToMiniMapY(value) {
+  const clamped = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, value));
+  return 5 + ((clamped + WORLD_HALF) / WORLD_SIZE) * 50;
+}
