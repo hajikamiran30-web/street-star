@@ -1,1 +1,1 @@
-# street-star.
+# street-star
