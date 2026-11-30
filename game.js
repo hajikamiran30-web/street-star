@@ -1806,6 +1806,7 @@ function updateInterior(dt) {
   camera.position.set(walkX, 1.68, walkZ);
   camera.rotation.set(0, interiorYaw, 0);
 }
+const pedestrianDummy = new THREE.Object3D();
 function updateWorld(dt) {
   if (onFoot) {
     const walkTurn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || touch.steer;
@@ -1902,19 +1903,18 @@ function updateWorld(dt) {
 
   }
   // Animate only the pedestrians in currently streamed chunks (at most a small capped set).
+  const walkClock=performance.now()*.004;
   for(const chunk of cityChunks.values()){
     const people=chunk.pedestrianAnim||[];
     for(const person of people){
-      const swing=Math.sin(nowDay*0+performance.now()*.004+person.phase)*.22*person.scale;
-      const makeLeg=(mesh,side,angle)=>{
-        const obj=new THREE.Object3D();
-        obj.position.set(person.x+side*.105,.48*person.scale,person.z);
-        obj.rotation.x=angle;obj.scale.setScalar(person.scale);obj.updateMatrix();
-        mesh.setMatrixAt(person.index,obj.matrix);
-      };
-      makeLeg(person.left,-1,swing);makeLeg(person.right,1,-swing);
-      person.left.instanceMatrix.needsUpdate=true;person.right.instanceMatrix.needsUpdate=true;
+      const swing=Math.sin(walkClock+person.phase)*.22*person.scale;
+      pedestrianDummy.position.set(person.x-.105,.48*person.scale,person.z);
+      pedestrianDummy.rotation.set(swing,0,0);pedestrianDummy.scale.setScalar(person.scale);pedestrianDummy.updateMatrix();
+      person.left.setMatrixAt(person.index,pedestrianDummy.matrix);
+      pedestrianDummy.position.x=person.x+.105;pedestrianDummy.rotation.x=-swing;pedestrianDummy.updateMatrix();
+      person.right.setMatrixAt(person.index,pedestrianDummy.matrix);
     }
+    if(people.length){people[0].left.instanceMatrix.needsUpdate=true;people[0].right.instanceMatrix.needsUpdate=true;}
   }
   impactCooldown = Math.max(0, impactCooldown - dt);
   for (const npc of traffic) {
