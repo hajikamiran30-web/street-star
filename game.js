@@ -7,8 +7,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9eb7c2);
 scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00155);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 900);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.65));
+const mobilePerformanceMode = innerWidth < 800;
+const renderer = new THREE.WebGLRenderer({ antialias: !mobilePerformanceMode, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobilePerformanceMode ? 1.25 : 1.65));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -22,7 +23,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe2bd, 2.25);
 sun.position.set(-75, 115, 55);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.mapSize.set(mobilePerformanceMode ? 1024 : 1536, mobilePerformanceMode ? 1024 : 1536);
 sun.shadow.camera.left = -110; sun.shadow.camera.right = 110;
 sun.shadow.camera.top = 110; sun.shadow.camera.bottom = -110;
 sun.shadow.normalBias = 0.035;
@@ -712,6 +713,7 @@ function updateWorld(dt) {
     const job = jobs.find(j => j.id === activeJobId);
     if (job && car.position.distanceTo(job.target) < 8) {
       completedJobs[job.id] = true; activeJobId = null;
+      if (jobMarkers.has(job.id)) jobMarkers.get(job.id).visible = false;
       money += job.reward; credits += job.credits; save(); updateWallet(); updateJobsPanel();
       $('missionText').textContent = job.title + ' abgeschlossen · +' + fmt(job.reward) + ' € · +' + job.credits + ' Credits';
       say(job.title + ' geschafft! +' + fmt(job.reward) + ' € und +' + job.credits + ' Credits.');
@@ -728,6 +730,7 @@ function animate(now) {
   const dt = Math.min((now - last) / 1000, .04); last = now;
   if (!paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
+    if ($('mapPanel').style.display === 'block') updateMap();
     renderer.render(scene, camera);
   }
 }
@@ -735,5 +738,5 @@ requestAnimationFrame(animate);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.65));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 800 ? 1.25 : 1.65));
 });
