@@ -815,6 +815,28 @@ for (const job of jobs) {
 
 // More detailed fictional performance sedan.
 const car = new THREE.Group(); world.add(car); car.position.set(0, 0, 15);
+
+// Scripted roadside police checkpoint: patrol sedan and officer ahead of the player's spawn.
+const policeStop = new THREE.Group(); policeStop.position.set(0,0,-38); world.add(policeStop);
+const policeWhite=mat(0xe8eceb,.38,.28), policeBlue=mat(0x173b62,.32,.45), policeBlack=mat(0x111820,.45,.25);
+box(policeStop,2.25,.55,4.8,policeWhite,0,.92,0);
+box(policeStop,2.05,.48,2.2,policeBlue,0,1.18,0);
+box(policeStop,1.75,.72,2.2,darkGlass,0,1.62,-.1);
+box(policeStop,.55,.18,.22,mat(0x277dff,.25,.3),-.42,2.05,-.2,false);
+box(policeStop,.55,.18,.22,mat(0xff3333,.25,.3),.42,2.05,-.2,false);
+for(const x of [-.78,.78]) for(const z of [-1.55,1.55]){
+  const tire=cylinder(policeStop,.38,.38,.22,rubber,x,.48,z,16);tire.rotation.z=Math.PI/2;
+}
+const officer=new THREE.Group();officer.position.set(2.5,0,-5);policeStop.add(officer);
+cylinder(officer,.19,.24,1.05,policeBlack,0,1.05,0,10);
+const officerHead=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),mat(0xb98768));officerHead.position.set(0,1.72,0);officer.add(officerHead);
+box(officer,.48,.12,.48,policeBlack,0,1.92,0);
+box(officer,.13,.68,.13,policeBlack,-.24,.72,0);
+box(officer,.13,.68,.13,policeBlack,.24,.72,0);
+box(officer,.12,.62,.12,policeBlack,-.12,.28,0);
+box(officer,.12,.62,.12,policeBlack,.12,.28,0);
+const stopMarker=new THREE.Mesh(new THREE.RingGeometry(4.5,5.2,32),new THREE.MeshBasicMaterial({color:0xffb54a,transparent:true,opacity:.65,side:THREE.DoubleSide}));
+stopMarker.rotation.x=-Math.PI/2;stopMarker.position.set(0,.08,-38);world.add(stopMarker);
 let hazardOn = false;
 const hazardSignals = new THREE.Group();
 const hazardMaterial = new THREE.MeshStandardMaterial({color:0xff9a32,emissive:0xff6a00,emissiveIntensity:.05,roughness:.25});
@@ -945,6 +967,15 @@ document.querySelectorAll('.gear-option').forEach(button=>button.addEventListene
   say(driveGear==='D'?'D · Vorwärtsgang':driveGear==='N'?'N · Leerlauf':'R · Rückwärtsgang');
 }));
 $('smileControl').onclick=()=>say('☺ Hey! Gute Fahrt durch STREET STAR!');
+const bindToggle=(id,fn)=>{const el=$(id);if(el)el.addEventListener('click',()=>{const active=fn();el.classList.toggle('active',!!active);});};
+let leftSignal=false,rightSignal=false,wipersOn=false,lightsOn=false,cruiseOn=false,handbrakeOn=false;
+bindToggle('signalLeft',()=>{leftSignal=!leftSignal;rightSignal=false;say(leftSignal?'Linker Blinker an':'Blinker aus');return leftSignal;});
+bindToggle('signalRight',()=>{rightSignal=!rightSignal;leftSignal=false;say(rightSignal?'Rechter Blinker an':'Blinker aus');return rightSignal;});
+bindToggle('signalHazard',()=>{hazardOn=!hazardOn;leftSignal=rightSignal=hazardOn;say(hazardOn?'Warnblinker eingeschaltet':'Warnblinker ausgeschaltet');return hazardOn;});
+bindToggle('wiperToggle',()=>{wipersOn=!wipersOn;say(wipersOn?'Scheibenwischer an':'Scheibenwischer aus');return wipersOn;});
+bindToggle('lightToggle',()=>{lightsOn=!lightsOn;say(lightsOn?'Fahrlicht eingeschaltet':'Fahrlicht ausgeschaltet');return lightsOn;});
+bindToggle('cruiseToggle',()=>{cruiseOn=!cruiseOn;say(cruiseOn?'Tempomat aktiviert (Prototyp)':'Tempomat deaktiviert');return cruiseOn;});
+bindToggle('handbrakeToggle',()=>{handbrakeOn=!handbrakeOn;touch.brake=handbrakeOn;if(handbrakeOn)speed=0;say(handbrakeOn?'Handbremse angezogen':'Handbremse gelöst');return handbrakeOn;});
 function bindPedal(id, key) {
   const button = $(id);
   let activePointer = null;
