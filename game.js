@@ -127,6 +127,8 @@ $('startGame').addEventListener('click', async () => {
     await buildWorld();
     worldBuilt = true;
     introScene.visible = false;
+    world.visible = true; interior.visible = false; car.visible = true;
+    camera.position.set(0, 7.5, 28); camera.lookAt(0, 1, -8);
     gameStarted = true;
     $('startScreen').style.display = 'none';
     $('hud').style.display = 'block';
