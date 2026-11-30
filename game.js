@@ -192,6 +192,12 @@ makeRoads();
 makeCity();
 properties.forEach(makeHouse);
 
+// First driving challenge beacon.
+const missionRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, .22, 10, 48), new THREE.MeshStandardMaterial({ color: 0x62f0b2, emissive: 0x1d8f68, emissiveIntensity: 1.3, roughness: .3 }));
+missionRing.rotation.x = Math.PI / 2; missionRing.position.set(0, .35, -105); world.add(missionRing);
+const missionBeam = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 8, 10), new THREE.MeshBasicMaterial({ color: 0x62f0b2, transparent: true, opacity: .28 }));
+missionBeam.position.set(0, 4.3, -105); world.add(missionBeam);
+
 // More detailed fictional performance sedan.
 const car = new THREE.Group(); world.add(car); car.position.set(0, 0, 15);
 const carPaint = new THREE.MeshPhysicalMaterial({ color: 0x123e43, roughness: .24, metalness: .72, clearcoat: 1, clearcoatRoughness: .16 });
@@ -389,7 +395,7 @@ $('vehicleMode').onclick = () => {
 };
 $('camera').onclick = () => { camMode = (camMode + 1) % 3; $('camera').textContent = 'KAMERA · ' + (camMode + 1); say(['Verfolgerkamera','Nahaufnahme','Cockpit-Ansicht'][camMode]); };
 $('garage').onclick = () => say('Garage: Fahrzeugverwaltung kommt als nächster Ausbau. Deine Häuser und Käufe werden bereits gespeichert.');
-$('help').onclick = () => say('Fahre zu einem Hausmarker. Halte an und tippe E / INTERAGIEREN. Kaufe das Haus und betrete den Innenraum.');
+$('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
 function updateInterior(dt) {
   const move = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
   const turn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -438,6 +444,7 @@ function updateWorld(dt) {
   camera.lookAt(target.clone().add(new THREE.Vector3(0, .25, -2.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)));
   $('speed').textContent = fmt(Math.abs(speed) * 3.6);
   }
+  missionRing.rotation.z += dt * .45;
   nearest = null; let best = 1e9;
   const playerPosition = onFoot ? avatar.position : car.position;
   for (const p of properties) {
