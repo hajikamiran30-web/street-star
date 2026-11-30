@@ -550,7 +550,9 @@ function makeCity() {
     return n - Math.floor(n);
   };
   for (let x = -285; x <= 285; x += 30) for (let z = -285; z <= 285; z += 30) {
-    if (Math.abs(x) < 20 && Math.abs(z) < 20) continue;
+    // Keep the initial spawn and its first straight driving lane free of building collision zones.
+    // The starter car faces -Z from (0, 0, 15), so this corridor must remain drivable.
+    if (Math.abs(x) < 22 && z > -210 && z < 60) continue;
     if (properties.some(p => Math.abs(p.x - x) < 23 && Math.abs(p.z - z) < 23)) continue;
     if ((Math.round(x / 30) + Math.round(z / 30)) % 7 === 0) {
       parks.push({ x, z });
@@ -2080,8 +2082,11 @@ function updateWorld(dt) {
   const safeCarMove = resolveSolidMovement(previousX, previousZ, correctedCarMove.x, correctedCarMove.z, 1.12, 2.42);
   car.position.x = clampToWorld(previousX + safeCarMove.x);
   car.position.z = clampToWorld(previousZ + safeCarMove.z);
+  const desiredDistance = Math.hypot(desiredCarX, desiredCarZ);
   const blockedDistance = Math.hypot(desiredCarX - safeCarMove.x, desiredCarZ - safeCarMove.z);
-  if (blockedDistance > .025) {
+  // Tiny per-frame corrections are normal for a swept collider. Only apply an impact
+  // response when a meaningful part of an actual movement request was blocked.
+  if (desiredDistance > .12 && blockedDistance > Math.max(.08, desiredDistance * .45)) {
     const impact = Math.abs(speed);
     speed *= impact > 12 ? -.16 : .08;
     vehicleState.speed = speed;
