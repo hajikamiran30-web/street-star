@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
+import { resolveTrafficImpact, applyVehicleDamage, repairVehicle } from './traffic-physics.mjs';
 import { VEHICLES, createGarageState, getVehicleTuning, purchaseVehicle, selectVehicle } from './vehicle-catalog.mjs';
 import { WORLD_SIZE, WORLD_HALF, clampToWorld, worldToMap } from './world-config.mjs';
 let RAPIER = null;
@@ -649,12 +650,13 @@ const jobs = [
   { id: 'taxi', title: 'Taxi-Auftrag', target: new THREE.Vector3(-120, 0, 70), reward: 1200, credits: 10, color: 0x6dc8ff }
 ];
 // Runtime state must live outside the save-data try block: HUD and driving functions use it.
-let fuelLevel=99, radioOn=false;
+let fuelLevel=99, radioOn=false, vehicleDamage=0, impactCooldown=0;
 let radioTimer=null, hornAudio=null, radioAudio=null, engineAudio=null;
 try {
   const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
   fuelLevel = Number.isFinite(saved.fuelLevel) ? THREE.MathUtils.clamp(saved.fuelLevel,0,99) : fuelLevel;
+  vehicleDamage = Number.isFinite(saved.vehicleDamage) ? THREE.MathUtils.clamp(saved.vehicleDamage,0,100) : 0;
   credits = Number.isFinite(saved.credits) ? saved.credits : credits;
   bitkoin = Number.isFinite(saved.bitkoin) ? saved.bitkoin : bitkoin;
   owned = saved.owned || {}; missionDone = !!saved.missionDone;
@@ -669,13 +671,14 @@ try {
   garageState = createGarageState(saved);
 } catch {}
 function save() {
-  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle, completedJobs, fuelLevel, ...garageState })); } catch {}
+  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle, completedJobs, fuelLevel, vehicleDamage, ...garageState })); } catch {}
 }
 function updateWallet() {
   $('euros').textContent = fmt(money); $('credits').textContent = fmt(credits); $('btc').textContent = fmt(bitkoin);
 }
 updateWallet();
 updateFuelHud();
+updateDamageHud();
 
 
 /* Streaming city: only nearby 600m districts exist in memory. */
@@ -1283,8 +1286,9 @@ function audioContext(){const C=window.AudioContext||window.webkitAudioContext;i
 function playHorn(){const ctx=audioContext();if(!ctx)return;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(420,ctx.currentTime);osc.frequency.setValueAtTime(350,ctx.currentTime+.18);gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.55);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.56);}
 $('hornButton').addEventListener('pointerdown',e=>{e.preventDefault();playHorn();});
 $('musicButton').onclick=()=>{radioOn=!radioOn;$('musicButton').classList.toggle('active',radioOn);if(radioOn){const ctx=audioContext();if(ctx){radioAudio=ctx.createOscillator();const gain=ctx.createGain();radioAudio.type='triangle';radioAudio.frequency.value=220;gain.gain.value=.018;radioAudio.connect(gain);gain.connect(ctx.destination);radioAudio.start();radioAudio._gain=gain;}say('Radio eingeschaltet · Demo-Sender');}else{if(radioAudio){radioAudio.stop();radioAudio=null;}say('Radio ausgeschaltet');}};
-$('repairButton').onclick=()=>{if(money<250){say('Reparatur kostet 250 €. Nicht genug Geld.');return;}money-=250;save();updateWallet();say('Fahrzeug repariert · −250 €');};
+$('repairButton').onclick=()=>{if(money<250){say('Reparatur kostet 250 €. Nicht genug Geld.');return;}money-=250;vehicleDamage=repairVehicle(vehicleDamage);save();updateWallet();updateDamageHud();say('Fahrzeug repariert · −250 €');};
 $('refuelButton').onclick=()=>{if(fuelLevel>=99){say('Tank ist bereits voll.');return;}if(money<150){say('Tanken kostet 150 €. Nicht genug Geld.');return;}money-=150;fuelLevel=99;save();updateWallet();updateFuelHud();say('Tank aufgefüllt · −150 €');};
+function updateDamageHud(){const el=$('damageValue');if(el){el.textContent=Math.round(vehicleDamage)+'%';el.style.color=vehicleDamage>=65?'#ff8b7b':vehicleDamage>=30?'#ffd18a':'#9ef2ce';}}
 function updateFuelHud(){const value=Math.max(0,Math.round(fuelLevel));$('fuelValue').textContent=value+'%';$('fuelBar').style.width=value+'%';$('fuelBar').style.background=value<15?'#e45e55':'linear-gradient(90deg,#2caa69,#9ef2ce)';}
 
 const bindToggle=(id,fn)=>{const el=$(id);if(el)el.addEventListener('click',()=>{const active=fn();el.classList.toggle('active',!!active);});};
@@ -1735,6 +1739,7 @@ function updateWorld(dt) {
   if($('fuelValue'))$('fuelValue').textContent=Math.round(fuelLevel)+'%';
 
   }
+  impactCooldown = Math.max(0, impactCooldown - dt);
   for (const npc of traffic) {
     const direction = npc.userData.direction;
     const dx = Math.abs(npc.position.x - car.position.x);
@@ -1746,12 +1751,25 @@ function updateWorld(dt) {
     npc.position.z -= direction * npc.userData.currentSpeed * dt;
     if (npc.position.z < -205) npc.position.z = 205;
     if (npc.position.z > 205) npc.position.z = -205;
-    // Soft contact response prevents the player vehicle from passing through ambient traffic.
-    if (!onFoot && dx < 2.75 && Math.abs(npc.position.z - car.position.z) < 4.5) {
-      const push = Math.sign(car.position.z - npc.position.z || -direction);
-      car.position.z = npc.position.z + push * 4.55;
-      speed = 0; vehicleState.speed = 0;
+    // Collision response transfers momentum, adds body damage and applies a small side impulse.
+    const dz = car.position.z - npc.position.z;
+    if (!onFoot && impactCooldown <= 0 && dx < 2.75 && Math.abs(dz) < 4.5) {
+      const side = Math.sign(car.position.x - npc.position.x || (Math.random() < .5 ? -1 : 1));
+      const impact = resolveTrafficImpact(
+        { speed, lateralVelocity: vehicleState.lateralVelocity },
+        { otherSpeed: npc.userData.currentSpeed, side }
+      );
+      vehicleDamage = applyVehicleDamage(vehicleDamage, impact.damage);
+      speed = impact.speed;
+      vehicleState.speed = impact.speed;
+      vehicleState.lateralVelocity = impact.lateralVelocity;
+      car.position.x += impact.push;
+      car.position.z += Math.sign(dz || -direction) * 4.15;
       vehicleState.x = car.position.x; vehicleState.z = car.position.z;
+      impactCooldown = 1.15;
+      updateDamageHud();
+      say(impact.damage > 0 ? 'Kollision! Karosserieschaden +' + impact.damage + ' %' : 'Leichter Blechkontakt');
+      save();
     }
     for (const wheel of npc.children) {
       if (wheel.isGroup) wheel.children.forEach(part => { if (part.geometry && part.geometry.type === 'CylinderGeometry') part.rotation.x += npc.userData.currentSpeed * dt * .9; });
