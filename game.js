@@ -1538,10 +1538,9 @@ function updateWorld(dt) {
   stepVehicle(vehicleState, {
     throttle, brake: braking, reverse: reversing, steer,
     tuning: {
-      maxSpeed: 46 + engineLevel * 5,
-      acceleration: 10.5 + engineLevel * 1.8,
-      brakePower: 30 + handlingLevel * 3,
-      steeringScale: (1 + handlingLevel * 0.08) * steeringSensitivity
+      ...getVehicleTuning(garageState, { engineLevel, handlingLevel }),
+      brakePower: getVehicleTuning(garageState, { engineLevel, handlingLevel }).brakePower + handlingLevel * 3,
+      steeringScale: getVehicleTuning(garageState, { engineLevel, handlingLevel }).steeringScale * steeringSensitivity
     }
   }, dt);
   speed = vehicleState.speed;
