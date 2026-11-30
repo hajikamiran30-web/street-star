@@ -1,5 +1,5 @@
 // STREET STAR: mobile open-world scale (1 unit = 1 metre).
-export const WORLD_SIZE = 8000;
+export const WORLD_SIZE = 2400;
 export const WORLD_HALF = WORLD_SIZE / 2;
 export const WORLD_MIN = -WORLD_HALF + 2;
 export const WORLD_MAX = WORLD_HALF - 2;
