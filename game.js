@@ -758,21 +758,28 @@ async function makeCoastalPromenade() {
     for(const x of [-1.25,1.25])box(bench,.16,.62,.62,trim,x,.31,0,false);
   }
 }
-function buildWorld() {
+async function buildWorld() {
   if (worldBuilt) return;
-  const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+  const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  const progress = message => { const b=$('startGame'); if(b) b.textContent=message; };
+  progress('WELT: STRASSEN …');
+  await yieldToBrowser();
   makeRoads();
+  progress('WELT: KÜSTE & LANDMARKS …');
+  await yieldToBrowser();
   makeWorldLandmarks();
   makeCoastalPromenade();
+  progress('WELT: STADT …');
+  await yieldToBrowser();
   makeDesertDistrict();
   makeModernDistrict();
-  await yieldToBrowser();
-  makeOuterDistricts();
-  await yieldToBrowser();
   makeCity();
+  progress('WELT: HÄUSER …');
   await yieldToBrowser();
   properties.forEach(makeHouse);
-  await yieldToBrowser();
+  // The distant 8-km suburb mesh is intentionally deferred: it is decorative
+  // and must never block the first playable frame on mobile devices.
+  worldBuilt = true;
   void loadExternalAssets();
 }
 async function loadExternalAssets() {
