@@ -516,15 +516,13 @@ function updateWorld(dt) {
   car.position.z = vehicleState.z;
   frontWheels.forEach(w => { w.rotation.y = -vehicleState.steerAngle; });
   wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
-
-  wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
   // Keep the vehicle out of building footprints and inside the playable district.
   for (const zone of solidZones) {
     const dx = car.position.x - zone.x, dz = car.position.z - zone.z;
     if (Math.abs(dx) < zone.hx + 1.25 && Math.abs(dz) < zone.hz + 2.25) {
       if (Math.abs(dx) / (zone.hx + 1.25) > Math.abs(dz) / (zone.hz + 2.25)) car.position.x -= Math.sign(dx || 1) * Math.min(Math.abs(speed * dt), 1.2);
       else car.position.z -= Math.sign(dz || 1) * Math.min(Math.abs(speed * dt), 1.2);
-      speed *= -.12;
+      speed *= .15;
       vehicleState.speed = speed;
     }
   }
