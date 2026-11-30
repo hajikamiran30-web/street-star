@@ -229,6 +229,7 @@ box(car, 1.05, .18, .1, trim, 0, .73, -2.38, false);
 const wheels = [], frontWheels = [];
 for (const x of [-1.12, 1.12]) for (const z of [-1.48, 1.48]) {
   const wheel = new THREE.Group(); wheel.position.set(x, .48, z); car.add(wheel); wheels.push(wheel);
+  if (z < 0) frontWheels.push(wheel);
   const tire = new THREE.Mesh(new THREE.CylinderGeometry(.43, .43, .28, 24), rubber);
   tire.rotation.z = Math.PI / 2; tire.castShadow = true; wheel.add(tire);
   const rim = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .3, 16), alloy);
@@ -509,21 +510,27 @@ function updateWorld(dt) {
   vehicleState.heading = heading;
   vehicleState.x = car.position.x;
   vehicleState.z = car.position.z;
+  const previousX = car.position.x, previousZ = car.position.z;
   stepVehicle(vehicleState, { throttle, brake: braking, reverse: reversing, steer }, dt);
   speed = vehicleState.speed;
   heading = vehicleState.heading;
   car.position.x = vehicleState.x;
   car.position.z = vehicleState.z;
+  car.rotation.y = heading;
   frontWheels.forEach(w => { w.rotation.y = -vehicleState.steerAngle; });
   wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
   // Keep the vehicle out of building footprints and inside the playable district.
   for (const zone of solidZones) {
+    const halfX = zone.hx + 1.25, halfZ = zone.hz + 2.25;
     const dx = car.position.x - zone.x, dz = car.position.z - zone.z;
-    if (Math.abs(dx) < zone.hx + 1.25 && Math.abs(dz) < zone.hz + 2.25) {
-      if (Math.abs(dx) / (zone.hx + 1.25) > Math.abs(dz) / (zone.hz + 2.25)) car.position.x -= Math.sign(dx || 1) * Math.min(Math.abs(speed * dt), 1.2);
-      else car.position.z -= Math.sign(dz || 1) * Math.min(Math.abs(speed * dt), 1.2);
-      speed *= .15;
-      vehicleState.speed = speed;
+    const overlapX = halfX - Math.abs(dx), overlapZ = halfZ - Math.abs(dz);
+    if (overlapX > 0 && overlapZ > 0) {
+      // Resolve along the shallowest penetration and push AWAY from the obstacle.
+      if (overlapX < overlapZ) car.position.x = zone.x + Math.sign(dx || (previousX - zone.x) || 1) * (halfX + .02);
+      else car.position.z = zone.z + Math.sign(dz || (previousZ - zone.z) || 1) * (halfZ + .02);
+      speed = 0;
+      vehicleState.speed = 0;
+      vehicleState.x = car.position.x; vehicleState.z = car.position.z;
     }
   }
   vehicleState.x = car.position.x; vehicleState.z = car.position.z;
