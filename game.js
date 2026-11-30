@@ -397,6 +397,7 @@ function closePanels() {
   $('characterPanel').style.display = 'none';
   $('jobsPanel').style.display = 'none';
   $('mapPanel').style.display = 'none';
+  $('phonePanel').style.display = 'none';
   if (!inside) $('driveControls').classList.remove('hidden');
 }
 $('propertyClose').onclick = closePanels;
@@ -553,6 +554,14 @@ function updateMap() {
 }
 $('map').onclick = () => { updateMap(); $('mapPanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
 $('mapClose').onclick = () => { $('mapPanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
+$('phone').onclick = () => { $('phonePanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
+$('phoneClose').onclick = () => { $('phonePanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
+$('phoneMap').onclick = () => { $('phonePanel').style.display = 'none'; updateMap(); $('mapPanel').style.display = 'block'; };
+$('phoneJobs').onclick = () => { $('phonePanel').style.display = 'none'; updateJobsPanel(); $('jobsPanel').style.display = 'block'; };
+$('phoneCharacter').onclick = () => { $('phonePanel').style.display = 'none'; $('character').click(); };
+$('phoneGarage').onclick = () => { $('phonePanel').style.display = 'none'; $('garage').click(); };
+$('phoneGuide').onclick = () => say('STAR ASSIST (Offline-Guide): GAS fährt vorwärts, RÜCKW. fährt rückwärts, BREMSE stoppt. Unter KARTE findest du Häuser, Flughafen und Hafen. Unter JOBS startest du Kurier- und Taxi-Aufträge.');
+
 
 function updateJobsPanel() {
   for (const job of jobs) {
