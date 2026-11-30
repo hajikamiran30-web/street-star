@@ -88,6 +88,9 @@ scene.add(sun);
 
 const world = new THREE.Group();
 scene.add(world);
+// Declare the title-scene group before any UI callbacks can reference it.
+const introScene = new THREE.Group();
+scene.add(introScene);
 const interior = new THREE.Group();
 scene.add(interior);
 interior.visible = false;
@@ -1646,7 +1649,6 @@ $('weatherButton').addEventListener('click',()=>setWeather(weatherMode==='clear'
 
 
 /* Always-on 3D title-screen diorama: prevents a blank/black first impression before the full map streams in. */
-const introScene = new THREE.Group(); scene.add(introScene);
 const introMat=(color,roughness=.7,metalness=.1)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const introGround=new THREE.Mesh(new THREE.PlaneGeometry(190,150),introMat(0x263e39,.98));introGround.rotation.x=-Math.PI/2;introGround.position.y=-.12;introScene.add(introGround);
 const introWater=new THREE.Mesh(new THREE.PlaneGeometry(130,150),new THREE.MeshPhysicalMaterial({color:0x087d9a,roughness:.18,metalness:.3,clearcoat:1,transparent:true,opacity:.94}));introWater.rotation.x=-Math.PI/2;introWater.position.set(65,.03,0);introScene.add(introWater);
