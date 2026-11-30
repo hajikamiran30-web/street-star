@@ -659,7 +659,9 @@ const jobs = [
   { id: 'taxi', title: 'Taxi-Auftrag', target: new THREE.Vector3(-120, 0, 70), reward: 1200, credits: 10, color: 0x6dc8ff }
 ];
 try {
-  const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
+  let fuelLevel=99, radioOn=false;
+let radioTimer=null, hornAudio=null, radioAudio=null;
+const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
   fuelLevel = Number.isFinite(saved.fuelLevel) ? THREE.MathUtils.clamp(saved.fuelLevel,0,99) : fuelLevel;
   credits = Number.isFinite(saved.credits) ? saved.credits : credits;
@@ -994,8 +996,6 @@ const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, poi
 let driveGear = 'D';
 const vehicleState = createVehicleState();
 let speed = 0, heading = 0, camMode = 2, activeProperty = null, paused = false;
-let fuelLevel=99, radioOn=false;
-let radioTimer=null, hornAudio=null, radioAudio=null;
 
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, last = performance.now(), nowDay = .28;
