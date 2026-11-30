@@ -128,7 +128,7 @@ $('startGame').addEventListener('click', async () => {
     startButton.textContent = 'ERNEUT VERSUCHEN';
     startPending = false;
     $('startScreen').classList.remove('loading-world');
-    say('Die Welt konnte nicht geladen werden. Bitte erneut versuchen.');
+    say('Ladefehler: ' + (error && error.message ? error.message : String(error)).slice(0,150));
   }
 });
 $('startHow').addEventListener('click', () => say('Mobil: linker Joystick zum Lenken, rechts Gas/Bremse/Rückwärts. PC: WASD oder Pfeile, Leertaste bremst. E interagiert.'));
