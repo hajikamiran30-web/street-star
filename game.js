@@ -62,7 +62,7 @@ const scene = new THREE.Scene();
 var introScene = new THREE.Group();
 var cityChunks = new Map();
 var cityStreamBusy = false;
-var last = performance.now();
+var frameTimestamp = performance.now();
 scene.background = new THREE.Color(0x9eb7c2);
 scene.background.setHex(0x9eb7c2);
 scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00034);
@@ -130,7 +130,7 @@ $('startGame').addEventListener('click', async () => {
     gameStarted = true;
     $('startScreen').style.display = 'none';
     $('hud').style.display = 'block';
-    last = performance.now();
+    frameTimestamp = performance.now();
     say('Willkommen in STREET STAR. Die 8-km-Welt ist bereit!');
   } catch (error) {
     console.error('STREET STAR world startup failed:', error);
@@ -781,7 +781,7 @@ async function updateCityStreaming(force=false){
     for(let dx=-CITY_LOAD_RADIUS;dx<=CITY_LOAD_RADIUS;dx++)for(let dz=-CITY_LOAD_RADIUS;dz<=CITY_LOAD_RADIUS;dz++)wanted.push([cx+dx,cz+dz]);
     for(const [x,z] of wanted){const key=x+':'+z;if(!cityChunks.has(key)){buildCityChunk(x,z);await new Promise(resolve=>requestAnimationFrame(resolve));}}
     for(const [key,chunk] of cityChunks){if(Math.abs(chunk.cx-cx)>CITY_LOAD_RADIUS+1||Math.abs(chunk.cz-cz)>CITY_LOAD_RADIUS+1)removeCityChunk(key,chunk);}
-  }catch(error){console.error('City streaming error',error);}
+  }catch(error){console.error('City streaming error',error);say('Stadtfehler: '+String(error&&error.message||error).slice(0,120));throw error;}
   finally{cityStreamBusy=false;}
 }
 
@@ -1698,7 +1698,7 @@ function updateEngineAudio(){
 let lastAutosave=0;
 function animate(now) {
   requestAnimationFrame(animate);
-  const dt = Math.min((now - last) / 1000, .04); last = now;
+  const dt = Math.min((now - frameTimestamp) / 1000, .04); frameTimestamp = now;
   hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
   if(rainDrops.visible){const p=rainGeo.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*24;if(p[i+1]<0){p[i+1]=36;p[i]=(Math.random()-.5)*95;p[i+2]=(Math.random()-.5)*95;}}rainGeo.attributes.position.needsUpdate=true;rainDrops.position.set(car.position.x,0,car.position.z);}
   if(typeof headMat!=='undefined'&&headMat)headMat.emissiveIntensity=lightsOn?2.4:.35;
