@@ -1246,8 +1246,8 @@ const carCollider = physicsWorld.createCollider(
 const carController = physicsWorld.createCharacterController(.035);
 carController.setApplyImpulsesToDynamicBodies(true);
 
-const keys = { gas: false, brake: false, reverse: false, left: false, right: false };
-const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, pointer: null };
+const keys = { gas: false, brake: false, reverse: false, left: false, right: false, handbrake: false };
+const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, handbrake: false, pointer: null };
 let driveGear = 'D';
 const vehicleState = createVehicleState();
 let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false;
@@ -1318,11 +1318,12 @@ function bindPedal(id, key) {
 }
 bindPedal('gasPedal', 'gas');
 bindPedal('brakePedal', 'brake');
+bindPedal('handbrakePedal', 'handbrake');
 $('pause').onclick = () => {
   paused = !paused;
-  keys.gas = keys.brake = keys.reverse = keys.left = keys.right = false;
-  touch.gas = touch.brake = touch.reverse = false; resetStick();
-  $('gasPedal').classList.remove('down'); $('brakePedal').classList.remove('down'); $('reversePedal').classList.remove('down');
+  keys.gas = keys.brake = keys.reverse = keys.left = keys.right = keys.handbrake = false;
+  touch.gas = touch.brake = touch.reverse = touch.handbrake = false; resetStick();
+  $('gasPedal').classList.remove('down'); $('brakePedal').classList.remove('down'); $('reversePedal').classList.remove('down'); $('handbrakePedal').classList.remove('down');
   $('pause').textContent = paused ? '▶' : 'Ⅱ';
   say(paused ? 'Spiel pausiert' : 'Weiter gehts');
 };
@@ -1334,6 +1335,7 @@ addEventListener('keydown', e => {
   if (['arrowup','w'].includes(k)) keys.gas = true;
   if (['arrowdown','s'].includes(k)) keys.reverse = true;
   if (k === ' ') keys.brake = true;
+  if (k === 'shift') keys.handbrake = true;
   if (['arrowleft','a'].includes(k)) keys.left = true;
   if (['arrowright','d'].includes(k)) keys.right = true;
   if (k === 'e' && !e.repeat) interact();
@@ -1345,6 +1347,7 @@ addEventListener('keyup', e => {
   if (['arrowup','w'].includes(k)) keys.gas = false;
   if (['arrowdown','s'].includes(k)) keys.reverse = false;
   if (k === ' ') keys.brake = false;
+  if (k === 'shift') keys.handbrake = false;
   if (['arrowleft','a'].includes(k)) keys.left = false;
   if (['arrowright','d'].includes(k)) keys.right = false;
 });
@@ -1677,6 +1680,7 @@ function updateWorld(dt) {
   const previousX = car.position.x, previousZ = car.position.z;
   stepVehicle(vehicleState, {
     throttle, brake: braking, reverse: reversing, steer,
+    handbrake: (keys.handbrake || touch.handbrake) ? 1 : 0,
     tuning: {
       ...getVehicleTuning(garageState, { engineLevel, handlingLevel }),
       brakePower: getVehicleTuning(garageState, { engineLevel, handlingLevel }).brakePower + handlingLevel * 3,
