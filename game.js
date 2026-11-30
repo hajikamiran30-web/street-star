@@ -676,6 +676,7 @@ function updateWallet() {
   $('euros').textContent = fmt(money); $('credits').textContent = fmt(credits); $('btc').textContent = fmt(bitkoin);
 }
 updateWallet();
+updateFuelHud();
 
 function makeHouse(p) {
   const group = new THREE.Group(); group.position.set(p.x, 0, p.z); world.add(group);
@@ -957,6 +958,9 @@ const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, poi
 let driveGear = 'D';
 const vehicleState = createVehicleState();
 let speed = 0, heading = 0, camMode = 2, activeProperty = null, paused = false;
+let fuelLevel=99, radioOn=false, wipersOn=false, lightsOn=false, cruiseOn=false, handbrakeOn=false;
+let radioTimer=null, hornAudio=null, radioAudio=null;
+
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, last = performance.now(), nowDay = .28;
 const clock = new THREE.Clock();
@@ -984,6 +988,14 @@ document.querySelectorAll('.gear-option').forEach(button=>button.addEventListene
   say(driveGear==='D'?'D · Vorwärtsgang':driveGear==='N'?'N · Leerlauf':'R · Rückwärtsgang');
 }));
 $('smileControl').onclick=()=>say('☺ Hey! Gute Fahrt durch STREET STAR!');
+function audioContext(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!hornAudio)hornAudio=new C();if(hornAudio.state==='suspended')hornAudio.resume();return hornAudio;}
+function playHorn(){const ctx=audioContext();if(!ctx)return;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(420,ctx.currentTime);osc.frequency.setValueAtTime(350,ctx.currentTime+.18);gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.55);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.56);}
+$('hornButton').addEventListener('pointerdown',e=>{e.preventDefault();playHorn();});
+$('musicButton').onclick=()=>{radioOn=!radioOn;$('musicButton').classList.toggle('active',radioOn);if(radioOn){const ctx=audioContext();if(ctx){radioAudio=ctx.createOscillator();const gain=ctx.createGain();radioAudio.type='triangle';radioAudio.frequency.value=220;gain.gain.value=.018;radioAudio.connect(gain);gain.connect(ctx.destination);radioAudio.start();radioAudio._gain=gain;}say('Radio eingeschaltet · Demo-Sender');}else{if(radioAudio){radioAudio.stop();radioAudio=null;}say('Radio ausgeschaltet');}};
+$('repairButton').onclick=()=>{if(money<250){say('Reparatur kostet 250 €. Nicht genug Geld.');return;}money-=250;save();updateWallet();say('Fahrzeug repariert · −250 €');};
+$('refuelButton').onclick=()=>{if(fuelLevel>=99){say('Tank ist bereits voll.');return;}if(money<150){say('Tanken kostet 150 €. Nicht genug Geld.');return;}money-=150;fuelLevel=99;save();updateWallet();updateFuelHud();say('Tank aufgefüllt · −150 €');};
+function updateFuelHud(){const value=Math.max(0,Math.round(fuelLevel));$('fuelValue').textContent=value+'%';$('fuelBar').style.width=value+'%';$('fuelBar').style.background=value<15?'#e45e55':'linear-gradient(90deg,#2caa69,#9ef2ce)';}
+
 const bindToggle=(id,fn)=>{const el=$(id);if(el)el.addEventListener('click',()=>{const active=fn();el.classList.toggle('active',!!active);});};
 let leftSignal=false,rightSignal=false,wipersOn=false,lightsOn=false,cruiseOn=false,handbrakeOn=false;
 bindToggle('signalLeft',()=>{leftSignal=!leftSignal;rightSignal=false;say(leftSignal?'Linker Blinker an':'Blinker aus');return leftSignal;});
@@ -1241,6 +1253,8 @@ function updateMap() {
   const p = onFoot ? avatar.position : car.position;
   $('playerMap').setAttribute('cx', mapPoint(p.x));
   $('playerMap').setAttribute('cy', mapPoint(p.z));
+  const miniArrow=$('miniMapArrow');if(miniArrow){const x=8+((p.x+4000)/8000)*94,y=5+((p.z+4000)/8000)*50;miniArrow.setAttribute('transform','translate('+x+' '+y+') rotate('+(-heading*180/Math.PI)+')');}
+
   $('mapPosition').textContent = 'X ' + Math.round(p.x) + ' · Z ' + Math.round(p.z);
 }
 $('map').onclick = () => { updateMap(); $('mapPanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
@@ -1309,6 +1323,8 @@ function updateWorld(dt) {
     $('speed').textContent = '0';
   } else {
   const pedalPressed = (keys.gas || touch.gas) ? 1 : 0;
+  if(fuelLevel<=0){keys.gas=false;touch.gas=false;}
+
   const throttle = driveGear === 'D' ? pedalPressed : 0;
   const braking = (keys.brake || touch.brake) ? 1 : 0;
   const reversing = driveGear === 'R' ? pedalPressed : ((keys.reverse || touch.reverse) ? 1 : 0);
@@ -1361,6 +1377,10 @@ function updateWorld(dt) {
   camera.position.lerp(target.clone().add(off), 1 - Math.pow(.001, dt));
   camera.lookAt(target.clone().add(new THREE.Vector3(0, .25, -2.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)));
   $('speed').textContent = (speed < -0.15 ? 'R ' : '') + fmt(Math.abs(speed) * 3.6);
+  if(Math.abs(speed)>.5 && !onFoot){fuelLevel=Math.max(0,fuelLevel-dt*Math.abs(speed)*.00072);updateFuelHud();if(fuelLevel===0){speed=0;vehicleState.speed=0;say('Tank leer! Fahre zur Tankstelle oder tanke nach.');}}
+  const nearPump=car.position.distanceTo(new THREE.Vector3(18,0,-115))<13;
+  $('refuelButton').style.display=nearPump&&fuelLevel<99?'block':'none';
+
   const rpm=Math.min(7.5,1+Math.abs(speed)*.32+(keys.gas||touch.gas?1.1:0));
   if($('rpmValue'))$('rpmValue').textContent=rpm.toFixed(1);
   if($('rpmNeedle'))$('rpmNeedle').style.transform='rotate('+(-45+rpm*18)+'deg)';
