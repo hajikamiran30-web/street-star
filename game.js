@@ -1520,29 +1520,33 @@ bindToggle('wiperToggle',()=>{wipersOn=!wipersOn;say(wipersOn?'Scheibenwischer a
 bindToggle('lightToggle',()=>{lightsOn=!lightsOn;say(lightsOn?'Fahrlicht eingeschaltet':'Fahrlicht ausgeschaltet');return lightsOn;});
 bindToggle('cruiseToggle',()=>{cruiseOn=!cruiseOn;say(cruiseOn?'Tempomat aktiviert (Prototyp)':'Tempomat deaktiviert');return cruiseOn;});
 bindToggle('handbrakeToggle',()=>{handbrakeOn=!handbrakeOn;touch.brake=handbrakeOn;if(handbrakeOn)speed=0;say(handbrakeOn?'Handbremse angezogen':'Handbremse gelöst');return handbrakeOn;});
+// Shared pointer state lets pause/blur/page-hide release every pedal, even if Safari
+// interrupts pointer capture while a finger is still on the screen.
+const activePedalPointers = new Map();
 function bindPedal(id, key) {
   const button = $(id);
-  let activePointer = null;
   const set = value => { touch[key] = value; button.classList.toggle('down', value); };
-  button.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    if (activePointer !== null) return;
-    activePointer = e.pointerId;
-    button.setPointerCapture(e.pointerId);
-    set(true);
-  });
   const release = e => {
-    if (activePointer === null || (e && e.pointerId !== activePointer)) return;
-    activePointer = null;
+    const activePointer = activePedalPointers.get(id);
+    if (activePointer === undefined || (e && e.pointerId !== activePointer)) return;
+    activePedalPointers.delete(id);
     set(false);
   };
+  button.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (activePedalPointers.has(id)) return;
+    // Apply the input before capture: a capture exception must never disable the pedal.
+    activePedalPointers.set(id, e.pointerId);
+    set(true);
+    try { button.setPointerCapture(e.pointerId); } catch {}
+  });
   ['pointerup','pointercancel','lostpointercapture'].forEach(type => button.addEventListener(type, release));
   addEventListener('pointerup', release, { passive: true });
   addEventListener('pointercancel', release, { passive: true });
-  // iOS Safari fallback: keep pedals responsive even if pointer capture is interrupted.
+  // iOS fallback; the shared release path also clears stale pointers after interruptions.
   button.addEventListener('touchstart', e => { e.preventDefault(); set(true); }, { passive: false });
-  button.addEventListener('touchend', e => { e.preventDefault(); set(false); }, { passive: false });
-  button.addEventListener('touchcancel', () => set(false), { passive: true });
+  button.addEventListener('touchend', e => { e.preventDefault(); activePedalPointers.delete(id); set(false); }, { passive: false });
+  button.addEventListener('touchcancel', () => { activePedalPointers.delete(id); set(false); }, { passive: true });
   button.addEventListener('contextmenu', e => e.preventDefault());
 }
 bindPedal('gasPedal', 'gas');
@@ -1551,6 +1555,7 @@ bindPedal('handbrakePedal', 'handbrake');
 function releaseAllDriveControls() {
   keys.gas = keys.brake = keys.reverse = keys.left = keys.right = keys.handbrake = false;
   touch.gas = touch.brake = touch.reverse = touch.handbrake = false;
+  activePedalPointers.clear();
   resetStick();
   wheelPointer = null;
   ['gasPedal','brakePedal','reversePedal','handbrakePedal'].forEach(id => $(id)?.classList.remove('down'));
