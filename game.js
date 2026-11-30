@@ -488,10 +488,10 @@ function updateGaragePanel() {
   $('steeringSensitivity').value = String(steeringSensitivity);
   $('steeringSensitivityValue').textContent = Math.round(steeringSensitivity * 100) + '%';
   $('garageSpeed').textContent = Math.round((46 + engineLevel * 5) * 3.6) + ' km/h';
-  $('garageEngineUpgrade').textContent = engineLevel >= 3 ? 'MAXIMAL' : 'MOTOR VERBESSERN · € ' + fmt(5000 + engineLevel * 4500);
-  $('garageHandlingUpgrade').textContent = handlingLevel >= 3 ? 'MAXIMAL' : 'FAHRWERK VERBESSERN · € ' + fmt(3500 + handlingLevel * 3000);
-  $('garageEngineUpgrade').disabled = engineLevel >= 3 || money < 5000 + engineLevel * 4500;
-  $('garageHandlingUpgrade').disabled = handlingLevel >= 3 || money < 3500 + handlingLevel * 3000;
+  $('garageEngineUpgrade').textContent = engineLevel >= 3 ? 'MAXIMAL' : 'MOTOR VERBESSERN · € ' + fmt(1500 + engineLevel * 3500);
+  $('garageHandlingUpgrade').textContent = handlingLevel >= 3 ? 'MAXIMAL' : 'FAHRWERK VERBESSERN · € ' + fmt(1200 + handlingLevel * 2400);
+  $('garageEngineUpgrade').disabled = engineLevel >= 3 || money < 1500 + engineLevel * 3500;
+  $('garageHandlingUpgrade').disabled = handlingLevel >= 3 || money < 1200 + handlingLevel * 2400;
 }
 $('garage').onclick = () => { updateGaragePanel(); $('garagePanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
 $('garageClose').onclick = () => { $('garagePanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
@@ -502,13 +502,13 @@ $('steeringSensitivity').addEventListener('input', e => {
 });
 $('garageEngineUpgrade').onclick = () => {
   if (engineLevel >= 3) return;
-  const cost = 5000 + engineLevel * 4500;
+  const cost = 1500 + engineLevel * 3500;
   if (money < cost) { say('Nicht genug Geld für das Motor-Upgrade.'); return; }
   money -= cost; engineLevel++; save(); updateWallet(); updateGaragePanel(); say('Motor-Upgrade gekauft. Mehr Leistung und höhere Endgeschwindigkeit!');
 };
 $('garageHandlingUpgrade').onclick = () => {
   if (handlingLevel >= 3) return;
-  const cost = 3500 + handlingLevel * 3000;
+  const cost = 1200 + handlingLevel * 2400;
   if (money < cost) { say('Nicht genug Geld für das Fahrwerk-Upgrade.'); return; }
   money -= cost; handlingLevel++; save(); updateWallet(); updateGaragePanel(); say('Fahrwerk-Upgrade gekauft. Lenkung und Bremsen verbessert!');
 };
