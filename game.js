@@ -873,7 +873,7 @@ const keys = { gas: false, brake: false, reverse: false, left: false, right: fal
 const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, pointer: null };
 let driveGear = 'D';
 const vehicleState = createVehicleState();
-let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false;
+let speed = 0, heading = 0, camMode = 2, activeProperty = null, paused = false;
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, last = performance.now(), nowDay = .28;
 const clock = new THREE.Clock();
