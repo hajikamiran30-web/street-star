@@ -76,50 +76,43 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.6
 @media(max-width:430px){.cockpit-controls{height:174px}.wheel-wrap{left:6px;width:130px;height:155px}.steering-wheel{width:120px;height:120px;border-width:10px}.steering-wheel:before{height:44px;top:13px}.steering-wheel:after{width:60px;left:calc(50% - 30px);top:52px}.wheel-hub{width:30px;height:30px}.gear-selector{bottom:18px;padding:7px 8px}.gear-option{width:27px;height:27px}.smile-control{bottom:91px;width:37px;height:37px;font-size:21px}.pedals{right:8px;gap:7px}.pedal{width:53px;height:93px;font-size:8px}.pedal.gas{width:58px;height:115px}.pedal-icon{font-size:22px}.speed{bottom:185px}}
 @media(min-width:800px){.cockpit-controls{height:205px}.wheel-wrap{left:30px}.pedals{right:30px}.pedal{width:76px}.pedal.gas{width:82px}}
 
-/* STREET STAR NEON EDITION — inspiriert vom Arcade-Farbkonzept */
-:root{
- --neon-pink:#ff007f;--neon-cyan:#00eaff;--neon-yellow:#ffe600;
- --neon-purple:#b537f2;--neon-green:#39ff79;
- --glass:rgba(10,7,25,.82);--line:rgba(0,234,255,.25);--mint:#00eaff;
- --muted:#b9afd0;
-}
-html,body{background:#090612;color:#f8f5ff}
-#hud{background:linear-gradient(180deg,rgba(9,6,18,.12),transparent 30%,transparent 70%,rgba(9,6,18,.12))}
-.brand{color:#fff;text-shadow:0 0 12px rgba(0,234,255,.45),0 2px 14px #000}
-.brand span{color:var(--neon-cyan);text-shadow:0 0 10px rgba(0,234,255,.55)}
-.pill,.panel,.gear-selector{background:rgba(12,8,28,.82);border-color:rgba(0,234,255,.34);box-shadow:0 0 16px rgba(0,234,255,.09),0 8px 30px #0007}
-.pill b,.mission strong,.panel-kicker{color:var(--neon-cyan)}
-.menu .smallbtn,#pause{background:rgba(15,9,32,.9);border:1px solid rgba(255,0,127,.55);color:#fff;box-shadow:0 0 12px rgba(255,0,127,.16),0 8px 24px #0006}
-.menu .smallbtn:active,#pause:active{background:rgba(181,55,242,.32);border-color:var(--neon-purple)}
-.mission{border-color:rgba(0,234,255,.42)}
-.speed{color:#fff;text-shadow:0 0 15px rgba(0,234,255,.75),0 2px 12px #000}
-.speed small{color:var(--neon-cyan)}
-.toast{background:rgba(10,6,24,.96);border-color:var(--neon-pink);box-shadow:0 0 25px rgba(255,0,127,.25),0 16px 50px #0008}
-#prompt{background:rgba(10,6,24,.96);border-color:rgba(0,234,255,.7);box-shadow:0 0 22px rgba(0,234,255,.18)}
-#prompt b{color:var(--neon-cyan)}
-.action.primary{background:linear-gradient(110deg,var(--neon-cyan),#8dfff0);color:#061018;border-color:var(--neon-cyan)}
-#startScreen{background:radial-gradient(ellipse at 18% 22%,rgba(181,55,242,.22),transparent 42%),radial-gradient(ellipse at 82% 78%,rgba(255,0,127,.18),transparent 42%),rgba(7,4,18,.9)}
-.start-eyebrow,.start-card h2{color:var(--neon-cyan)}
-.start-eyebrow:before{background:var(--neon-pink);box-shadow:0 0 12px var(--neon-pink)}
-.start-logo span{background:linear-gradient(100deg,var(--neon-cyan),#fff 48%,var(--neon-pink));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 28px rgba(0,234,255,.24)}
-.start-card{background:linear-gradient(145deg,rgba(20,10,38,.96),rgba(7,8,22,.96));border-color:rgba(0,234,255,.32);box-shadow:0 0 35px rgba(181,55,242,.14),0 30px 90px #0009}
-.start-feature{border-color:rgba(0,234,255,.17);background:rgba(255,255,255,.035)}
-.start-primary{background:linear-gradient(105deg,var(--neon-pink),#b537f2 48%,var(--neon-cyan));color:white;box-shadow:0 0 25px rgba(255,0,127,.32)}
-.start-secondary{border-color:rgba(0,234,255,.3);background:rgba(16,9,35,.76)}
-.wheel-label,.gear-caption{color:var(--neon-cyan);text-shadow:0 0 10px rgba(0,234,255,.45)}
-.steering-wheel{border-color:#00eaff;background:radial-gradient(circle,#241638 0 16%,#10101e 17% 100%);box-shadow:0 0 0 2px rgba(255,0,127,.75),0 0 18px rgba(0,234,255,.38),0 8px 24px #000c,inset 0 0 0 3px #59656a}
-.steering-wheel:before,.steering-wheel:after{background:linear-gradient(90deg,#00eaff,#b537f2);border-color:#d6fbff;box-shadow:0 0 10px rgba(0,234,255,.45)}
-.wheel-hub{background:linear-gradient(145deg,#b537f2,#25103e);border-color:#00eaff;color:#fff;box-shadow:0 0 12px rgba(181,55,242,.5)}
-.gear-selector{border-color:rgba(255,230,0,.5);box-shadow:0 0 18px rgba(255,230,0,.12),0 8px 22px #0008}
-.gear-option{background:#171027;border-color:rgba(255,255,255,.28)}
-.gear-option.active{background:var(--neon-yellow);color:#171020;border-color:#fff;box-shadow:0 0 16px rgba(255,230,0,.55)}
-.smile-control{background:linear-gradient(145deg,#b537f2,#351052);border-color:#e4a5ff;color:#fff;box-shadow:0 0 18px rgba(181,55,242,.42),0 7px 20px #0008}
-.pedal{border-color:rgba(255,0,127,.75);background:repeating-linear-gradient(0deg,#260d27 0 8px,#5b1746 9px 11px);color:#ffd7ed;box-shadow:0 0 15px rgba(255,0,127,.2),0 8px 24px #0008}
-.pedal.brake{border-color:#ff4d9d;color:#ffd2e6}
-.pedal.gas{border-color:#39ff79;background:repeating-linear-gradient(0deg,#103323 0 8px,#1c6940 9px 11px);color:#caffd8;box-shadow:0 0 15px rgba(57,255,121,.18),0 8px 24px #0008}
-.pedal.gas .pedal-icon{color:var(--neon-green)}
-.pedal.down{filter:brightness(1.45);box-shadow:0 0 22px currentColor}
-#hazardToggle.active{border-color:var(--neon-yellow);color:var(--neon-yellow);background:rgba(55,35,8,.95)}
+/* STREET STAR premium open-world HUD — restrained, cinematic road-game palette */
+:root{--glass:rgba(12,17,21,.84);--line:rgba(220,229,226,.18);--mint:#c6d1b3;--muted:#aeb8b7;--road-amber:#d4a45f}
+html,body{background:#101619;color:#f2f3ef}
+#hud{background:linear-gradient(180deg,rgba(8,13,16,.22),transparent 28%,transparent 72%,rgba(8,13,16,.18))}
+.brand{color:#f3f2eb;text-shadow:0 2px 14px #000}
+.brand span,.pill b,.mission strong,.panel-kicker,.start-eyebrow,.start-card h2{color:var(--mint);text-shadow:none}
+.pill,.panel,.gear-selector{background:rgba(13,19,23,.84);border-color:rgba(226,233,226,.2);box-shadow:0 8px 30px #0007}
+.menu .smallbtn,#pause{background:rgba(12,18,22,.92);border:1px solid rgba(226,233,226,.22);color:#f3f2ed;box-shadow:0 6px 20px #0007}
+.menu .smallbtn:active,#pause:active{background:rgba(74,91,82,.7);border-color:var(--mint)}
+.mission{border-color:rgba(226,233,226,.18)}
+.speed{color:#f6f4eb;text-shadow:0 2px 12px #000}
+.speed small{color:var(--mint)}
+.toast{background:rgba(10,16,19,.96);border-color:rgba(198,209,179,.55);box-shadow:0 16px 50px #0009}
+#prompt{background:rgba(10,16,19,.96);border-color:rgba(198,209,179,.65);box-shadow:0 8px 26px #0008}
+#prompt b{color:var(--mint)}
+.action.primary{background:linear-gradient(110deg,#c6d1b3,#e0dfc8);color:#141b18;border-color:#c6d1b3}
+#startScreen{background:linear-gradient(112deg,rgba(5,10,12,.94),rgba(8,15,17,.66) 55%,rgba(5,10,12,.88))}
+.start-eyebrow:before{background:var(--road-amber);box-shadow:none}
+.start-logo span{background:linear-gradient(100deg,#e8e4d4,#c6d1b3 70%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.start-card{background:linear-gradient(145deg,rgba(22,29,30,.97),rgba(8,14,16,.97));border-color:rgba(226,233,226,.2);box-shadow:0 30px 90px #000a}
+.start-feature{border-color:rgba(226,233,226,.13);background:rgba(255,255,255,.035)}
+.start-primary{background:linear-gradient(105deg,#d5c49e,#c6d1b3);color:#101714;box-shadow:0 8px 22px #0005}
+.start-secondary{border-color:rgba(226,233,226,.24);background:rgba(12,18,22,.76)}
+.wheel-label,.gear-caption{color:#d5c49e;text-shadow:0 1px 5px #000}
+.steering-wheel{border-color:#6e7c77;background:radial-gradient(circle,#3a4541 0 16%,#101619 17% 100%);box-shadow:0 0 0 2px rgba(210,220,210,.35),0 8px 24px #000c,inset 0 0 0 3px #59656a}
+.steering-wheel:before,.steering-wheel:after{background:linear-gradient(90deg,#87918a,#26312f);border-color:#a6afa7;box-shadow:0 2px 6px #0008}
+.wheel-hub{background:linear-gradient(145deg,#59645b,#1d2825);border-color:#9ca89c;color:#f3f2ed;box-shadow:none}
+.gear-selector{border-color:rgba(226,233,226,.25);box-shadow:0 8px 22px #0008}
+.gear-option{background:#202a2b;border-color:rgba(255,255,255,.22)}
+.gear-option.active{background:#c6d1b3;color:#121915;border-color:#e4e9d8;box-shadow:0 0 9px rgba(198,209,179,.24)}
+.smile-control{background:linear-gradient(145deg,#665d48,#25251f);border-color:#c6b68d;color:#f0dfb6;box-shadow:0 7px 20px #0008}
+.pedal{border-color:rgba(220,229,226,.3);background:repeating-linear-gradient(0deg,#172124 0 8px,#344044 9px 11px);color:#edf0e9;box-shadow:0 8px 24px #0008}
+.pedal.brake{border-color:#a77d6e;color:#f2d6ca}
+.pedal.gas{border-color:#91aa91;background:repeating-linear-gradient(0deg,#1a3028 0 8px,#355d4b 9px 11px);color:#d8ead8;box-shadow:0 8px 24px #0008}
+.pedal.gas .pedal-icon{color:#c6d1b3}
+.pedal.down{filter:brightness(1.25);box-shadow:0 0 15px #0008}
+#hazardToggle.active{border-color:#d4a45f;color:#f0c77e;background:rgba(63,43,20,.95)}
 @media(max-width:430px){.stats{max-width:235px}.pill{border-radius:10px}}
 
 /* Compact D / N / R gear selector */
