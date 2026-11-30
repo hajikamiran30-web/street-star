@@ -183,7 +183,7 @@ function resolveSolidMovement(x, z, dx, dz, halfX, halfZ) {
 function makeRoads() {
   box(world, WORLD_SIZE, .5, WORLD_SIZE, grass, 0, -.5, 0, false);
   const roadLines = [];
-  for (let p = -1980; p <= 1980; p += 120) {
+  for (let p = -WORLD_HALF + 20; p <= WORLD_HALF - 20; p += 120) {
     roadLines.push(p);
     box(world, 15, .12, WORLD_SIZE, asphalt, p, .01, 0, false);
     box(world, WORLD_SIZE, .12, 15, asphalt, 0, .015, p, false);
@@ -194,16 +194,16 @@ function makeRoads() {
       box(world, WORLD_SIZE, .22, .34, curb, 0, .14, p + side * 9.5, false);
     }
   }
-  // Instanced lane markings keep the 4 km road grid cheap on mobile GPUs.
+  const dashSegments = Math.ceil((WORLD_SIZE - 100) / 52);
+  const dashCount = roadLines.length * dashSegments;
   const dashGeometry = new THREE.BoxGeometry(.16, .025, 5.2);
   const dashMaterial = mat(0xd9d3b8, .9);
-  const dashCount = roadLines.length * 2 * 76;
   const verticalDashes = new THREE.InstancedMesh(dashGeometry, dashMaterial, dashCount);
   const horizontalDashes = new THREE.InstancedMesh(dashGeometry, dashMaterial, dashCount);
   const dummy = new THREE.Object3D();
   let vi = 0, hi = 0;
-  for (const p of roadLines) for (let i = 0; i < 76; i++) {
-    const along = -1950 + i * 52;
+  for (const p of roadLines) for (let i = 0; i < dashSegments; i++) {
+    const along = -WORLD_HALF + 50 + i * 52;
     dummy.position.set(p, .09, along); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
     verticalDashes.setMatrixAt(vi++, dummy.matrix);
     dummy.position.set(along, .09, p); dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
@@ -212,7 +212,6 @@ function makeRoads() {
   verticalDashes.instanceMatrix.needsUpdate = true;
   horizontalDashes.instanceMatrix.needsUpdate = true;
   world.add(verticalDashes, horizontalDashes);
-  // A central boulevard remains more detailed than the distant road network.
   for (let x = -270; x <= 270; x += 60) for (let z = -270; z <= 270; z += 60) {
     for (const side of [-1, 1]) {
       const px = x + side * 12.2, pz = z + 12.2;
@@ -223,41 +222,51 @@ function makeRoads() {
   }
 }
 function makeOuterDistricts() {
-  // The detailed downtown is built by makeCity(); the 4 km outskirts use instancing.
+  // 8-km map: build instanced districts in 1-km chunks for frustum culling.
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .88 });
-  const positions = [];
-  for (let x = -1950; x <= 1950; x += 60) for (let z = -1950; z <= 1950; z += 60) {
-    if (Math.abs(x) <= 330 && Math.abs(z) <= 330) continue;
-    const districtRoadX = Math.abs((x + 1980) % 120) < 1;
-    const districtRoadZ = Math.abs((z + 1980) % 120) < 1;
-    if (districtRoadX || districtRoadZ) continue;
-    const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
-    const height = 8 + seed * (Math.abs(x) > 1300 || Math.abs(z) > 1300 ? 20 : 54);
-    const isIndustrial = Math.abs(x) > 1450 && Math.abs(z) > 900;
-    const width = isIndustrial ? 31 : 24;
-    const depth = isIndustrial ? 31 : 24;
-    const color = isIndustrial ? 0x777e80 : [0x89969a,0x9b9b8e,0x6f858b,0xb0a99b][Math.floor(seed * 4)];
-    positions.push({ x, z, height, width, depth, color });
-    registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2, height }, false);
+  const chunks = new Map();
+  for (let x = -WORLD_HALF + 50; x <= WORLD_HALF - 50; x += 60) {
+    for (let z = -WORLD_HALF + 50; z <= WORLD_HALF - 50; z += 60) {
+      if (Math.abs(x) <= 330 && Math.abs(z) <= 330) continue;
+      const roadOffsetX = ((x + WORLD_HALF - 20) % 120 + 120) % 120;
+      const roadOffsetZ = ((z + WORLD_HALF - 20) % 120 + 120) % 120;
+      if (Math.min(roadOffsetX, 120 - roadOffsetX) < 20 || Math.min(roadOffsetZ, 120 - roadOffsetZ) < 20) continue;
+      const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+      const height = 8 + seed * (Math.abs(x) > 2800 || Math.abs(z) > 2800 ? 20 : 54);
+      const industrial = Math.abs(x) > 3000 && Math.abs(z) > 1800;
+      const width = industrial ? 31 : 24;
+      const depth = industrial ? 31 : 24;
+      const color = industrial ? 0x777e80 : [0x89969a,0x9b9b8e,0x6f858b,0xb0a99b][Math.floor(seed * 4)];
+      const key = Math.floor((x + WORLD_HALF) / 1000) + ':' + Math.floor((z + WORLD_HALF) / 1000);
+      if (!chunks.has(key)) chunks.set(key, []);
+      chunks.get(key).push({ x, z, height, width, depth, color });
+      registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2, height }, false);
+    }
   }
-  const buildings = new THREE.InstancedMesh(geometry, material, positions.length);
   const dummy = new THREE.Object3D();
-  positions.forEach((p, i) => {
-    dummy.position.set(p.x, p.height / 2, p.z);
-    dummy.scale.set(p.width, p.height, p.depth);
-    dummy.updateMatrix();
-    buildings.setMatrixAt(i, dummy.matrix);
-    buildings.setColorAt(i, new THREE.Color(p.color));
-  });
-  buildings.instanceMatrix.needsUpdate = true;
-  buildings.castShadow = false; buildings.receiveShadow = true;
-  world.add(buildings);
-  // Distant green belts are low-cost instanced tree canopies and trunks.
+  for (const items of chunks.values()) {
+    const buildings = new THREE.InstancedMesh(geometry, material, items.length);
+    items.forEach((p, i) => {
+      dummy.position.set(p.x, p.height / 2, p.z);
+      dummy.scale.set(p.width, p.height, p.depth);
+      dummy.updateMatrix();
+      buildings.setMatrixAt(i, dummy.matrix);
+      buildings.setColorAt(i, new THREE.Color(p.color));
+    });
+    buildings.instanceMatrix.needsUpdate = true;
+    buildings.castShadow = false;
+    buildings.receiveShadow = true;
+    buildings.frustumCulled = true;
+    buildings.computeBoundingSphere();
+    world.add(buildings);
+  }
   const treeSpots = [];
-  for (let x = -1860; x <= 1860; x += 180) for (let z = -1860; z <= 1860; z += 180) {
-    if (Math.abs(x) < 420 && Math.abs(z) < 420) continue;
-    if ((Math.floor((x + 1860) / 180) + Math.floor((z + 1860) / 180)) % 5 === 0) treeSpots.push({x,z});
+  for (let x = -WORLD_HALF + 140; x <= WORLD_HALF - 140; x += 180) {
+    for (let z = -WORLD_HALF + 140; z <= WORLD_HALF - 140; z += 180) {
+      if (Math.abs(x) < 420 && Math.abs(z) < 420) continue;
+      if ((Math.floor((x + WORLD_HALF) / 180) + Math.floor((z + WORLD_HALF) / 180)) % 5 === 0) treeSpots.push({x,z});
+    }
   }
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.42,3,7), wood, treeSpots.length);
   const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.1,1), leaf, treeSpots.length);
