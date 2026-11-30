@@ -693,6 +693,7 @@ function buildCityChunk(cx,cz){
   const asphaltMat=mat(0x30363a,.96), pavementMat=mat(0x858b88,.94), curbMat=mat(0xb9b8ad,.9);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(CITY_CHUNK_SIZE,CITY_CHUNK_SIZE),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;group.add(ground);
   const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[],laneMarks=[],crosswalkMarks=[],lampPosts=[],parkedCars=[],storefronts=[],shopAwnings=[],shopSigns=[];
+  const pedestrians=[];
   for(let p=-240;p<=240;p+=120){
     box(group,14,.14,CITY_CHUNK_SIZE,asphaltMat,p,.015,0,false);
     box(group,CITY_CHUNK_SIZE,.14,14,asphaltMat,0,.015,p,false);
@@ -776,6 +777,16 @@ function buildCityChunk(cx,cz){
       else trees.push({x:treeX,z:treeZ});
     }
   }
+  // Sidewalk pedestrians: deterministic positions keep streamed chunks repeatable.
+  for(let i=0;i<12;i++){
+    const road=-240+(i%5)*120, sideSign=i%2===0?-1:1, along=-210+citySeed(cx*600+road,cz*600+i,31)*420;
+    const vertical=i%3!==0;
+    const x=vertical?road+sideSign*9.2:along;
+    const z=vertical?along:road+sideSign*9.2;
+    const gx=cx*CITY_CHUNK_SIZE+x,gz=cz*CITY_CHUNK_SIZE+z;
+    if(isWaterArea(gx,gz)||isAirportArea(gx,gz))continue;
+    pedestrians.push({x,z,phase:citySeed(gx,gz,32)*Math.PI*2,scale:.88+citySeed(gx,gz,33)*.22,color:[0x344c65,0x76513d,0x3f6655,0x8b4850,0x5c5b62,0x9b8052][Math.floor(citySeed(gx,gz,34)*6)]});
+  }
   // A small deterministic set of parked street cars adds everyday city life without per-frame AI cost.
   for(let road=-120;road<=120;road+=120){
     for(const sideSign of [-1,1]){
@@ -796,6 +807,23 @@ function buildCityChunk(cx,cz){
     mesh.instanceMatrix.needsUpdate=true;if(colors&&mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);
   };
+  // Low-poly pedestrians use instancing; only their legs receive a tiny walk cycle.
+  const pedestrianAnim=[];
+  if(pedestrians.length){
+    const bodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});
+    const bodyMesh=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.23,.48,3,6),bodyMat,pedestrians.length);
+    const headMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.17,8,7),skin,pedestrians.length);
+    const legGeometry=new THREE.BoxGeometry(.14,.48,.16);
+    const legMat=mat(0x263039,.9);
+    const leftLegs=new THREE.InstancedMesh(legGeometry,legMat,pedestrians.length);
+    const rightLegs=new THREE.InstancedMesh(legGeometry,legMat,pedestrians.length);
+    pedestrians.forEach((p,i)=>{
+      dummy.position.set(p.x,.98*p.scale,p.z);dummy.scale.set(p.scale,p.scale,p.scale);dummy.rotation.set(0,citySeed(p.x,p.z,35)*Math.PI*2,0);dummy.updateMatrix();bodyMesh.setMatrixAt(i,dummy.matrix);bodyMesh.setColorAt(i,new THREE.Color(p.color));
+      dummy.position.set(p.x,1.78*p.scale,p.z);dummy.scale.setScalar(p.scale);dummy.updateMatrix();headMesh.setMatrixAt(i,dummy.matrix);
+      pedestrianAnim.push({x:p.x,z:p.z,phase:p.phase,scale:p.scale,index:i,left:leftLegs,right:rightLegs});
+    });
+    [bodyMesh,headMesh,leftLegs,rightLegs].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;group.add(mesh);});
+  }
   // Parked vehicles: shared instanced body, roof, glass and wheel meshes.
   if(parkedCars.length){
     const bodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.48,metalness:.28});
@@ -852,7 +880,7 @@ function buildCityChunk(cx,cz){
     });
     frondMesh.instanceMatrix.needsUpdate=true;frondMesh.castShadow=false;group.add(frondMesh);
   }
-  cityChunks.set(key,{group,zones:localZones,cx,cz});
+  cityChunks.set(key,{group,zones:localZones,cx,cz,pedestrianAnim});
 }
 function removeCityChunk(key,chunk){
   world.remove(chunk.group);
@@ -1295,24 +1323,25 @@ function applySelectedVehicleVisual(){
   for(const [id,visual] of vehicleVisuals) visual.visible=id===selectedId;
 }
 
-// Ambient traffic uses the same vehicle proportions and follows the central boulevard.
+// Ambient traffic uses varied compact, family and performance silhouettes with seeded paint and speeds.
 const traffic = [];
-for (let i = 0; i < 6; i++) {
+const trafficPaints=[0x9c3030,0x253b59,0x777b7e,0xc0bcae,0x29302f,0x6a4836,0x28745e,0xb18a43,0x527b9a,0xeee7d7];
+for (let i = 0; i < 10; i++) {
   const npc = car.clone(true);
   const direction = i % 2 === 0 ? 1 : -1;
   const laneX = direction > 0 ? -3.5 : 3.5;
-  npc.position.set(laneX, 0, -155 + i * 58);
+  npc.position.set(laneX, 0, -205 + i * 43);
   npc.rotation.y = direction > 0 ? 0 : Math.PI;
   npc.userData.direction = direction;
-  npc.userData.cruise = 7.5 + (i % 3) * 2.2;
+  npc.userData.cruise = 6.8 + (i % 5) * 1.65;
+  npc.userData.currentSpeed = npc.userData.cruise;
+  const paint=new THREE.MeshPhysicalMaterial({color:trafficPaints[i%trafficPaints.length],roughness:.3,metalness:.48,clearcoat:.75});
   npc.traverse(object => {
-    if (object.isMesh && object.material === carPaint) {
-      object.material = new THREE.MeshPhysicalMaterial({
-        color: [0x9c3030, 0x253b59, 0x777b7e, 0xc0bcae, 0x29302f, 0x6a4836][i],
-        roughness: .28, metalness: .62, clearcoat: .8
-      });
-    }
+    if (object.isMesh && object.material === carPaint) object.material = paint;
   });
+  // Small body-width/height variations create a mixed fleet without new geometry assets.
+  const shapeScale=[1,.94,1.04,.98,1.08][i%5];
+  npc.scale.set(shapeScale,shapeScale,1+(i%3)*.035);
   world.add(npc); traffic.push(npc);
 }
 
@@ -1871,6 +1900,21 @@ function updateWorld(dt) {
   if($('rpmNeedle'))$('rpmNeedle').style.transform='rotate('+(-45+rpm*18)+'deg)';
   if($('fuelValue'))$('fuelValue').textContent=Math.round(fuelLevel)+'%';
 
+  }
+  // Animate only the pedestrians in currently streamed chunks (at most a small capped set).
+  for(const chunk of cityChunks.values()){
+    const people=chunk.pedestrianAnim||[];
+    for(const person of people){
+      const swing=Math.sin(nowDay*0+performance.now()*.004+person.phase)*.22*person.scale;
+      const makeLeg=(mesh,side,angle)=>{
+        const obj=new THREE.Object3D();
+        obj.position.set(person.x+side*.105,.48*person.scale,person.z);
+        obj.rotation.x=angle;obj.scale.setScalar(person.scale);obj.updateMatrix();
+        mesh.setMatrixAt(person.index,obj.matrix);
+      };
+      makeLeg(person.left,-1,swing);makeLeg(person.right,1,-swing);
+      person.left.instanceMatrix.needsUpdate=true;person.right.instanceMatrix.needsUpdate=true;
+    }
   }
   impactCooldown = Math.max(0, impactCooldown - dt);
   for (const npc of traffic) {
