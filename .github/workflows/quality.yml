@@ -18,11 +18,9 @@ jobs:
         with:
           node-version: 22
       - name: Validate JavaScript modules
-        run: |
-          node --check game.js
-          node --check vehicle-physics.mjs
+        run: npm run check
       - name: Run vehicle physics regression tests
-        run: node --test vehicle-physics.test.mjs
+        run: npm test
       - name: Check mobile controls are wired
         run: |
           node --input-type=commonjs -e "const fs=require('fs'); const h=fs.readFileSync('index.html','utf8'); const g=fs.readFileSync('game.js','utf8'); for (const id of ['stickBase','gasPedal','brakePedal','reversePedal','pause']) if (!h.includes('id=\"'+id+'\"')) throw new Error('Missing UI control: '+id); for (const token of [\"bindPedal('gasPedal', 'gas')\",\"bindPedal('brakePedal', 'brake')\",\"bindPedal('reversePedal', 'reverse')\"]) if (!g.includes(token)) throw new Error('Missing pedal binding: '+token); if (!g.includes('stepVehicle(vehicleState')) throw new Error('Vehicle physics engine not connected'); console.log('Mobile controls OK')"
