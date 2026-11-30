@@ -766,7 +766,7 @@ function removeCityChunk(key,chunk){
   cityChunks.delete(key);
 }
 async function updateCityStreaming(force=false){
-  if(cityStreamBusy||!gameStarted)return;
+  if(cityStreamBusy||(!gameStarted&&!force))return;
   cityStreamBusy=true;
   try{
     const p=car.position,cx=Math.floor(p.x/CITY_CHUNK_SIZE),cz=Math.floor(p.z/CITY_CHUNK_SIZE);
