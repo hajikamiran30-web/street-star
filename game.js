@@ -65,9 +65,9 @@ const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 36
 camera.position.set(0, 10, 25); camera.lookAt(0, 0, 0);
 const mobilePerformanceMode = innerWidth < 800;
 const renderer = new THREE.WebGLRenderer({ antialias: !mobilePerformanceMode, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobilePerformanceMode ? 1.25 : 1.65));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobilePerformanceMode ? 1.05 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !mobilePerformanceMode;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -687,6 +687,97 @@ function updateWallet() {
 updateWallet();
 updateFuelHud();
 
+
+/* Streaming city: only nearby 600m districts exist in memory. */
+const CITY_CHUNK_SIZE = 600;
+const CITY_LOAD_RADIUS = mobilePerformanceMode ? 1 : 2;
+const cityChunks = new Map();
+let cityStreamBusy = false;
+function citySeed(x,z,salt=0){const n=Math.sin(x*127.1+z*311.7+salt*74.7)*43758.5453;return n-Math.floor(n);}
+function buildCityChunk(cx,cz){
+  const key=cx+':'+cz;if(cityChunks.has(key))return;
+  const group=new THREE.Group();group.position.set(cx*CITY_CHUNK_SIZE,0,cz*CITY_CHUNK_SIZE);world.add(group);
+  const localZones=[];
+  const asphaltMat=mat(0x30363a,.96), pavementMat=mat(0x858b88,.94), curbMat=mat(0xb9b8ad,.9);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(CITY_CHUNK_SIZE,CITY_CHUNK_SIZE),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;group.add(ground);
+  for(let p=-240;p<=240;p+=120){
+    box(group,14,.14,CITY_CHUNK_SIZE,asphaltMat,p,.015,0,false);
+    box(group,CITY_CHUNK_SIZE,.14,14,asphaltMat,0,.015,p,false);
+    for(const side of [-1,1]){
+      box(group,3.8,.18,CITY_CHUNK_SIZE,p+side*9.2,.06,0,false);
+      box(group,CITY_CHUNK_SIZE,.18,3.8,0,.06,p+side*9.2,false);
+      box(group,.24,.22,CITY_CHUNK_SIZE,p+side*7.2,.14,0,false);
+      box(group,CITY_CHUNK_SIZE,.22,.24,0,.14,p+side*7.2,false);
+    }
+  }
+  const buildings=[],front=[],side=[],roofs=[],trees=[];
+  for(let bx=-240;bx<=240;bx+=120)for(let bz=-240;bz<=240;bz+=120){
+    for(const ox of [-20,20])for(const oz of [-20,20]){
+      const lx=bx+ox,lz=bz+oz,wx=cx*CITY_CHUNK_SIZE+lx,wz=cz*CITY_CHUNK_SIZE+lz;
+      if(Math.abs(wx)<340&&Math.abs(wz)<340)continue;
+      if(isWaterArea(wx,wz)||isAirportArea(wx,wz))continue;
+      if(wx>1350&&wx<2350&&wz>-2200&&wz<-1050)continue;
+      const seed=citySeed(wx,wz),style=Math.floor(citySeed(wx,wz,1)*5);
+      const w=style===0?28:20+citySeed(wx,wz,2)*9,d=style===0?30:20+citySeed(wx,wz,3)*9;
+      const h=style===0?8+seed*12:12+seed*(Math.abs(wx)<1800&&Math.abs(wz)<1800?58:28);
+      const palette=[0x9b9d98,0xb7b1a4,0x687b82,0x879397,0xc0b8a8,0x737b7d];
+      const color=palette[Math.floor(seed*palette.length)];
+      buildings.push({x:lx,z:lz,w,d,h,color,style});
+      const zone={x:wx,z:wz,hx:w/2+1.3,hz:d/2+1.3,height:h};
+      localZones.push(zone);registerSolidZone(zone,false);
+      const rows=Math.max(1,Math.floor((h-4)/4.2));
+      for(let y=3.1;y<h-1;y+=4.2){
+        for(let xx=-w/2+2;xx<w/2-1;xx+=3.8){
+          front.push({x:lx+xx,y,z:lz+d/2+.065});
+          if(style>1)front.push({x:lx+xx,y,z:lz-d/2-.065});
+        }
+        for(let zz=-d/2+2;zz<d/2-1;zz+=3.8)side.push({x:lx+w/2+.065,y,z:lz+zz});
+      }
+      if(style!==0)roofs.push({x:lx,y:h+.55,z:lz,w,d});
+    }
+    if(citySeed(cx*600+bx,cz*600+bz,4)>.52)trees.push({x:bx+citySeed(bx,bz,5)*24-12,z:bz+citySeed(bx,bz,6)*24-12});
+  }
+  const dummy=new THREE.Object3D();
+  const add=(items,geo,material,fn,colors=false)=>{
+    if(!items.length)return;
+    const mesh=new THREE.InstancedMesh(geo,material,items.length);
+    items.forEach((p,i)=>{fn(dummy,p);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);if(colors&&p.color)mesh.setColorAt(i,new THREE.Color(p.color));});
+    mesh.instanceMatrix.needsUpdate=true;if(colors&&mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);
+  };
+  add(buildings,new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82}), (o,p)=>{o.position.set(p.x,p.h/2,p.z);o.scale.set(p.w,p.h,p.d);},true);
+  add(buildings,new THREE.BoxGeometry(1,.55,1),mat(0x42494b,.72,.12),(o,p)=>{o.position.set(p.x,p.h+.2,p.z);o.scale.set(p.w+.8,1,p.d+.8);});
+  const windowMat=new THREE.MeshPhysicalMaterial({color:0x9ab8c2,roughness:.2,metalness:.22,transparent:true,opacity:.84});
+  add(front,new THREE.BoxGeometry(2.2,1.55,.12),windowMat,(o,p)=>o.position.set(p.x,p.y,p.z));
+  add(side,new THREE.BoxGeometry(.12,1.55,2.2),windowMat,(o,p)=>o.position.set(p.x,p.y,p.z));
+  add(roofs,new THREE.BoxGeometry(1,1,1),mat(0x626b6d,.78),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.set(3.2,.7,2.5);});
+  add(trees,new THREE.CylinderGeometry(.22,.32,3,7),wood,(o,p)=>o.position.set(p.x,1.5,p.z));
+  add(trees,new THREE.IcosahedronGeometry(2.1,1),leaf,(o,p)=>{o.position.set(p.x,4,p.z);o.scale.set(1.1,1.2,1.1);});
+  cityChunks.set(key,{group,zones:localZones,cx,cz});
+}
+function removeCityChunk(key,chunk){
+  world.remove(chunk.group);
+  chunk.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  for(const zone of chunk.zones){
+    const i=solidZones.indexOf(zone);if(i>=0)solidZones.splice(i,1);
+    const bucketKey=Math.floor(zone.x/SOLID_CELL_SIZE)+':'+Math.floor(zone.z/SOLID_CELL_SIZE);
+    const bucket=solidZoneBuckets.get(bucketKey);if(bucket){const j=bucket.indexOf(zone);if(j>=0)bucket.splice(j,1);if(!bucket.length)solidZoneBuckets.delete(bucketKey);}
+  }
+  cityChunks.delete(key);
+}
+async function updateCityStreaming(force=false){
+  if(cityStreamBusy||!gameStarted)return;
+  cityStreamBusy=true;
+  try{
+    const p=car.position,cx=Math.floor(p.x/CITY_CHUNK_SIZE),cz=Math.floor(p.z/CITY_CHUNK_SIZE);
+    const wanted=[];
+    for(let dx=-CITY_LOAD_RADIUS;dx<=CITY_LOAD_RADIUS;dx++)for(let dz=-CITY_LOAD_RADIUS;dz<=CITY_LOAD_RADIUS;dz++)wanted.push([cx+dx,cz+dz]);
+    for(const [x,z] of wanted){const key=x+':'+z;if(!cityChunks.has(key)){buildCityChunk(x,z);await new Promise(resolve=>requestAnimationFrame(resolve));}}
+    for(const [key,chunk] of cityChunks){if(Math.abs(chunk.cx-cx)>CITY_LOAD_RADIUS+1||Math.abs(chunk.cz-cz)>CITY_LOAD_RADIUS+1)removeCityChunk(key,chunk);}
+  }catch(error){console.error('City streaming error',error);}
+  finally{cityStreamBusy=false;}
+}
+
 function makeHouse(p) {
   const group = new THREE.Group(); group.position.set(p.x, 0, p.z); world.add(group);
   const isVilla = p.style === 'villa' || p.style === 'penthouse';
@@ -771,15 +862,14 @@ async function buildWorld() {
   makeCoastalPromenade();
   progress('WELT: STADT …');
   await yieldToBrowser();
+  progress('WELT: STARTSTADT …');
+  await yieldToBrowser();
   makeDesertDistrict();
   makeModernDistrict();
-  makeCity();
-  progress('WELT: HÄUSER …');
-  await yieldToBrowser();
   properties.forEach(makeHouse);
-  // The distant 8-km suburb mesh is intentionally deferred: it is decorative
-  // and must never block the first playable frame on mobile devices.
+  // Spawn district only: the surrounding 8-km world is generated as the player drives.
   worldBuilt = true;
+  await updateCityStreaming(true);
   void loadExternalAssets();
 }
 async function loadExternalAssets() {
@@ -1613,6 +1703,7 @@ function animate(now) {
   if (gameStarted && !paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
     updateMap();
+    if(!inside && Math.floor(now/900)!==Math.floor((now-dt*1000)/900)) void updateCityStreaming();
   }
   renderer.render(scene, camera);
 }
