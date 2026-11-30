@@ -221,6 +221,7 @@ const jobMarkers = new Map();
 for (const job of jobs) {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, .18, 8, 36), new THREE.MeshStandardMaterial({ color: job.color, emissive: job.color, emissiveIntensity: 1.1 }));
   ring.rotation.x = Math.PI / 2; ring.position.set(job.target.x, .3, job.target.z); world.add(ring);
+  if (completedJobs[job.id]) ring.visible = false;
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, 7, 8), new THREE.MeshBasicMaterial({ color: job.color, transparent: true, opacity: .25 }));
   beam.position.set(job.target.x, 3.8, job.target.z); world.add(beam);
   jobMarkers.set(job.id, ring);
