@@ -59,7 +59,7 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.6
 #bugPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,430px);z-index:30;background:rgba(8,15,22,.97);border:1px solid #ffffff2c;border-radius:20px;padding:20px;box-shadow:0 24px 80px #000b;display:none;pointer-events:auto}
 #bugDescription{display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#101b23;color:#fff;resize:vertical;min-height:110px}
 @media(max-width:430px){.menu{right:9px;top:76px;gap:5px}.smallbtn{padding:9px 10px;font-size:10px}.drive-controls{height:150px}.stick-base{bottom:0}.pedals{bottom:0}}
-</style>
+.start-secondary{display:block;width:100%;margin-top:8px}.start-secondary:active{transform:scale(.99)}</style>
 </head>
 <body>
 
@@ -76,6 +76,7 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.6
    <p>Erkunde die Stadt frei, fahre Missionen, verbessere dein Auto und entdecke neue Orte. Dein lokaler Spielstand wird automatisch gespeichert.</p>
    <button class="start-primary" id="startGame">▶ &nbsp; SPIEL STARTEN</button>
    <button class="start-secondary" id="startHow">STEUERUNG &amp; TIPPS</button>
+   <button class="start-secondary" id="startBugReport">FEHLER MELDEN</button>
    <div class="start-features">
     <div class="start-feature"><b>FAHREN</b><span>Lenken · Gas · Bremse</span></div>
     <div class="start-feature"><b>ENTDECKEN</b><span>Stadt · Häuser · Hafen</span></div>
