@@ -939,8 +939,9 @@ async function loadExternalAssets() {
           const center = finalBounds.getCenter(new THREE.Vector3());
           model.position.set(-center.x, -finalBounds.min.y, -center.z);
           model.traverse(object => { if(object.isMesh){object.castShadow=true;object.receiveShadow=true;} });
-          car.children.forEach(child => { if(child !== hazardSignals) child.visible = false; });
+          playerStarterModel = model;
           car.add(model);
+          applySelectedVehicleVisual();
           hazardSignals.visible = true;
           console.info('STREET STAR: 3D convertible installed as the player starter car.');
           resolve();
@@ -1099,6 +1100,75 @@ for(let i=-2;i<=2;i++){
   box(car,.12,.08,.035,accent,i*.22,1.08,-2.46,false);
 }
 car.position.y = 0;
+
+// Original catalog vehicle meshes: each owned vehicle gets a distinct body silhouette.
+const baseCarParts = car.children.slice();
+let playerStarterModel = null;
+const vehicleVisuals = new Map();
+function makeCatalogVehicleVisual(vehicle) {
+  const group = new THREE.Group();
+  const colors = {
+    'compact-hatch': 0xe3b64c,
+    'sport-coupe': 0xb82032,
+    'luxury-suv': 0x263e55,
+    'hypercar': 0x16a8a0
+  };
+  const paint = new THREE.MeshPhysicalMaterial({
+    color: colors[vehicle.id] ?? 0x1b4b55,
+    roughness: .23, metalness: .62, clearcoat: 1, clearcoatRoughness: .13
+  });
+  const windowMat = new THREE.MeshPhysicalMaterial({
+    color: 0x101f2a, roughness: .13, metalness: .3, transparent: true, opacity: .94
+  });
+  const rubberMat = new THREE.MeshStandardMaterial({color:0x101214,roughness:.92});
+  const rimMat = new THREE.MeshStandardMaterial({color:0xc2cbd0,roughness:.22,metalness:.9});
+  const trimMat = new THREE.MeshStandardMaterial({color:0x151b20,roughness:.42,metalness:.45});
+  const dims = vehicle.id === 'luxury-suv' ? {w:2.28,h:1.04,l:4.85,cabinH:1.02,cabinL:2.65}
+    : vehicle.id === 'hypercar' ? {w:2.05,h:.48,l:4.9,cabinH:.66,cabinL:1.85}
+    : vehicle.id === 'compact-hatch' ? {w:1.92,h:.68,l:3.85,cabinH:.86,cabinL:2.05}
+    : {w:2.08,h:.58,l:4.55,cabinH:.78,cabinL:2.1};
+  const addMesh = (geometry, material, x, y, z) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x,y,z); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+    return mesh;
+  };
+  addMesh(new THREE.BoxGeometry(dims.w,dims.h,dims.l),paint,0,.83,0);
+  addMesh(new THREE.BoxGeometry(dims.w*.91,.15,dims.l*.2),paint,0,1.08,-dims.l*.36);
+  const cabin = addMesh(new THREE.BoxGeometry(dims.w*.82,dims.cabinH,dims.cabinL),windowMat,0,1.48,-.08);
+  cabin.position.y = 1.24 + dims.cabinH/2;
+  addMesh(new THREE.BoxGeometry(dims.w*.82,.11,dims.l*.36),paint,0,cabin.position.y+dims.cabinH/2+.055,-.08);
+  addMesh(new THREE.BoxGeometry(dims.w*.94,.13,.16),trimMat,0,.55,-dims.l/2-.025);
+  addMesh(new THREE.BoxGeometry(dims.w*.94,.13,.16),trimMat,0,.55,dims.l/2+.025);
+  const wheelGroups = [];
+  for(const x of [-dims.w*.51,dims.w*.51]) for(const z of [-dims.l*.31,dims.l*.31]){
+    const wheel = new THREE.Group(); wheel.position.set(x,.47,z); group.add(wheel); wheelGroups.push(wheel);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.25,20),rubberMat);
+    tire.rotation.z=Math.PI/2; wheel.add(tire);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(.245,.245,.27,16),rimMat);
+    rim.rotation.z=Math.PI/2; wheel.add(rim);
+  }
+  for(const x of [-.7,.7]){
+    addMesh(new THREE.BoxGeometry(.42,.14,.08),headMat,x,.98,-dims.l/2-.035);
+    addMesh(new THREE.BoxGeometry(.46,.13,.08),tailMat,x,.98,dims.l/2+.035);
+  }
+  group.userData.wheels = wheelGroups;
+  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  return group;
+}
+for(const vehicle of VEHICLES){
+  if(vehicle.id==='starter-sedan') continue;
+  const visual=makeCatalogVehicleVisual(vehicle);
+  visual.visible=false;
+  vehicleVisuals.set(vehicle.id,visual);
+  car.add(visual);
+}
+function applySelectedVehicleVisual(){
+  const selectedId=garageState?.selectedVehicle ?? 'starter-sedan';
+  const useStarterModel=selectedId==='starter-sedan' && !!playerStarterModel;
+  for(const part of baseCarParts) part.visible=part===hazardSignals || (selectedId==='starter-sedan'&&!useStarterModel);
+  if(playerStarterModel) playerStarterModel.visible=useStarterModel;
+  for(const [id,visual] of vehicleVisuals) visual.visible=id===selectedId;
+}
 
 // Ambient traffic uses the same vehicle proportions and follows the central boulevard.
 const traffic = [];
@@ -1439,8 +1509,12 @@ function renderVehicleCatalog() {
         money = result.balance;
         updateWallet();
       }
+      applySelectedVehicleVisual();
+      speed = 0;
+      vehicleState.speed = 0;
       save();
       updateGaragePanel();
+      say(vehicle.name + (ownedVehicle ? ' ausgewählt.' : ' gekauft und ausgewählt.'));
     });
     row.append(label, button);
     list.append(row);
@@ -1450,12 +1524,12 @@ function updateGaragePanel() {
   renderVehicleCatalog();
   const selected = VEHICLES.find(vehicle => vehicle.id === garageState.selectedVehicle) || VEHICLES[0];
   $('garageVehicleName').textContent = selected.name;
-  $('garageSpeed').textContent = Math.round(getVehicleTuning(garageState, { engineLevel, handlingLevel }).maxSpeed * 3.6) + ' km/h';
+  const tuning = getVehicleTuning(garageState, { engineLevel, handlingLevel });
+  $('garageSpeed').textContent = Math.round(tuning.maxSpeed * 3.6) + ' km/h';
   $('garageEngineLevel').textContent = 'Stufe ' + engineLevel + ' / 3';
   $('garageHandlingLevel').textContent = 'Stufe ' + handlingLevel + ' / 3';
   $('steeringSensitivity').value = String(steeringSensitivity);
   $('steeringSensitivityValue').textContent = Math.round(steeringSensitivity * 100) + '%';
-  $('garageSpeed').textContent = Math.round((46 + engineLevel * 5) * 3.6) + ' km/h';
   $('garageEngineUpgrade').textContent = engineLevel >= 3 ? 'MAXIMAL' : 'MOTOR VERBESSERN · € ' + fmt(1500 + engineLevel * 3500);
   $('garageHandlingUpgrade').textContent = handlingLevel >= 3 ? 'MAXIMAL' : 'FAHRWERK VERBESSERN · € ' + fmt(1200 + handlingLevel * 2400);
   $('garageEngineUpgrade').disabled = engineLevel >= 3 || money < 1500 + engineLevel * 3500;
