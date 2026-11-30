@@ -745,6 +745,16 @@ function updateWorld(dt) {
     avatar.position.z -= Math.cos(heading) * walkMove * dt * 3.4;
     avatar.position.x = clampToWorld(avatar.position.x);
     avatar.position.z = clampToWorld(avatar.position.z);
+    // Capsule-like player footprint: stop at building walls and slide along them.
+    for (const zone of nearbySolidZones(avatar.position.x, avatar.position.z)) {
+      const halfX = zone.hx + .42, halfZ = zone.hz + .42;
+      const dx = avatar.position.x - zone.x, dz = avatar.position.z - zone.z;
+      const overlapX = halfX - Math.abs(dx), overlapZ = halfZ - Math.abs(dz);
+      if (overlapX > 0 && overlapZ > 0) {
+        if (overlapX < overlapZ) avatar.position.x = zone.x + Math.sign(dx || 1) * (halfX + .02);
+        else avatar.position.z = zone.z + Math.sign(dz || 1) * (halfZ + .02);
+      }
+    }
     const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
     const footOffset = new THREE.Vector3(0, 3.5, 6.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
     camera.position.lerp(footTarget.clone().add(footOffset), 1 - Math.pow(.001, dt));
@@ -796,6 +806,7 @@ function updateWorld(dt) {
   vehicleState.x = car.position.x; vehicleState.z = car.position.z;
   car.position.x = clampToWorld(car.position.x);
   car.position.z = clampToWorld(car.position.z);
+  vehicleState.x = car.position.x; vehicleState.z = car.position.z;
   const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
   const off = offsets[camMode].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
   const target = car.position.clone().add(new THREE.Vector3(0, 1.0, 0));
