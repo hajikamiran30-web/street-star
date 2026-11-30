@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
+import { WORLD_SIZE, WORLD_HALF, clampToWorld, worldToMap } from './world-config.mjs';
 
 /* STREET STAR — procedural city + drivable car + purchasable walk-through homes.
    This is a browser prototype: all geometry is generated locally and saved ownership is per device. */
@@ -73,8 +74,6 @@ function cylinder(parent, rt, rb, h, material, x, y, z, sides = 12) {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, sides), material);
   mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
-const WORLD_SIZE = 4000;
-const WORLD_HALF = WORLD_SIZE / 2;
 const SOLID_CELL_SIZE = 120;
 const solidZoneBuckets = new Map();
 function registerSolidZone(zone) {
@@ -685,7 +684,7 @@ $('garageHandlingUpgrade').onclick = () => {
   money -= cost; handlingLevel++; save(); updateWallet(); updateGaragePanel(); say('Fahrwerk-Upgrade gekauft. Lenkung und Bremsen verbessert!');
 };
 $('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
-function mapPoint(value) { return 12 + ((value + WORLD_HALF) / WORLD_SIZE) * 296; }
+function mapPoint(value) { return worldToMap(value); }
 function updateMap() {
   const p = onFoot ? avatar.position : car.position;
   $('playerMap').setAttribute('cx', mapPoint(p.x));
@@ -744,8 +743,8 @@ function updateWorld(dt) {
     avatar.rotation.y = heading;
     avatar.position.x -= Math.sin(heading) * walkMove * dt * 3.4;
     avatar.position.z -= Math.cos(heading) * walkMove * dt * 3.4;
-    avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -WORLD_HALF + 2, WORLD_HALF - 2);
-    avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -WORLD_HALF + 2, WORLD_HALF - 2);
+    avatar.position.x = clampToWorld(avatar.position.x);
+    avatar.position.z = clampToWorld(avatar.position.z);
     const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
     const footOffset = new THREE.Vector3(0, 3.5, 6.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
     camera.position.lerp(footTarget.clone().add(footOffset), 1 - Math.pow(.001, dt));
@@ -795,8 +794,8 @@ function updateWorld(dt) {
     }
   }
   vehicleState.x = car.position.x; vehicleState.z = car.position.z;
-  car.position.x = THREE.MathUtils.clamp(car.position.x, -WORLD_HALF + 2, WORLD_HALF - 2);
-  car.position.z = THREE.MathUtils.clamp(car.position.z, -WORLD_HALF + 2, WORLD_HALF - 2);
+  car.position.x = clampToWorld(car.position.x);
+  car.position.z = clampToWorld(car.position.z);
   const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
   const off = offsets[camMode].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
   const target = car.position.clone().add(new THREE.Vector3(0, 1.0, 0));
