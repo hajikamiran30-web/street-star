@@ -255,19 +255,55 @@ for (const side of [-1, 1]) {
 }
 
 const keys = { gas: false, brake: false, left: false, right: false };
-let speed = 0, heading = 0, camMode = 0, activeProperty = null;
+const touch = { steer: 0, move: 0, gas: false, brake: false, pointer: null };
+let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false;
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, last = performance.now();
 const clock = new THREE.Clock();
-document.querySelectorAll('.ctrl').forEach(button => {
-  const key = button.dataset.key;
-  const down = e => { e.preventDefault(); keys[key] = true; button.classList.add('down'); };
-  const up = e => { e.preventDefault(); keys[key] = false; button.classList.remove('down'); };
-  button.addEventListener('pointerdown', down);
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(event => button.addEventListener(event, up));
+const stickBase = $('stickBase'), stickThumb = $('stickThumb');
+function resetStick() {
+  touch.steer = 0; touch.move = 0; touch.pointer = null;
+  stickThumb.style.transform = 'translate(0px,0px)';
+}
+function moveStick(e) {
+  if (touch.pointer !== e.pointerId) return;
+  const rect = stickBase.getBoundingClientRect();
+  const radius = Math.min(rect.width, rect.height) * .34;
+  const dx = e.clientX - rect.left - rect.width / 2;
+  const dy = e.clientY - rect.top - rect.height / 2;
+  const length = Math.hypot(dx, dy), scale = length > radius ? radius / length : 1;
+  const x = dx * scale, y = dy * scale;
+  touch.steer = THREE.MathUtils.clamp(x / radius, -1, 1);
+  touch.move = THREE.MathUtils.clamp(-y / radius, -1, 1);
+  stickThumb.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+}
+stickBase.addEventListener('pointerdown', e => {
+  e.preventDefault(); touch.pointer = e.pointerId;
+  stickBase.setPointerCapture(e.pointerId); moveStick(e);
 });
+stickBase.addEventListener('pointermove', moveStick);
+['pointerup','pointercancel','lostpointercapture'].forEach(type => stickBase.addEventListener(type, e => {
+  if (touch.pointer === e.pointerId) resetStick();
+}));
+function bindPedal(id, key) {
+  const button = $(id);
+  const set = value => { touch[key] = value; button.classList.toggle('down', value); };
+  button.addEventListener('pointerdown', e => {
+    e.preventDefault(); button.setPointerCapture(e.pointerId); set(true);
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(type => button.addEventListener(type, () => set(false)));
+}
+bindPedal('gasPedal', 'gas');
+bindPedal('brakePedal', 'brake');
+$('pause').onclick = () => {
+  paused = !paused;
+  $('pause').textContent = paused ? '▶' : 'Ⅱ';
+  say(paused ? 'Spiel pausiert' : 'Weiter gehts');
+};
+
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  if (['arrowup','w','arrowdown','s','arrowleft','a','arrowright','d',' '].includes(k)) e.preventDefault();
   if (['arrowup','w'].includes(k)) keys.gas = true;
   if (['arrowdown','s'].includes(k)) keys.brake = true;
   if (['arrowleft','a'].includes(k)) keys.left = true;
@@ -317,6 +353,7 @@ function enterHome(p) {
   $('homeName').textContent = p.name;
   $('homePanel').style.display = 'block';
   $('prompt').style.display = 'none';
+  $('driveControls').classList.add('hidden');
   $('hint').textContent = 'Im Haus: WASD / Pfeile zum Umsehen und Laufen. Tippe auf Zurück zur Stadt.';
 }
 function buildInterior(p) {
@@ -361,7 +398,8 @@ $('homeExit').onclick = () => {
   inside = false; interior.visible = false; world.visible = true; car.visible = true;
   car.position.set(activeProperty.x, 0, activeProperty.z + 12); heading = Math.PI;
   $('homePanel').style.display = 'none';
-  $('hint').textContent = 'Touch: lenken, Gas und Bremse. Am PC: WASD / Pfeiltasten.';
+  $('driveControls').classList.remove('hidden');
+  $('hint').textContent = 'Links lenken · rechts Gas und Bremse. Am PC: WASD / Pfeiltasten.';
   say('Du bist wieder in der Stadt.');
 };
 function interact() {
@@ -369,7 +407,7 @@ function interact() {
   if (onFoot && !nearest && avatar.position.distanceTo(car.position) < 4.8) {
     onFoot = false; avatar.visible = false; car.visible = true;
     $('vehicleMode').textContent = 'AUSSTEIGEN';
-    $('hint').textContent = 'Touch: lenken, Gas und Bremse. Am PC: WASD / Pfeiltasten.';
+    $('hint').textContent = 'Links lenken · rechts Gas und Bremse. Am PC: WASD / Pfeiltasten.';
     say('Du sitzt wieder im Auto.'); return;
   }
   if (activeProperty && $('propertyPanel').style.display === 'block') return;
@@ -383,7 +421,7 @@ $('vehicleMode').onclick = () => {
     const sideOffset = new THREE.Vector3(-1.8, 0, .2).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
     avatar.position.copy(car.position).add(sideOffset); avatar.rotation.y = heading;
     $('vehicleMode').textContent = 'EINSTEIGEN';
-    $('hint').textContent = 'Zu Fuß: ▲ vorwärts · ▼ rückwärts · ◀ ▶ drehen. Gehe zum Haus und tippe E.';
+    $('hint').textContent = 'Joystick: links/rechts drehen, hoch/runter laufen. Gehe zur Haustür.';
     say('Ausgestiegen. Gehe zu einem Haus und interagiere an der Tür.');
   } else {
     if (avatar.position.distanceTo(car.position) > 4.8) { say('Gehe näher an dein Auto, um einzusteigen.'); return; }
@@ -409,12 +447,12 @@ function updateInterior(dt) {
 }
 function updateWorld(dt) {
   if (onFoot) {
-    const walkTurn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
-    const walkMove = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
-    heading += walkTurn * dt * 1.9;
+    const walkTurn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || touch.steer;
+    const walkMove = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0) || touch.move;
+    heading += walkTurn * dt * 1.75;
     avatar.rotation.y = heading;
-    avatar.position.x += Math.sin(heading) * walkMove * dt * 4.2;
-    avatar.position.z += Math.cos(heading) * walkMove * dt * 4.2;
+    avatar.position.x += Math.sin(heading) * walkMove * dt * 3.4;
+    avatar.position.z += Math.cos(heading) * walkMove * dt * 3.4;
     avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -198, 198);
     avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -198, 198);
     const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
@@ -423,12 +461,16 @@ function updateWorld(dt) {
     camera.lookAt(footTarget);
     $('speed').textContent = '0';
   } else {
-  if (keys.gas) speed = Math.min(speed + 17 * dt, 47);
-  else speed *= Math.pow(.982, dt * 60);
-  if (keys.brake) speed = Math.max(speed - 34 * dt, -8);
-  const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+  const throttle = (keys.gas || touch.gas) ? 1 : 0;
+  const braking = (keys.brake || touch.brake) ? 1 : 0;
+  if (throttle) speed = Math.min(speed + 12.5 * dt, 48);
+  else speed *= Math.pow(.988, dt * 60);
+  if (braking) speed = Math.max(speed - 28 * dt, -7);
+  const keySteer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  const steer = keySteer || touch.steer;
   if (Math.abs(speed) > .25) {
-    heading += steer * dt * (0.72 + Math.abs(speed) * .022) * Math.sign(speed);
+    const steeringResponse = THREE.MathUtils.clamp(Math.abs(speed) / 9, .18, 1);
+    heading += steer * dt * (0.5 + Math.abs(speed) * .017) * steeringResponse * Math.sign(speed);
     car.position.x += Math.sin(heading) * speed * dt;
     car.position.z += Math.cos(heading) * speed * dt;
   }
@@ -475,8 +517,10 @@ function updateWorld(dt) {
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
-  if (inside) updateInterior(dt); else updateWorld(dt);
-  renderer.render(scene, camera);
+  if (!paused) {
+    if (inside) updateInterior(dt); else updateWorld(dt);
+    renderer.render(scene, camera);
+  }
 }
 requestAnimationFrame(animate);
 addEventListener('resize', () => {
