@@ -58,6 +58,10 @@ try {
 /* STREET STAR — procedural city + drivable car + purchasable walk-through homes.
    This is a browser prototype: all geometry is generated locally and saved ownership is per device. */
 const scene = new THREE.Scene();
+// Hoisted startup state: safe for the animation loop and start handler.
+var introScene = new THREE.Group();
+var cityChunks = new Map();
+var cityStreamBusy = false;
 scene.background = new THREE.Color(0x9eb7c2);
 scene.background.setHex(0x9eb7c2);
 scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00034);
@@ -89,7 +93,6 @@ scene.add(sun);
 const world = new THREE.Group();
 scene.add(world);
 // Declare the title-scene group before any UI callbacks can reference it.
-const introScene = new THREE.Group();
 scene.add(introScene);
 const interior = new THREE.Group();
 scene.add(interior);
@@ -109,9 +112,8 @@ let gameStarted = false;
 let worldBuilt = false;
 let startPending = false;
 const CITY_CHUNK_SIZE = 600;
-const CITY_LOAD_RADIUS = mobilePerformanceMode ? 1 : 2;
-const cityChunks = new Map();
-let cityStreamBusy = false;
+const CITY_LOAD_RADIUS = mobilePerformanceMode ? 0 : 1;
+// streaming state declared above to avoid early-access errors
 $('startGame').addEventListener('click', async () => {
   if (startPending || gameStarted) return;
   startPending = true;
@@ -703,7 +705,7 @@ function buildCityChunk(cx,cz){
   const group=new THREE.Group();group.position.set(cx*CITY_CHUNK_SIZE,0,cz*CITY_CHUNK_SIZE);world.add(group);
   const localZones=[];
   const asphaltMat=mat(0x30363a,.96), pavementMat=mat(0x858b88,.94), curbMat=mat(0xb9b8ad,.9);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(CITY_CHUNK_SIZE,CITY_CHUNK_SIZE),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;group.add(ground);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(CITY_CHUNK_SIZE,CITY_CHUNK_SIZE),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;group.add(ground);
   for(let p=-240;p<=240;p+=120){
     box(group,14,.14,CITY_CHUNK_SIZE,asphaltMat,p,.015,0,false);
     box(group,CITY_CHUNK_SIZE,.14,14,asphaltMat,0,.015,p,false);
@@ -716,9 +718,9 @@ function buildCityChunk(cx,cz){
   }
   const buildings=[],front=[],side=[],roofs=[],trees=[];
   for(let bx=-240;bx<=240;bx+=120)for(let bz=-240;bz<=240;bz+=120){
-    for(const ox of [-20,20])for(const oz of [-20,20]){
+    for(const ox of [-24,24]){ const oz = citySeed(bx,bz,7)>.5 ? -24 : 24;
       const lx=bx+ox,lz=bz+oz,wx=cx*CITY_CHUNK_SIZE+lx,wz=cz*CITY_CHUNK_SIZE+lz;
-      if(Math.abs(wx)<340&&Math.abs(wz)<340)continue;
+      if(Math.abs(wx)<46&&Math.abs(wz)<46)continue;
       if(isWaterArea(wx,wz)||isAirportArea(wx,wz))continue;
       if(wx>1350&&wx<2350&&wz>-2200&&wz<-1050)continue;
       const seed=citySeed(wx,wz),style=Math.floor(citySeed(wx,wz,1)*5);
@@ -871,7 +873,7 @@ async function buildWorld() {
   makeDesertDistrict();
   makeModernDistrict();
   properties.forEach(makeHouse);
-  // Spawn district only: the surrounding 8-km world is generated as the player drives.
+  // Build the first nearby chunk before revealing gameplay; later chunks stream while driving.
   worldBuilt = true;
   await updateCityStreaming(true);
   void loadExternalAssets();
