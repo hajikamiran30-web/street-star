@@ -16,6 +16,11 @@ test('high-speed impact reduces speed and adds a sideways impulse', () => {
   assert.ok(hit.push < 0);
 });
 
+test('opposing traffic uses combined closing speed', () => {
+  const hit = resolveTrafficImpact({ speed: 22, lateralVelocity: 0 }, { otherSpeed: 18, opposing: true, side: 1 });
+  assert.equal(hit.damage, 28);
+});
+
 test('vehicle damage accumulates and is capped at one hundred percent', () => {
   assert.equal(applyVehicleDamage(22, 18), 40);
   assert.equal(applyVehicleDamage(92, 30), 100);
