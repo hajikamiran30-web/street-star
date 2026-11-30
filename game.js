@@ -500,8 +500,8 @@ function updateWorld(dt) {
   const reversing = (keys.reverse || touch.reverse) ? 1 : 0;
   // Separate brake and reverse pedals: braking stops the car, reverse only engages near standstill.
   if (braking) {
-    speed = Math.abs(speed) < 0.8 ? 0 : speed - Math.sign(speed) * 34 * dt;
-    if (Math.sign(speed) !== Math.sign(speed - Math.sign(speed || 1) * 34 * dt) && Math.abs(speed) < 0.8) speed = 0;
+    const brakeStep = 34 * dt;
+    speed = Math.abs(speed) <= brakeStep ? 0 : speed - Math.sign(speed) * brakeStep;
   } else if (reversing) {
     speed = speed > 0.8 ? Math.max(0, speed - 38 * dt) : Math.max(speed - 8.5 * dt, -8);
   } else if (throttle) {
