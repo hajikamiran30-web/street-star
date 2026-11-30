@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
 import { resolveTrafficImpact, applyVehicleDamage, repairVehicle } from './traffic-physics.mjs';
 import { getTrafficTargetSpeed } from './traffic-ai.mjs';
+import { getSignalTargetSpeed, stepPolicePursuit } from './traffic-rules.mjs';
 import { VEHICLES, createGarageState, getVehicleTuning, purchaseVehicle, selectVehicle } from './vehicle-catalog.mjs';
 import { WORLD_SIZE, WORLD_HALF, clampToWorld, worldToMap } from './world-config.mjs';
 let RAPIER = null;
@@ -1219,6 +1220,39 @@ for (let i = 0; i < 6; i++) {
   world.add(npc); traffic.push(npc);
 }
 
+// Four-way boulevard traffic signal: each lane receives an opposing timed phase.
+const signalRed = new THREE.MeshStandardMaterial({ color:0xff3028, emissive:0xff180d, emissiveIntensity:1.8 });
+const signalGreen = new THREE.MeshStandardMaterial({ color:0x19d878, emissive:0x0aa85b, emissiveIntensity:.08 });
+const signalDark = mat(0x171d22,.65);
+const signalHeads = [];
+for (const x of [-9,9]) {
+  box(world,.22,5,.22,signalDark,x,2.5,0,false);
+  const head = new THREE.Group(); head.position.set(x,4.35,0); world.add(head);
+  box(head,.72,1.8,.42,signalDark,0,0,0,false);
+  const redLamp = new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),signalRed); redLamp.position.set(0,.48,.23); head.add(redLamp);
+  const greenLamp = new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),signalGreen); greenLamp.position.set(0,-.48,.23); head.add(greenLamp);
+  signalHeads.push({ redLamp, greenLamp, direction:x<0?1:-1 });
+}
+let signalClock=0, signalGreenDirection=1;
+function updateTrafficSignals(dt) {
+  signalClock += dt;
+  if (signalClock >= 9) { signalClock = 0; signalGreenDirection *= -1; }
+  for (const signal of signalHeads) {
+    const green = signal.direction === signalGreenDirection;
+    signal.redLamp.material = green ? signalDark : signalRed;
+    signal.greenLamp.material = green ? signalGreen : signalDark;
+  }
+}
+
+// A patrol vehicle joins the chase after a serious traffic collision.
+const policePatrol = car.clone(true); policePatrol.visible = false; world.add(policePatrol);
+const sirenBlue = new THREE.MeshStandardMaterial({color:0x2388ff,emissive:0x176bff,emissiveIntensity:0});
+const sirenRed = new THREE.MeshStandardMaterial({color:0xff3434,emissive:0xff1818,emissiveIntensity:0});
+box(policePatrol,1.2,.18,.28,mat(0x151b21,.45,.4),0,2.05,-.2,false);
+box(policePatrol,.48,.18,.22,sirenBlue,-.34,2.17,-.2,false);
+box(policePatrol,.48,.18,.22,sirenRed,.34,2.17,-.2,false);
+let policeWanted=0, policeActive=false, policeState={x:0,z:0,heading:0,speed:0}, policeSirenClock=0;
+
 // A simple third-person player avatar lets the player leave the car and walk to a door.
 const avatar = new THREE.Group(); world.add(avatar); avatar.visible = false;
 const skin = mat(0xb98561, .78), jacket = mat(jacketColor, .86), pants = mat(pantsColor, .9), shoes = mat(0x111619, .8);
@@ -1747,11 +1781,17 @@ function updateWorld(dt) {
     const direction = npc.userData.direction;
     const dx = Math.abs(npc.position.x - car.position.x);
     // Each traffic car checks whether the player is actually ahead in its travel direction.
-    const targetCruise = getTrafficTargetSpeed({
+    const followingSpeed = getTrafficTargetSpeed({
       playerX: car.position.x, playerZ: car.position.z,
       npcX: npc.position.x, npcZ: npc.position.z,
       direction, cruiseSpeed: npc.userData.cruise, onFoot
     });
+    const signalRedForLane = direction !== signalGreenDirection;
+    const signalSpeed = getSignalTargetSpeed({
+      direction, npcZ: npc.position.z, signalZ: 0,
+      red: signalRedForLane, cruiseSpeed: followingSpeed
+    });
+    const targetCruise = signalSpeed;
     npc.userData.currentSpeed = THREE.MathUtils.damp(npc.userData.currentSpeed ?? npc.userData.cruise, targetCruise, 2.4, dt);
     npc.position.z -= direction * npc.userData.currentSpeed * dt;
     if (npc.position.z < -205) npc.position.z = 205;
@@ -1773,11 +1813,35 @@ function updateWorld(dt) {
       vehicleState.x = car.position.x; vehicleState.z = car.position.z;
       impactCooldown = 1.15;
       updateDamageHud();
-      say(impact.damage > 0 ? 'Kollision! Karosserieschaden +' + impact.damage + ' %' : 'Leichter Blechkontakt');
+      if (impact.damage >= 8 && !policeActive) {
+        policeWanted = 1; policeActive = true;
+        policeState = { x:car.position.x+22, z:car.position.z+26, heading:0, speed:0 };
+        policePatrol.position.set(policeState.x,0,policeState.z); policePatrol.visible = true;
+        say('Polizei alarmiert! Ein Streifenwagen verfolgt dich.');
+      } else {
+        say(impact.damage > 0 ? 'Kollision! Karosserieschaden +' + impact.damage + ' %' : 'Leichter Blechkontakt');
+      }
       save();
     }
     for (const wheel of npc.children) {
       if (wheel.isGroup) wheel.children.forEach(part => { if (part.geometry && part.geometry.type === 'CylinderGeometry') part.rotation.x += npc.userData.currentSpeed * dt * .9; });
+    }
+  }
+  updateTrafficSignals(dt);
+  if (policeActive) {
+    const target = onFoot ? avatar.position : car.position;
+    policeState = stepPolicePursuit(policeState, {x:target.x,z:target.z}, dt);
+    policePatrol.position.set(policeState.x,0,policeState.z);
+    policePatrol.rotation.y = policeState.heading;
+    policeSirenClock += dt;
+    const sirenOn = Math.floor(policeSirenClock*5)%2===0;
+    sirenBlue.emissiveIntensity = sirenOn ? 3 : .05;
+    sirenRed.emissiveIntensity = sirenOn ? .05 : 3;
+    if (policeState.distance < 4.5) {
+      policeActive = false; policeWanted = 0; policePatrol.visible = false;
+      speed = 0; vehicleState.speed = 0;
+      const fine = Math.min(money, 150); money -= fine; updateWallet(); save();
+      say('Polizei hat dich gestoppt · Strafe ' + fine + ' €');
     }
   }
   // Slow day-to-evening-to-night cycle.
