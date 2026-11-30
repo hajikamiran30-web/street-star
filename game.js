@@ -137,15 +137,18 @@ const properties = [
   { id: 'penthouse', name: 'Skyline Penthouse', desc: 'Exklusives Penthouse mit Premium-Ausstattung.', price: 68000, x: 30, z: 30, style: 'penthouse' }
 ];
 let money = 2500, credits = 0, bitkoin = 120, owned = {}, missionDone = false;
+let engineLevel = 0, handlingLevel = 0;
 try {
   const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
   credits = Number.isFinite(saved.credits) ? saved.credits : credits;
   bitkoin = Number.isFinite(saved.bitkoin) ? saved.bitkoin : bitkoin;
   owned = saved.owned || {}; missionDone = !!saved.missionDone;
+  engineLevel = Number.isInteger(saved.engineLevel) ? THREE.MathUtils.clamp(saved.engineLevel, 0, 3) : 0;
+  handlingLevel = Number.isInteger(saved.handlingLevel) ? THREE.MathUtils.clamp(saved.handlingLevel, 0, 3) : 0;
 } catch {}
 function save() {
-  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone })); } catch {}
+  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel })); } catch {}
 }
 function updateWallet() {
   $('euros').textContent = fmt(money); $('credits').textContent = fmt(credits); $('btc').textContent = fmt(bitkoin);
@@ -477,7 +480,29 @@ $('vehicleMode').onclick = () => {
   }
 };
 $('camera').onclick = () => { camMode = (camMode + 1) % 3; $('camera').textContent = 'KAMERA · ' + (camMode + 1); say(['Verfolgerkamera','Nahaufnahme','Cockpit-Ansicht'][camMode]); };
-$('garage').onclick = () => say('Garage: Fahrzeugverwaltung kommt als nächster Ausbau. Deine Häuser und Käufe werden bereits gespeichert.');
+function updateGaragePanel() {
+  $('garageEngineLevel').textContent = 'Stufe ' + engineLevel + ' / 3';
+  $('garageHandlingLevel').textContent = 'Stufe ' + handlingLevel + ' / 3';
+  $('garageSpeed').textContent = Math.round((46 + engineLevel * 5) * 3.6) + ' km/h';
+  $('garageEngineUpgrade').textContent = engineLevel >= 3 ? 'MAXIMAL' : 'MOTOR VERBESSERN · € ' + fmt(5000 + engineLevel * 4500);
+  $('garageHandlingUpgrade').textContent = handlingLevel >= 3 ? 'MAXIMAL' : 'FAHRWERK VERBESSERN · € ' + fmt(3500 + handlingLevel * 3000);
+  $('garageEngineUpgrade').disabled = engineLevel >= 3 || money < 5000 + engineLevel * 4500;
+  $('garageHandlingUpgrade').disabled = handlingLevel >= 3 || money < 3500 + handlingLevel * 3000;
+}
+$('garage').onclick = () => { updateGaragePanel(); $('garagePanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
+$('garageClose').onclick = () => { $('garagePanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
+$('garageEngineUpgrade').onclick = () => {
+  if (engineLevel >= 3) return;
+  const cost = 5000 + engineLevel * 4500;
+  if (money < cost) { say('Nicht genug Geld für das Motor-Upgrade.'); return; }
+  money -= cost; engineLevel++; save(); updateWallet(); updateGaragePanel(); say('Motor-Upgrade gekauft. Mehr Leistung und höhere Endgeschwindigkeit!');
+};
+$('garageHandlingUpgrade').onclick = () => {
+  if (handlingLevel >= 3) return;
+  const cost = 3500 + handlingLevel * 3000;
+  if (money < cost) { say('Nicht genug Geld für das Fahrwerk-Upgrade.'); return; }
+  money -= cost; handlingLevel++; save(); updateWallet(); updateGaragePanel(); say('Fahrwerk-Upgrade gekauft. Lenkung und Bremsen verbessert!');
+};
 $('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
 function updateInterior(dt) {
   const move = (keys.gas ? 1 : 0) - ((keys.brake || keys.reverse) ? 1 : 0) || touch.move;
@@ -518,7 +543,15 @@ function updateWorld(dt) {
   vehicleState.x = car.position.x;
   vehicleState.z = car.position.z;
   const previousX = car.position.x, previousZ = car.position.z;
-  stepVehicle(vehicleState, { throttle, brake: braking, reverse: reversing, steer }, dt);
+  stepVehicle(vehicleState, {
+    throttle, brake: braking, reverse: reversing, steer,
+    tuning: {
+      maxSpeed: 46 + engineLevel * 5,
+      acceleration: 10.5 + engineLevel * 1.8,
+      brakePower: 30 + handlingLevel * 3,
+      steeringScale: 1 + handlingLevel * 0.08
+    }
+  }, dt);
   speed = vehicleState.speed;
   heading = vehicleState.heading;
   car.position.x = vehicleState.x;
