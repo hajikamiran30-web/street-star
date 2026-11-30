@@ -59,8 +59,8 @@ try {
    This is a browser prototype: all geometry is generated locally and saved ownership is per device. */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9eb7c2);
-scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00052);
-const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 2800);
+scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00034);
+const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 3600);
 camera.position.set(0, 10, 25); camera.lookAt(0, 0, 0);
 const mobilePerformanceMode = innerWidth < 800;
 const renderer = new THREE.WebGLRenderer({ antialias: !mobilePerformanceMode, powerPreference: 'high-performance' });
@@ -224,6 +224,92 @@ function makeRoads() {
 const landmarkBuildingSites = [
   { x: 500, z: 500 }, { x: 740, z: 500 }, { x: 500, z: 740 }, { x: 740, z: 740 }
 ];
+const lakeZones = [
+  { x: 1650, z: 1550, rx: 430, rz: 285 },
+  { x: -2050, z: 2050, rx: 300, rz: 215 }
+];
+function isWaterArea(x, z) {
+  return x > 3020 || lakeZones.some(lake => ((x-lake.x)/lake.rx)**2 + ((z-lake.z)/lake.rz)**2 < 1.16);
+}
+function isAirportArea(x, z) { return Math.abs(x + 1100) < 510 && Math.abs(z + 950) < 330; }
+function makeWorldLandmarks() {
+  const sand = mat(0xcbb98f, .98), sea = new THREE.MeshPhysicalMaterial({ color:0x176d83, roughness:.19, metalness:.24, transparent:true, opacity:.94, clearcoat:.9 });
+  const lakeWater = new THREE.MeshPhysicalMaterial({ color:0x25869a, roughness:.16, metalness:.18, transparent:true, opacity:.91, clearcoat:1 });
+  // East-coast sea and broad sandy shoreline.
+  const coast = new THREE.Mesh(new THREE.PlaneGeometry(980, WORLD_SIZE), sea);
+  coast.rotation.x = -Math.PI/2; coast.position.set(3510,.14,0); world.add(coast);
+  const beach = new THREE.Mesh(new THREE.PlaneGeometry(92, WORLD_SIZE), sand);
+  beach.rotation.x = -Math.PI/2; beach.position.set(3005,.055,0); world.add(beach);
+  const makeLake = lake => {
+    const shoreShape = new THREE.Shape(); shoreShape.absellipse(0,0,lake.rx*1.12,lake.rz*1.12,0,Math.PI*2,false,0);
+    const hole = new THREE.Path(); hole.absellipse(0,0,lake.rx,lake.rz,0,Math.PI*2,true,0); shoreShape.holes.push(hole);
+    const shore = new THREE.Mesh(new THREE.ShapeGeometry(shoreShape,48),sand);
+    shore.rotation.x=-Math.PI/2; shore.position.set(lake.x,.035,lake.z); world.add(shore);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(1,64),lakeWater);
+    water.rotation.x=-Math.PI/2; water.scale.set(lake.rx,lake.rz,1); water.position.set(lake.x,.11,lake.z); world.add(water);
+  };
+  lakeZones.forEach(makeLake);
+  // A rugged mountain rim gives the map a visible horizon and distinct outer districts.
+  const mountainGeometry = new THREE.ConeGeometry(1,1,7,2);
+  const rock = new THREE.MeshStandardMaterial({color:0x626e70,roughness:1});
+  const snow = new THREE.MeshStandardMaterial({color:0xd9e1df,roughness:.92});
+  const peaks = [], caps = [];
+  for(let i=0;i<56;i++){
+    const side=i%4, t=((i*37)%53)/53;
+    const x=side===0?-3650+t*6900:side===1?3650-t*6900:side===2?-3650:3650;
+    const z=side===2?-3650+t*6900:side===3?3650-t*6900:-3650+t*7300;
+    if(x>2850) continue;
+    const h=125+((i*73)%135), radius=75+((i*29)%75);
+    peaks.push({x,z,h,radius});
+  }
+  const peakMesh=new THREE.InstancedMesh(mountainGeometry,rock,peaks.length);
+  const capMesh=new THREE.InstancedMesh(mountainGeometry,snow,peaks.length);
+  const dummy=new THREE.Object3D();
+  peaks.forEach((p,i)=>{
+    dummy.position.set(p.x,p.h/2-2,p.z); dummy.scale.set(p.radius,p.h,p.radius); dummy.rotation.y=i*.73; dummy.updateMatrix(); peakMesh.setMatrixAt(i,dummy.matrix);
+    if(i%3===0){dummy.position.set(p.x,p.h*.81,p.z);dummy.scale.set(p.radius*.42,p.h*.24,p.radius*.42);dummy.updateMatrix();capMesh.setMatrixAt(i,dummy.matrix);}
+  });
+  peakMesh.instanceMatrix.needsUpdate=true; capMesh.instanceMatrix.needsUpdate=true; peakMesh.castShadow=false; capMesh.castShadow=false; world.add(peakMesh,capMesh);
+  // Large regional airport: runway, taxiways, glass terminal, control tower and aircraft.
+  const airport=new THREE.Group(); airport.position.set(-1100,0,-950); world.add(airport);
+  const runway=mat(0x343b40,.96), marking=mat(0xe5e6df,.9), terminalGlass=new THREE.MeshPhysicalMaterial({color:0x8db4c1,roughness:.16,metalness:.28,transparent:true,opacity:.76,transmission:.12});
+  box(airport,760,.28,92,runway,0,.12,0,false);
+  box(airport,210,.18,58,mat(0x515b60),-260,.1,95,false);
+  box(airport,145,.18,34,mat(0x515b60),-160,.1,-95,false);
+  for(let z=-36;z<=36;z+=18) box(airport,3,.035,9,marking,0,.29,z,false);
+  for(const x of [-350,350]) for(const z of [-38,38]) box(airport,12,.04,2,marking,x,.29,z,false);
+  // Taxiway centre lines and apron markings.
+  box(airport,260,.12,12,mat(0x454d50),-245,.18,48,false);
+  for(let x=-330;x<-150;x+=24) box(airport,2,.035,18,marking,x,.26,92,false);
+  box(airport,190,.25,48,mat(0x687579),-300,.16,158,false);
+  box(airport,170,15,32,mat(0xadb9bb),-320,7.7,210);
+  box(airport,164,10,1.1,terminalGlass,-320,8,193,false,false);
+  for(let x=-390;x<=-250;x+=28) box(airport,1.1,9,.35,trim,x,8,192.3,false);
+  box(airport,38,3,29,mat(0x929f9f),-235,14,207);
+  box(airport,32,.25,24,terminalGlass,-235,16,207,false,false);
+  box(airport,24,3,24,mat(0x687b82),-235,26,207);
+  box(airport,27,.25,27,terminalGlass,-235,28,207,false,false);
+  const aircraft=new THREE.Group(); aircraft.position.set(65,1.1,0); airport.add(aircraft);
+  const planePaint=mat(0xe5e9e6,.35,.2), planeStripe=mat(0x268b91,.38,.28);
+  box(aircraft,2.4,1.55,36,planePaint,0,0,0);
+  box(aircraft,39,.42,5.4,planePaint,0,-.18,-1);
+  box(aircraft,9,.3,4,planePaint,0,.9,14);
+  box(aircraft,.55,5,4.2,planeStripe,0,2.5,15);
+  box(aircraft,1.6,.65,4,mat(0x172b33,.16,.3),0,.38,-15,false,false);
+  for(const side of [-1,1]){
+    const engine=cylinder(aircraft,.72,.72,3.4,trim,side*9,-.85,-1,18); engine.rotation.x=Math.PI/2;
+    const gear=cylinder(aircraft,.18,.18,1.3,trim,side*2.2,-1.15,-7,10); gear.rotation.x=Math.PI/2;
+  }
+  // Coastal freight port, container stacks and a gantry crane.
+  const port=new THREE.Group(); port.position.set(2780,0,520); world.add(port);
+  const dock=mat(0x60696b), craneMat=mat(0xd8b34e,.55,.3);
+  box(port,340,.45,210,dock,0,.12,0,false);
+  for(let row=0;row<3;row++) for(let col=0;col<5;col++) box(port,48,18,36,mat([0x3c6170,0x9b563d,0x71805a,0xb0a35f][(row+col)%4]),-115+col*58,9+row*19,-45+row*3);
+  box(port,4,46,4,craneMat,115,23,0);
+  box(port,4,4,130,craneMat,55,45,0);
+  box(port,3,40,3,craneMat,-5,22,0);
+  box(port,2,2,85,trim,-5,15,0,false);
+}
 function makeOuterDistricts() {
   // 8-km map: each 120-m road block gets four buildings, grouped into 1-km render chunks.
   const geometry = new THREE.BoxGeometry(1, 1, 1);
@@ -235,6 +321,7 @@ function makeOuterDistricts() {
       for (const ox of [-20, 20]) for (const oz of [-20, 20]) {
         const x = bx + ox, z = bz + oz;
         if (Math.abs(x) <= 330 && Math.abs(z) <= 330) continue;
+        if (isWaterArea(x,z) || isAirportArea(x,z)) continue;
         if (landmarkBuildingSites.some(site => Math.hypot(x - site.x, z - site.z) < 44)) continue;
         const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
         const height = 8 + seed * (Math.abs(x) > 2800 || Math.abs(z) > 2800 ? 20 : 54);
@@ -296,6 +383,7 @@ function makeOuterDistricts() {
   for (let x = -WORLD_HALF + 140; x <= WORLD_HALF - 140; x += 180) {
     for (let z = -WORLD_HALF + 140; z <= WORLD_HALF - 140; z += 180) {
       if (Math.abs(x) < 420 && Math.abs(z) < 420) continue;
+      if (isWaterArea(x,z) || isAirportArea(x,z)) continue;
       if ((Math.floor((x + WORLD_HALF) / 180) + Math.floor((z + WORLD_HALF) / 180)) % 5 === 0) treeSpots.push({x,z});
     }
   }
@@ -434,7 +522,11 @@ const properties = [
   { id: 'loft', name: 'City Loft', desc: 'Modernes Loft mit offenem Wohnbereich und Blick auf die Skyline.', price: 2000, x: -30, z: -30, style: 'loft' },
   { id: 'townhouse', name: 'Townhouse', desc: 'Stadthaus mit eigenem kleinen Garten und privater Einfahrt.', price: 14500, x: 30, z: -30, style: 'house' },
   { id: 'villa', name: 'Sunset Villa', desc: 'Großzügige Villa mit Terrasse und viel Platz.', price: 42000, x: -30, z: 30, style: 'villa' },
-  { id: 'penthouse', name: 'Skyline Penthouse', desc: 'Exklusives Penthouse mit Premium-Ausstattung.', price: 68000, x: 30, z: 30, style: 'penthouse' }
+  { id: 'penthouse', name: 'Skyline Penthouse', desc: 'Exklusives Penthouse mit Premium-Ausstattung.', price: 68000, x: 30, z: 30, style: 'penthouse' },
+  { id: 'seaview', name: 'Seaview Residence', desc: 'Modernes Haus mit Terrasse und Blick auf die Küste.', price: 52000, x: 180, z: -90, style: 'villa' },
+  { id: 'garden', name: 'Garden House', desc: 'Ruhiges Haus am grünen Stadtrand mit privater Garage.', price: 18500, x: -180, z: 90, style: 'house' },
+  { id: 'modern', name: 'Glass Residence', desc: 'Architektenhaus mit großen Glasfronten.', price: 73500, x: 210, z: 180, style: 'penthouse' },
+  { id: 'hillside', name: 'Hillside Villa', desc: 'Große Villa mit weitem Blick über die Stadt.', price: 89000, x: -210, z: -180, style: 'villa' }
 ];
 let money = 2500, credits = 0, bitkoin = 120, owned = {}, missionDone = false;
 let engineLevel = 0, handlingLevel = 0, steeringSensitivity = 1;
@@ -511,6 +603,7 @@ async function buildWorld() {
   if (worldBuilt) return;
   const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
   makeRoads();
+  makeWorldLandmarks();
   await yieldToBrowser();
   makeOuterDistricts();
   await yieldToBrowser();
@@ -527,13 +620,14 @@ async function loadExternalAssets() {
     const base = 'https://cdn.jsdelivr.net/gh/Hidencod/tge-assets@main/';
     // Each model is downloaded once, then cloned into multiple world locations.
     const assets = [
+      { file: 'packs/prototype-kit/vehicle-convertible.glb', height: 1.55, startVehicle: true, placements: [] },
       { file: 'packs/car-kit/sedan-sports.glb', height: 1.85, placements: [{x:-18,z:-125,yaw:Math.PI/2},{x:18,z:-245,yaw:-Math.PI/2}] },
       { file: 'packs/car-kit/suv-luxury.glb', height: 2.05, placements: [{x:-18,z:125,yaw:Math.PI/2},{x:18,z:365,yaw:-Math.PI/2}] },
       { file: 'packs/car-kit/hatchback-sports.glb', height: 1.75, placements: [{x:18,z:245,yaw:-Math.PI/2}] },
       { file: 'packs/car-kit/truck.glb', height: 2.8, placements: [{x:-18,z:-365,yaw:Math.PI/2}] },
       { file: 'packs/car-kit/taxi.glb', height: 2.0, placements: [{x:18,z:-485,yaw:-Math.PI/2}] },
       { file: 'packs/nature-kit/tree-palmdetailedtall.glb', height: 12, placements: [{x:155,z:-160},{x:178,z:-150},{x:198,z:-170},{x:218,z:-150},{x:238,z:-170},{x:258,z:-150},{x:278,z:-170},{x:298,z:-150}] },
-      { file: 'packs/nature-kit/tree-palmbend.glb', height: 9, placements: [{x:145,z:-190},{x:185,z:-205},{x:225,z:-195},{x:265,z:-205}] },
+      { file: 'packs/nature-kit/tree-palmbend.glb', height: 9, placements: [{x:145,z:-190},{x:185,z:-205},{x:225,z:-195},{x:265,z:-205},{x:2870,z:360},{x:2895,z:405},{x:2920,z:450},{x:2945,z:495},{x:2870,z:560},{x:2910,z:610}] },
       { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 48, placements: [{...landmarkBuildingSites[0],yaw:0}] },
       { file: 'packs/city-kit-commercial/building-skyscraper-c.glb', height: 56, placements: [{...landmarkBuildingSites[1],yaw:Math.PI/2}] },
       { file: 'packs/city-kit-commercial/building-skyscraper-d.glb', height: 44, placements: [{...landmarkBuildingSites[2],yaw:Math.PI}] },
@@ -542,6 +636,28 @@ async function loadExternalAssets() {
     await Promise.all(assets.map(asset => new Promise((resolve, reject) => {
       loader.load(base + asset.file, gltf => {
         const source = gltf.scene;
+        if (asset.startVehicle) {
+          const model = source.clone(true);
+          const initialBounds = new THREE.Box3().setFromObject(model);
+          const initialSize = initialBounds.getSize(new THREE.Vector3());
+          model.rotation.y = initialSize.x > initialSize.z ? Math.PI/2 : Math.PI;
+          model.updateMatrixWorld(true);
+          const orientedBounds = new THREE.Box3().setFromObject(model);
+          const orientedSize = orientedBounds.getSize(new THREE.Vector3());
+          const scale = 4.75 / Math.max(orientedSize.x, orientedSize.z);
+          model.scale.setScalar(scale);
+          model.updateMatrixWorld(true);
+          const finalBounds = new THREE.Box3().setFromObject(model);
+          const center = finalBounds.getCenter(new THREE.Vector3());
+          model.position.set(-center.x, -finalBounds.min.y, -center.z);
+          model.traverse(object => { if(object.isMesh){object.castShadow=true;object.receiveShadow=true;} });
+          car.children.forEach(child => { if(child !== hazardSignals) child.visible = false; });
+          car.add(model);
+          hazardSignals.visible = true;
+          console.info('STREET STAR: 3D convertible installed as the player starter car.');
+          resolve();
+          return;
+        }
         asset.placements.forEach(place => {
           const model = source.clone(true);
           const bounds = new THREE.Box3().setFromObject(model);
@@ -596,6 +712,14 @@ for (const job of jobs) {
 
 // More detailed fictional performance sedan.
 const car = new THREE.Group(); world.add(car); car.position.set(0, 0, 15);
+let hazardOn = false;
+const hazardSignals = new THREE.Group();
+const hazardMaterial = new THREE.MeshStandardMaterial({color:0xff9a32,emissive:0xff6a00,emissiveIntensity:.05,roughness:.25});
+for(const x of [-.88,.88]) for(const z of [-2.25,2.25]) {
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),hazardMaterial);
+  lamp.position.set(x,1.03,z); hazardSignals.add(lamp);
+}
+car.add(hazardSignals);
 const carPaint = new THREE.MeshPhysicalMaterial({ color: 0x123e43, roughness: .24, metalness: .72, clearcoat: 1, clearcoatRoughness: .16 });
 const rubber = mat(0x111416, .94), alloy = mat(0xb9c2c3, .26, .88);
 box(car, 2.15, .5, 4.65, carPaint, 0, .92, 0);
@@ -908,6 +1032,24 @@ $('vehicleMode').onclick = () => {
   }
 };
 $('camera').onclick = () => { camMode = (camMode + 1) % 3; $('camera').textContent = 'KAMERA · ' + (camMode + 1); say(['Verfolgerkamera','Nahaufnahme','Cockpit-Ansicht'][camMode]); };
+$('bugReportButton').onclick = () => { $('bugPanel').style.display='block'; $('driveControls').classList.add('hidden'); };
+$('bugClose').onclick = () => { $('bugPanel').style.display='none'; if(!inside) $('driveControls').classList.remove('hidden'); };
+$('bugSubmit').onclick = () => {
+  const description=$('bugDescription').value.trim();
+  if(description.length<12){say('Bitte beschreibe den Fehler etwas genauer.');return;}
+  const title='Spieler-Fehlerbericht: '+description.slice(0,55).replace(/\s+/g,' ');
+  const body='## Fehlerbeschreibung\n'+description+'\n\n## Spielversion\nSTREET STAR · GitHub Pages\n\n## Gerät / Browser\nBitte ergänzen\n\n## Schritte zur Reproduktion\nBitte ergänzen';
+  const url='https://github.com/hajikamiran30-web/street-star/issues/new?template=bug_report.md&title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
+  window.open(url,'_blank','noopener');
+  $('bugPanel').style.display='none'; $('bugDescription').value='';
+  if(!inside) $('driveControls').classList.remove('hidden');
+};
+$('hazardToggle').onclick = () => {
+  hazardOn = !hazardOn;
+  $('hazardToggle').classList.toggle('active',hazardOn);
+  $('hazardToggle').textContent = hazardOn ? '⚠ WARNBLINKER AN' : '⚠ WARNBLINKER';
+  say(hazardOn ? 'Warnblinker eingeschaltet.' : 'Warnblinker ausgeschaltet.');
+};
 function updateGaragePanel() {
   $('garageEngineLevel').textContent = 'Stufe ' + engineLevel + ' / 3';
   $('garageHandlingLevel').textContent = 'Stufe ' + handlingLevel + ' / 3';
@@ -1144,6 +1286,7 @@ function updateWorld(dt) {
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
+  hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
   if (gameStarted && !paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
     if ($('mapPanel').style.display === 'block') updateMap();
