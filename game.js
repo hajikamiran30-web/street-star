@@ -93,6 +93,9 @@ scene.add(sun);
 
 const world = new THREE.Group();
 scene.add(world);
+// Create the player root early so startup/asset callbacks never hit a car TDZ.
+var car = new THREE.Group();
+world.add(car);
 // Declare the title-scene group before any UI callbacks can reference it.
 scene.add(introScene);
 const interior = new THREE.Group();
@@ -981,7 +984,7 @@ for (const job of jobs) {
 }
 
 // More detailed fictional performance sedan.
-const car = new THREE.Group(); world.add(car); car.position.set(0, 0, 15);
+car.position.set(0, 0, 15);
 
 // Interactive roadside fuel stop near the starter route.
 const fuelStation=new THREE.Group();fuelStation.position.set(18,0,-115);world.add(fuelStation);
