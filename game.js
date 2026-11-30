@@ -128,10 +128,10 @@ function makeCity() {
 }
 
 const properties = [
-  { id: 'loft', name: 'City Loft', desc: 'Modernes Loft mit offenem Wohnbereich und Blick auf die Skyline.', price: 85000, x: -30, z: -30, style: 'loft' },
-  { id: 'townhouse', name: 'Townhouse', desc: 'Stadthaus mit eigenem kleinen Garten und privater Einfahrt.', price: 145000, x: 30, z: -30, style: 'house' },
-  { id: 'villa', name: 'Sunset Villa', desc: 'Großzügige Villa mit Terrasse und viel Platz.', price: 420000, x: -30, z: 30, style: 'villa' },
-  { id: 'penthouse', name: 'Skyline Penthouse', desc: 'Exklusives Penthouse mit Premium-Ausstattung.', price: 680000, x: 30, z: 30, style: 'penthouse' }
+  { id: 'loft', name: 'City Loft', desc: 'Modernes Loft mit offenem Wohnbereich und Blick auf die Skyline.', price: 2000, x: -30, z: -30, style: 'loft' },
+  { id: 'townhouse', name: 'Townhouse', desc: 'Stadthaus mit eigenem kleinen Garten und privater Einfahrt.', price: 14500, x: 30, z: -30, style: 'house' },
+  { id: 'villa', name: 'Sunset Villa', desc: 'Großzügige Villa mit Terrasse und viel Platz.', price: 42000, x: -30, z: 30, style: 'villa' },
+  { id: 'penthouse', name: 'Skyline Penthouse', desc: 'Exklusives Penthouse mit Premium-Ausstattung.', price: 68000, x: 30, z: 30, style: 'penthouse' }
 ];
 let money = 2500, credits = 0, bitkoin = 120, owned = {}, missionDone = false;
 try {
