@@ -4,28 +4,31 @@ Live build:
 https://hajikamiran30-web.github.io/street-star/
 
 CURRENT PLAYABLE SYSTEMS
-- Mobile-first analogue steering joystick with pointer capture, separate accelerator and brake pedals, and keyboard support.
+- CarX-inspired mobile layout: steering control on the left; separate GAS, BREMSE and RÜCKWÄRTS pedals on the right, with pointer capture and keyboard support.
 - Drivable fictional performance sedan with follow, close and cockpit-style camera modes.
 - Simple acceleration, braking, reverse, speed-sensitive steering, building collision boundaries and a pause control.
 - Procedural city district with roads, sidewalks, street lamps, parks, building facades and ambient boulevard traffic.
 - Continuous day/evening/night lighting and sky-color cycle.
 - Four purchasable homes: City Loft, Townhouse, Sunset Villa and Skyline Penthouse.
 - Exit the car, walk to a property, inspect and purchase it, then enter a furnished first-person home interior.
-- Local browser save for wallet, property ownership and first mission completion.
+- Local browser save for wallet, property ownership and first mission completion (device/browser only; not cloud sync).
+- GitHub Actions quality pipeline checks JavaScript syntax and required mobile-control bindings on pushes and pull requests.
 - In-game balances: euros, credits and simulated BitKoin. BitKoin is fictional game currency, not a real crypto asset.
 
 CONTROLS
 Mobile:
 - Left analogue stick: steer while driving; turn and walk while on foot.
 - Right GAS pedal: accelerate.
-- Right BREMSE pedal: brake / reverse.
+- Right BREMSE pedal: slows the car to a full stop.
+- Right RÜCKW. pedal: engages reverse separately after slowing down.
 - AUSSTEIGEN / EINSTEIGEN: switch between car and on-foot mode.
 - E / INTERAGIEREN: inspect or enter a property while nearby.
 - Camera button: switch camera; pause button: pause/resume.
 
 Keyboard:
 - W / Arrow Up: accelerate or walk forward.
-- S / Arrow Down: brake/reverse or walk backward.
+- S / Arrow Down: reverse or walk backward.
+- Space: brake to a full stop.
 - A/D or Arrow Left/Right: steer or turn.
 - E: interact.
 - Escape: close property panels.
@@ -35,7 +38,7 @@ GitHub Pages serves index.html from the main branch root:
 https://hajikamiran30-web.github.io/street-star/
 
 IMPORTANT STATUS
-This is an actively evolving browser prototype, not a finished AAA or photorealistic game. The city, vehicle and interiors are procedural placeholder geometry. Traffic is simple ambient movement, not a full traffic simulation. The current build does not yet include the complete planned vehicle catalogue, advanced vehicle physics, full character creator/clothing, enterable buildings beyond the four properties, furniture placement, a persistent garage inventory, jobs and activity progression, aircraft, boats, full NPC AI, multiplayer, or cloud saves. Those systems need to be built and tested in separate milestones. Visual quality and frame rate depend on the device and browser.
+This is an actively evolving browser prototype, not a finished AAA or photorealistic game. The city, vehicle and interiors are procedural placeholder geometry. Traffic is simple ambient movement, not a full traffic simulation. The current build does not yet include the complete planned vehicle catalogue, advanced vehicle physics, full character creator/clothing, enterable buildings beyond the four properties, furniture placement, a persistent garage inventory, jobs and activity progression, aircraft, boats, full NPC AI, multiplayer, cloud accounts/saves, or a connected generative AI assistant. The automated pipeline currently runs code-quality checks; it does not autonomously rewrite or publish game features. Those systems need to be built and tested in separate milestones. Visual quality and frame rate depend on the device and browser.
 
 NEXT DEVELOPMENT MILESTONES
 1. Replace placeholder geometry with optimized, licensed high-quality 3D assets and physically based materials.
