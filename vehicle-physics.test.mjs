@@ -45,3 +45,12 @@ test('neutral input coasts without reversing', () => {
   assert.ok(s.speed > 0);
   assert.ok(s.z < before);
 });
+
+test('steering lock reduces as road speed increases', () => {
+  const slow = createVehicleState(); slow.speed = 5;
+  const fast = createVehicleState(); fast.speed = 40;
+  stepVehicle(slow, { steer: 1 }, 0.04);
+  stepVehicle(fast, { steer: 1 }, 0.04);
+  assert.ok(Math.abs(fast.steerAngle) < Math.abs(slow.steerAngle));
+  assert.ok(Math.abs(fast.heading) < Math.abs(slow.heading));
+});
