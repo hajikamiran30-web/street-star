@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
 
 /* STREET STAR — procedural city + drivable car + purchasable walk-through homes.
    This is a browser prototype: all geometry is generated locally and saved ownership is per device. */
@@ -225,7 +226,7 @@ for (const x of [-.72, .72]) {
   box(car, .5, .08, .1, trim, x, .72, -2.35, false);
 }
 box(car, 1.05, .18, .1, trim, 0, .73, -2.38, false);
-const wheels = [];
+const wheels = [], frontWheels = [];
 for (const x of [-1.12, 1.12]) for (const z of [-1.48, 1.48]) {
   const wheel = new THREE.Group(); wheel.position.set(x, .48, z); car.add(wheel); wheels.push(wheel);
   const tire = new THREE.Mesh(new THREE.CylinderGeometry(.43, .43, .28, 24), rubber);
@@ -280,6 +281,7 @@ for (const side of [-1, 1]) {
 
 const keys = { gas: false, brake: false, reverse: false, left: false, right: false };
 const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, pointer: null };
+const vehicleState = createVehicleState();
 let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false;
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, last = performance.now(), nowDay = .28;
@@ -302,7 +304,8 @@ function moveStick(e) {
   stickThumb.style.transform = 'translate(' + x + 'px,' + y + 'px)';
 }
 stickBase.addEventListener('pointerdown', e => {
-  e.preventDefault(); touch.pointer = e.pointerId;
+  e.preventDefault(); if (touch.pointer !== null) return;
+  touch.pointer = e.pointerId;
   stickBase.setPointerCapture(e.pointerId); moveStick(e);
 });
 stickBase.addEventListener('pointermove', moveStick);
@@ -433,7 +436,7 @@ $('homeExit').onclick = () => {
   car.position.set(activeProperty.x, 0, activeProperty.z + 12); heading = Math.PI;
   $('homePanel').style.display = 'none';
   $('driveControls').classList.remove('hidden');
-  $('hint').textContent = 'Links lenken · rechts Gas, Bremse und Rückwärtsgang. PC: WASD, Leertaste bremst.';
+  $('hint').textContent = 'Links lenken · rechts GAS, BREMSE oder RÜCKWÄRTS. Vorwärts = Nase nach vorn. PC: W/S, A/D, Leertaste bremst.';
   say('Du bist wieder in der Stadt.');
 };
 function interact() {
@@ -483,10 +486,10 @@ function updateWorld(dt) {
   if (onFoot) {
     const walkTurn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || touch.steer;
     const walkMove = (keys.gas ? 1 : 0) - ((keys.brake || keys.reverse) ? 1 : 0) || touch.move;
-    heading += walkTurn * dt * 1.75;
+    heading -= walkTurn * dt * 1.75;
     avatar.rotation.y = heading;
-    avatar.position.x += Math.sin(heading) * walkMove * dt * 3.4;
-    avatar.position.z += Math.cos(heading) * walkMove * dt * 3.4;
+    avatar.position.x -= Math.sin(heading) * walkMove * dt * 3.4;
+    avatar.position.z -= Math.cos(heading) * walkMove * dt * 3.4;
     avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -198, 198);
     avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -198, 198);
     const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
@@ -498,27 +501,22 @@ function updateWorld(dt) {
   const throttle = (keys.gas || touch.gas) ? 1 : 0;
   const braking = (keys.brake || touch.brake) ? 1 : 0;
   const reversing = (keys.reverse || touch.reverse) ? 1 : 0;
-  // Separate brake and reverse pedals: braking stops the car, reverse only engages near standstill.
-  if (braking) {
-    const brakeStep = 34 * dt;
-    speed = Math.abs(speed) <= brakeStep ? 0 : speed - Math.sign(speed) * brakeStep;
-  } else if (reversing) {
-    speed = speed > 0.8 ? Math.max(0, speed - 38 * dt) : Math.max(speed - 8.5 * dt, -8);
-  } else if (throttle) {
-    speed = speed < -0.8 ? Math.min(0, speed + 34 * dt) : Math.min(speed + 12.5 * dt, 48);
-  } else {
-    speed *= Math.pow(.988, dt * 60);
-    if (Math.abs(speed) < 0.08) speed = 0;
-  }
   const keySteer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   const steer = keySteer || touch.steer;
-  if (Math.abs(speed) > .25) {
-    const steeringResponse = THREE.MathUtils.clamp(Math.abs(speed) / 9, .18, 1);
-    heading += steer * dt * (0.5 + Math.abs(speed) * .017) * steeringResponse * Math.sign(speed);
-    car.position.x += Math.sin(heading) * speed * dt;
-    car.position.z += Math.cos(heading) * speed * dt;
-  }
-  car.rotation.y = heading;
+
+  // Keep the physics state aligned with collision-corrected world coordinates.
+  vehicleState.speed = speed;
+  vehicleState.heading = heading;
+  vehicleState.x = car.position.x;
+  vehicleState.z = car.position.z;
+  stepVehicle(vehicleState, { throttle, brake: braking, reverse: reversing, steer }, dt);
+  speed = vehicleState.speed;
+  heading = vehicleState.heading;
+  car.position.x = vehicleState.x;
+  car.position.z = vehicleState.z;
+  frontWheels.forEach(w => { w.rotation.y = -vehicleState.steerAngle; });
+  wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
+
   wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
   // Keep the vehicle out of building footprints and inside the playable district.
   for (const zone of solidZones) {
@@ -527,8 +525,10 @@ function updateWorld(dt) {
       if (Math.abs(dx) / (zone.hx + 1.25) > Math.abs(dz) / (zone.hz + 2.25)) car.position.x -= Math.sign(dx || 1) * Math.min(Math.abs(speed * dt), 1.2);
       else car.position.z -= Math.sign(dz || 1) * Math.min(Math.abs(speed * dt), 1.2);
       speed *= -.12;
+      vehicleState.speed = speed;
     }
   }
+  vehicleState.x = car.position.x; vehicleState.z = car.position.z;
   car.position.x = THREE.MathUtils.clamp(car.position.x, -198, 198);
   car.position.z = THREE.MathUtils.clamp(car.position.z, -198, 198);
   const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
