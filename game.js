@@ -772,11 +772,11 @@ function removeCityChunk(key,chunk){
   }
   cityChunks.delete(key);
 }
-async function updateCityStreaming(force=false){
+async function updateCityStreaming(force=false, playerPosition=null){
   if(cityStreamBusy||(!gameStarted&&!force))return;
   cityStreamBusy=true;
   try{
-    const p=car.position,cx=Math.floor(p.x/CITY_CHUNK_SIZE),cz=Math.floor(p.z/CITY_CHUNK_SIZE);
+    const p=playerPosition || car.position,cx=Math.floor(p.x/CITY_CHUNK_SIZE),cz=Math.floor(p.z/CITY_CHUNK_SIZE);
     const wanted=[];
     for(let dx=-CITY_LOAD_RADIUS;dx<=CITY_LOAD_RADIUS;dx++)for(let dz=-CITY_LOAD_RADIUS;dz<=CITY_LOAD_RADIUS;dz++)wanted.push([cx+dx,cz+dz]);
     for(const [x,z] of wanted){const key=x+':'+z;if(!cityChunks.has(key)){buildCityChunk(x,z);await new Promise(resolve=>requestAnimationFrame(resolve));}}
@@ -876,7 +876,7 @@ async function buildWorld() {
   properties.forEach(makeHouse);
   // Build the first nearby chunk before revealing gameplay; later chunks stream while driving.
   worldBuilt = true;
-  await updateCityStreaming(true);
+  await updateCityStreaming(true, new THREE.Vector3(0,0,15));
   void loadExternalAssets();
 }
 async function loadExternalAssets() {
