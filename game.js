@@ -647,11 +647,11 @@ const jobs = [
   { id: 'courier', title: 'Kurierfahrt', target: new THREE.Vector3(120, 0, 90), reward: 900, credits: 10, color: 0xffc66d },
   { id: 'taxi', title: 'Taxi-Auftrag', target: new THREE.Vector3(-120, 0, 70), reward: 1200, credits: 10, color: 0x6dc8ff }
 ];
+// Runtime state must live outside the save-data try block: HUD and driving functions use it.
+let fuelLevel=99, radioOn=false;
+let radioTimer=null, hornAudio=null, radioAudio=null, engineAudio=null;
 try {
-  let fuelLevel=99, radioOn=false;
-let radioTimer=null, hornAudio=null, radioAudio=null;
-let engineAudio=null;
-const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
+  const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
   fuelLevel = Number.isFinite(saved.fuelLevel) ? THREE.MathUtils.clamp(saved.fuelLevel,0,99) : fuelLevel;
   credits = Number.isFinite(saved.credits) ? saved.credits : credits;
