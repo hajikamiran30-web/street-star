@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--glass:rgba(10,16,23,.78);--line:rgba(255,255,255,.13);--mint:#9ef2ce;--muted:#a9b5c2}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f5f7f8}canvas{display:block;touch-action:none}
-#hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#hud{display:none;position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .top{display:flex;justify-content:space-between;align-items:flex-start;padding:14px;gap:8px}.brand{font-weight:950;letter-spacing:2.5px;font-size:17px;text-shadow:0 2px 14px #000}.brand span{color:var(--mint);font-size:9px;letter-spacing:2px;display:block;margin-top:3px}
 .stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pill,.panel{background:var(--glass);border:1px solid var(--line);border-radius:13px;padding:8px 11px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:11px;box-shadow:0 8px 30px #0003}.pill b{color:var(--mint);font-variant-numeric:tabular-nums}
 .mission{position:absolute;left:13px;top:76px;max-width:230px}.mission strong{display:block;margin-bottom:4px;font-size:10px;letter-spacing:1.6px;color:var(--mint)}#missionText{font-size:11px;color:#dce5eb;line-height:1.45}
@@ -27,9 +27,50 @@
 .cross{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#ffffff90;transform:translate(-50%,-50%)}
 @media(min-width:800px){.ctrl{width:62px;height:62px}.cluster{grid-template-columns:62px 62px}.bottom{padding:0 26px}.mission{max-width:260px}}
 @media(max-width:430px){.brand{font-size:14px}.pill{padding:7px 8px;font-size:10px}.stats{max-width:220px}.hint{max-width:145px}.menu{top:83px}.mission{top:83px;max-width:170px}}
+
+#startScreen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(115deg,rgba(4,9,13,.92),rgba(4,9,13,.58) 55%,rgba(4,9,13,.82));backdrop-filter:blur(2px)}
+.start-wrap{width:min(1120px,100%);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);gap:clamp(20px,5vw,70px);align-items:center}
+.start-copy{max-width:620px}.start-eyebrow{display:flex;align-items:center;gap:10px;color:#a8f3d4;font-size:10px;font-weight:900;letter-spacing:3px}.start-eyebrow:before{content:"";width:28px;height:1px;background:#9ef2ce}
+.start-logo{font-size:clamp(48px,9vw,100px);font-weight:1000;line-height:.88;letter-spacing:-.075em;margin:20px 0 16px;text-shadow:0 12px 45px #000}.start-logo span{color:#9ef2ce}
+.start-tagline{max-width:490px;color:#d0dbe0;font-size:clamp(14px,2vw,18px);line-height:1.6}
+.start-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:28px;color:#9eabb3;font-size:10px;letter-spacing:1.2px}.start-meta b{color:#f4f7f5}
+.start-card{border:1px solid #ffffff27;border-radius:22px;background:linear-gradient(145deg,rgba(17,29,36,.94),rgba(7,13,18,.94));padding:clamp(20px,3vw,30px);box-shadow:0 30px 90px #0009}
+.start-card h2{font-size:12px;letter-spacing:2px;color:#9ef2ce;margin:0 0 8px}.start-card p{font-size:12px;line-height:1.55;color:#b8c5cc;margin:0 0 22px}
+.start-primary{width:100%;border:0;border-radius:13px;padding:17px 18px;background:linear-gradient(100deg,#a8f5d4,#70d9b2);color:#07150f;font-size:13px;font-weight:1000;letter-spacing:1.4px;box-shadow:0 12px 30px #65d8ad33}
+.start-primary:active{transform:scale(.985)}.start-secondary{width:100%;margin-top:9px;border:1px solid #ffffff2a;border-radius:12px;padding:13px;background:#ffffff09;color:#eef4f3;font-size:11px;font-weight:800;letter-spacing:1px}
+.start-features{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:20px}.start-feature{padding:11px;border:1px solid #ffffff16;border-radius:12px;background:#ffffff06}.start-feature b{display:block;font-size:10px;color:#edf5f2;margin-bottom:4px}.start-feature span{font-size:9px;color:#9eabb3}
+.start-footer{margin-top:18px;font-size:9px;color:#77868e;letter-spacing:.8px}
+@media(max-width:720px){#startScreen{align-items:flex-end;padding:22px 18px max(22px,env(safe-area-inset-bottom))}.start-wrap{grid-template-columns:1fr;gap:18px}.start-logo{font-size:clamp(52px,16vw,76px);margin:13px 0}.start-tagline{font-size:13px}.start-meta{margin-top:15px}.start-card{padding:19px;border-radius:18px}.start-card p{margin-bottom:14px}.start-features{margin-top:13px}.start-footer{margin-top:12px}}
+body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.62) saturate(.82)}
+
 </style>
 </head>
 <body>
+
+<div id="startScreen">
+ <div class="start-wrap">
+  <section class="start-copy">
+   <div class="start-eyebrow">OPEN WORLD DRIVING EXPERIENCE</div>
+   <div class="start-logo">STREET<br><span>STAR</span></div>
+   <div class="start-tagline">Deine Stadt. Deine Regeln. Steig ein, entdecke neue Viertel, kaufe dein Zuhause und baue dir deinen eigenen Weg durch die City.</div>
+   <div class="start-meta"><span><b>3D</b> OPEN WORLD</span><span><b>FREE ROAM</b> FAHRMODUS</span><span><b>EARLY ACCESS</b></span></div>
+  </section>
+  <section class="start-card">
+   <h2>DEIN ABENTEUER BEGINNT</h2>
+   <p>Erkunde die Stadt frei, fahre Missionen, verbessere dein Auto und entdecke neue Orte. Dein lokaler Spielstand wird automatisch gespeichert.</p>
+   <button class="start-primary" id="startGame">▶ &nbsp; SPIEL STARTEN</button>
+   <button class="start-secondary" id="startHow">STEUERUNG &amp; TIPPS</button>
+   <div class="start-features">
+    <div class="start-feature"><b>FAHREN</b><span>Lenken · Gas · Bremse</span></div>
+    <div class="start-feature"><b>ENTDECKEN</b><span>Stadt · Häuser · Hafen</span></div>
+    <div class="start-feature"><b>FORTSCHRITT</b><span>Jobs · Geld · Upgrades</span></div>
+    <div class="start-feature"><b>ANPASSEN</b><span>Auto · Charakter · Karte</span></div>
+   </div>
+   <div class="start-footer">STREET STAR · EIN BROWSER-3D-SPIEL · SPIELSTAND AUF DIESEM GERÄT</div>
+  </section>
+ </div>
+</div>
+
 <div id="hud">
  <div class="top"><div class="brand">STREET STAR<span>OPEN WORLD • EARLY ACCESS</span></div><div class="stats"><div class="pill">€ <b id="euros">2.500</b></div><div class="pill">★ <b id="credits">0</b></div><div class="pill">BITKOIN <b id="btc">120</b></div></div></div>
  <div class="mission panel"><strong>FREE ROAM</strong><span id="missionText">Erkunde die Stadt. Fahre zu einem Haus und kaufe dein erstes Zuhause.</span></div>
