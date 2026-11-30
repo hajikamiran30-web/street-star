@@ -1359,6 +1359,21 @@ for (let i = 0; i < 10; i++) {
   world.add(npc); traffic.push(npc);
 }
 
+// KH-WORLD: player-only adaptive headlights (NPC clones are created before these lights).
+let automaticHeadlights = false;
+const playerHeadlights = [];
+for (const side of [-1, 1]) {
+  const target = new THREE.Object3D();
+  target.position.set(side * .42, .45, -42);
+  car.add(target);
+  const beam = new THREE.SpotLight(0xdceeff, 34, 72, .29, .62, 1.35);
+  beam.position.set(side * .62, .92, -2.05);
+  beam.target = target;
+  beam.visible = false;
+  car.add(beam);
+  playerHeadlights.push(beam);
+}
+
 // Four-way boulevard traffic signal: each lane receives an opposing timed phase.
 const signalRed = new THREE.MeshStandardMaterial({ color:0xff3028, emissive:0xff180d, emissiveIntensity:1.8 });
 const signalGreen = new THREE.MeshStandardMaterial({ color:0x19d878, emissive:0x0aa85b, emissiveIntensity:.08 });
@@ -2023,6 +2038,9 @@ function updateWorld(dt) {
   const day = (nowDay + dt * .00035) % 1;
   nowDay = day;
   const daylight = THREE.MathUtils.clamp((Math.sin(day * Math.PI * 2 - Math.PI / 2) + .18) / 1.18, .08, 1);
+  automaticHeadlights = daylight < .34;
+  const headlightsActive = lightsOn || automaticHeadlights;
+  playerHeadlights.forEach(light => { light.visible = headlightsActive; });
   sun.intensity = .52 + daylight * 1.95;
   hemi.intensity = .62 + daylight * 1.08;
   sun.position.set(Math.cos(day * Math.PI * 2) * 100, 25 + daylight * 95, Math.sin(day * Math.PI * 2) * 80);
@@ -2167,7 +2185,7 @@ function animate(now) {
   const dt = Math.min((now - frameTimestamp) / 1000, .04); frameTimestamp = now;
   hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
   if(rainDrops.visible){const p=rainGeo.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*24;if(p[i+1]<0){p[i+1]=36;p[i]=(Math.random()-.5)*95;p[i+2]=(Math.random()-.5)*95;}}rainGeo.attributes.position.needsUpdate=true;rainDrops.position.set(car.position.x,0,car.position.z);}
-  if(typeof headMat!=='undefined'&&headMat)headMat.emissiveIntensity=lightsOn?2.4:.35;
+  if(typeof headMat!=='undefined'&&headMat)headMat.emissiveIntensity=(lightsOn||automaticHeadlights)?2.8:.35;
 
   if(!gameStarted){const a=now*.00012;camera.position.set(12+Math.sin(a)*112,34+Math.sin(a*.7)*4,Math.cos(a)*112);camera.lookAt(-14,4,0);introWater.position.y=.03+Math.sin(now*.0015)*.045;}
   updateEngineAudio();
