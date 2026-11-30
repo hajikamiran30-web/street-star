@@ -301,6 +301,14 @@ function makeWorldLandmarks() {
     const engine=cylinder(aircraft,.72,.72,3.4,trim,side*9,-.85,-1,18); engine.rotation.x=Math.PI/2;
     const gear=cylinder(aircraft,.18,.18,1.3,trim,side*2.2,-1.15,-7,10); gear.rotation.x=Math.PI/2;
   }
+  // Larger apron with four hangars, gate lanes, service road and a second parked aircraft.
+  box(airport,310,.18,112,mat(0x697579),-300,.12,335,false);
+  for(let i=0;i<4;i++){const hx=-455+i*105;box(airport,78,18,58,mat(0xb9c2c2),hx,9,430);box(airport,72,13,1.1,terminalGlass,hx,8,400,false,false);box(airport,80,2,61,mat(0x7d898a),hx,18.5,430);box(airport,2,17,2,trim,hx-38,8,400,false);box(airport,2,17,2,trim,hx+38,8,400,false);}
+  for(let i=0;i<6;i++)box(airport,2,.04,24,marking,-400+i*38,.25,340,false);
+  const secondPlane=new THREE.Group();secondPlane.position.set(-315,1.1,65);secondPlane.rotation.y=Math.PI/2;airport.add(secondPlane);
+  box(secondPlane,2.1,1.35,27,planePaint,0,0,0);box(secondPlane,31,.32,4.2,planePaint,0,-.12,-1);box(secondPlane,7,.25,3.2,planePaint,0,.65,11);
+  for(const side of [-1,1]){const engine=cylinder(secondPlane,.48,.48,2.4,trim,side*7,-.65,-1,16);engine.rotation.x=Math.PI/2;}
+  box(airport,250,.16,54,mat(0x303b40),-300,.12,270,false);
   // Coastal freight port, container stacks and a gantry crane.
   const port=new THREE.Group(); port.position.set(2780,0,520); world.add(port);
   const dock=mat(0x60696b), craneMat=mat(0xd8b34e,.55,.3);
@@ -310,6 +318,26 @@ function makeWorldLandmarks() {
   box(port,4,4,130,craneMat,55,45,0);
   box(port,3,40,3,craneMat,-5,22,0);
   box(port,2,2,85,trim,-5,15,0,false);
+}
+function makeDesertDistrict() {
+  const desert=new THREE.Group();desert.position.set(-3220,0,1150);world.add(desert);
+  const dunes=[mat(0xc9a66c,.98),mat(0xd8b77c,.98),mat(0xb99058,.99)];
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1700),dunes[1]);ground.rotation.x=-Math.PI/2;ground.position.y=.025;desert.add(ground);
+  for(let i=0;i<34;i++){const x=-690+(i*137)%1380,z=-790+(i*211)%1580,d=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),dunes[i%3]);d.scale.set(85+(i*19)%110,9+(i*7)%17,58+(i*31)%90);d.position.set(x,d.scale.y*.38,z);desert.add(d);}
+  const trunk=mat(0x765034),frond=mat(0x2d6844),frond2=mat(0x4c8150);
+  for(let i=0;i<38;i++){const x=-650+(i*173)%1300,z=-720+(i*257)%1440,palm=new THREE.Group();palm.position.set(x,0,z);const h=7+(i%5)*.8;cylinder(palm,.22,.38,h,trunk,0,h/2,0,7);for(let a=0;a<8;a++){const an=a*Math.PI/4,l=new THREE.Mesh(new THREE.ConeGeometry(.45,5.5,5),a%2?frond:frond2);l.position.set(Math.sin(an)*2.1,h+.25+Math.cos(an)*.55,Math.cos(an)*2.1);l.rotation.set(Math.sin(an)*.8,an,Math.cos(an)*.8);palm.add(l);}desert.add(palm);}
+  for(let i=0;i<5;i++){const x=-520+i*250,z=i%2?350:-360;box(desert,92,12,66,mat(i%2?0xc6a77a:0xb78f63,.96),x,6,z);box(desert,94,1.2,68,mat(0x715b46),x,12.5,z);}
+  box(desert,155,.3,36,mat(0x4b4d49),0,.12,0,false);box(desert,26,7,18,mat(0xe4d2aa),-90,3.5,0);box(desert,28,1,20,mat(0x9b4432),-90,7.5,0);
+  for(let i=0;i<9;i++){const mesa=new THREE.Mesh(new THREE.CylinderGeometry(48+i%3*13,82+i%4*10,65+i%5*12,7),mat(0x9c7650));mesa.position.set(-700+i*175,35,-820-(i%3)*80);desert.add(mesa);}
+}
+function makeModernDistrict() {
+  const district=new THREE.Group();district.position.set(1850,0,-1650);world.add(district);
+  const asphalt=mat(0x343d42,.95),glassTower=new THREE.MeshPhysicalMaterial({color:0x83aeb9,roughness:.18,metalness:.35,transparent:true,opacity:.88,clearcoat:.7});
+  for(let i=-2;i<=2;i++){box(district,660,.18,18,asphalt,0,.09,i*135,false);box(district,18,.18,650,asphalt,i*135,.09,0,false);}
+  const towers=[[-210,-180,42,96,44],[-65,-190,54,138,52],[105,-175,48,112,48],[240,-170,62,82,58],[-210,110,52,75,52],[10,115,58,105,58],[230,120,48,70,50]];
+  for(let i=0;i<towers.length;i++){const [x,z,w,h,d]=towers[i],tower=new THREE.Group();tower.position.set(x,0,z);district.add(tower);box(tower,w,h,d,glassTower,0,h/2,0);for(let y=5;y<h;y+=7)box(tower,w+.5,.42,d+.5,mat(0x8dabb0,.28,.32),0,y,0,false,false);box(tower,w+5,2,d+5,mat(0x8c9697,.9),0,h+1,0);registerSolidZone({x:1850+x,z:-1650+z,hx:w/2+2,hz:d/2+2,height:h});}
+  for(let i=-3;i<=3;i++){const lx=i*90;cylinder(district,.12,.16,8,trim,lx,4,260,8);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),new THREE.MeshBasicMaterial({color:0xffe6a3}));bulb.position.set(lx,8.2,260);district.add(bulb);}
+  for(let i=0;i<12;i++){const x=-300+i*54,t=new THREE.Group();t.position.set(x,0,315);cylinder(t,.22,.28,4,wood,0,2,0,7);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,7),leaf);crown.position.y=5;t.add(crown);district.add(t);}
 }
 function makeOuterDistricts() {
   // 8-km map: each 120-m road block gets four buildings, grouped into 1-km render chunks.
@@ -605,6 +633,8 @@ async function buildWorld() {
   const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
   makeRoads();
   makeWorldLandmarks();
+  makeDesertDistrict();
+  makeModernDistrict();
   await yieldToBrowser();
   makeOuterDistricts();
   await yieldToBrowser();
@@ -813,38 +843,35 @@ carController.setApplyImpulsesToDynamicBodies(true);
 
 const keys = { gas: false, brake: false, reverse: false, left: false, right: false };
 const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, pointer: null };
+let driveGear = 'D';
 const vehicleState = createVehicleState();
 let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false;
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, last = performance.now(), nowDay = .28;
 const clock = new THREE.Clock();
 const stickBase = $('stickBase'), stickThumb = $('stickThumb');
-function resetStick() {
-  touch.steer = 0; touch.move = 0; touch.pointer = null;
-  stickThumb.style.transform = 'translate(0px,0px)';
+const steeringWheel = $('steeringWheel');
+let wheelPointer = null;
+function resetStick() { touch.steer=0; touch.move=0; touch.pointer=null; if(steeringWheel) steeringWheel.style.transform='rotate(0deg)'; }
+function updateWheel(e) {
+  if(wheelPointer!==e.pointerId)return;
+  const rect=steeringWheel.getBoundingClientRect(),radius=rect.width*.42;
+  const dx=e.clientX-(rect.left+rect.width/2);
+  touch.steer=THREE.MathUtils.clamp(dx/radius,-1,1);
+  steeringWheel.style.transform='rotate('+(touch.steer*145)+'deg)';
 }
-function moveStick(e) {
-  if (touch.pointer !== e.pointerId) return;
-  const rect = stickBase.getBoundingClientRect();
-  const radius = Math.min(rect.width, rect.height) * .34;
-  const dx = e.clientX - rect.left - rect.width / 2;
-  const dy = e.clientY - rect.top - rect.height / 2;
-  const length = Math.hypot(dx, dy), scale = length > radius ? radius / length : 1;
-  const x = dx * scale, y = dy * scale;
-  touch.steer = THREE.MathUtils.clamp(x / radius, -1, 1);
-  touch.move = THREE.MathUtils.clamp(-y / radius, -1, 1);
-  stickThumb.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-}
-stickBase.addEventListener('pointerdown', e => {
-  e.preventDefault(); if (touch.pointer !== null) return;
-  touch.pointer = e.pointerId;
-  stickBase.setPointerCapture(e.pointerId); moveStick(e);
-});
-stickBase.addEventListener('pointermove', moveStick);
-const endStick = e => { if (touch.pointer === e.pointerId) resetStick(); };
-['pointerup','pointercancel','lostpointercapture'].forEach(type => stickBase.addEventListener(type, endStick));
-addEventListener('pointerup', endStick, { passive: true });
-addEventListener('pointercancel', endStick, { passive: true });
+steeringWheel.addEventListener('pointerdown',e=>{e.preventDefault();if(wheelPointer!==null)return;wheelPointer=e.pointerId;steeringWheel.setPointerCapture(e.pointerId);updateWheel(e);});
+steeringWheel.addEventListener('pointermove',updateWheel);
+const releaseWheel=e=>{if(wheelPointer===null||(e&&e.pointerId!==wheelPointer))return;wheelPointer=null;touch.steer=0;steeringWheel.style.transform='rotate(0deg)';};
+['pointerup','pointercancel','lostpointercapture'].forEach(type=>steeringWheel.addEventListener(type,releaseWheel));
+addEventListener('pointerup',releaseWheel,{passive:true});addEventListener('pointercancel',releaseWheel,{passive:true});
+document.querySelectorAll('.gear-option').forEach(button=>button.addEventListener('click',()=>{
+  driveGear=button.dataset.gear;
+  document.querySelectorAll('.gear-option').forEach(b=>b.classList.toggle('active',b===button));
+  if(driveGear==='N'){touch.gas=false;keys.gas=false;touch.reverse=false;keys.reverse=false;}
+  say(driveGear==='D'?'D · Vorwärtsgang':driveGear==='N'?'N · Leerlauf':'R · Rückwärtsgang');
+}));
+$('smileControl').onclick=()=>say('☺ Hey! Gute Fahrt durch STREET STAR!');
 function bindPedal(id, key) {
   const button = $(id);
   let activePointer = null;
@@ -867,7 +894,6 @@ function bindPedal(id, key) {
 }
 bindPedal('gasPedal', 'gas');
 bindPedal('brakePedal', 'brake');
-bindPedal('reversePedal', 'reverse');
 $('pause').onclick = () => {
   paused = !paused;
   keys.gas = keys.brake = keys.reverse = keys.left = keys.right = false;
@@ -1161,9 +1187,10 @@ function updateWorld(dt) {
     camera.lookAt(footTarget);
     $('speed').textContent = '0';
   } else {
-  const throttle = (keys.gas || touch.gas) ? 1 : 0;
+  const pedalPressed = (keys.gas || touch.gas) ? 1 : 0;
+  const throttle = driveGear === 'D' ? pedalPressed : 0;
   const braking = (keys.brake || touch.brake) ? 1 : 0;
-  const reversing = (keys.reverse || touch.reverse) ? 1 : 0;
+  const reversing = driveGear === 'R' ? pedalPressed : ((keys.reverse || touch.reverse) ? 1 : 0);
   const keySteer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   const steer = keySteer || touch.steer;
 
