@@ -139,6 +139,11 @@ const properties = [
 let money = 2500, credits = 0, bitkoin = 120, owned = {}, missionDone = false;
 let engineLevel = 0, handlingLevel = 0, steeringSensitivity = 1;
 let jacketColor = 0x263a3c, pantsColor = 0x202a32, hairColor = 0x29221e, hairStyle = 'short';
+let completedJobs = {}, activeJobId = null;
+const jobs = [
+  { id: 'courier', title: 'Kurierfahrt', target: new THREE.Vector3(120, 0, 90), reward: 900, credits: 10, color: 0xffc66d },
+  { id: 'taxi', title: 'Taxi-Auftrag', target: new THREE.Vector3(-120, 0, 70), reward: 1200, credits: 10, color: 0x6dc8ff }
+];
 try {
   const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
@@ -152,9 +157,10 @@ try {
   pantsColor = Number.isInteger(saved.pantsColor) ? saved.pantsColor : pantsColor;
   hairColor = Number.isInteger(saved.hairColor) ? saved.hairColor : hairColor;
   hairStyle = ['short','volume','slick'].includes(saved.hairStyle) ? saved.hairStyle : 'short';
+  completedJobs = saved.completedJobs && typeof saved.completedJobs === 'object' ? saved.completedJobs : {};
 } catch {}
 function save() {
-  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle })); } catch {}
+  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle, completedJobs })); } catch {}
 }
 function updateWallet() {
   $('euros').textContent = fmt(money); $('credits').textContent = fmt(credits); $('btc').textContent = fmt(bitkoin);
@@ -210,6 +216,14 @@ const missionRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, .22, 10, 48), ne
 missionRing.rotation.x = Math.PI / 2; missionRing.position.set(0, .35, -105); world.add(missionRing);
 const missionBeam = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 8, 10), new THREE.MeshBasicMaterial({ color: 0x62f0b2, transparent: true, opacity: .28 }));
 missionBeam.position.set(0, 4.3, -105); world.add(missionBeam);
+const jobMarkers = new Map();
+for (const job of jobs) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, .18, 8, 36), new THREE.MeshStandardMaterial({ color: job.color, emissive: job.color, emissiveIntensity: 1.1 }));
+  ring.rotation.x = Math.PI / 2; ring.position.set(job.target.x, .3, job.target.z); world.add(ring);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, 7, 8), new THREE.MeshBasicMaterial({ color: job.color, transparent: true, opacity: .25 }));
+  beam.position.set(job.target.x, 3.8, job.target.z); world.add(beam);
+  jobMarkers.set(job.id, ring);
+}
 
 // More detailed fictional performance sedan.
 const car = new THREE.Group(); world.add(car); car.position.set(0, 0, 15);
@@ -379,6 +393,8 @@ function closePanels() {
   $('propertyPanel').style.display = 'none';
   $('homePanel').style.display = 'none';
   $('garagePanel').style.display = 'none';
+  $('characterPanel').style.display = 'none';
+  $('jobsPanel').style.display = 'none';
   if (!inside) $('driveControls').classList.remove('hidden');
 }
 $('propertyClose').onclick = closePanels;
@@ -526,6 +542,28 @@ $('garageHandlingUpgrade').onclick = () => {
   money -= cost; handlingLevel++; save(); updateWallet(); updateGaragePanel(); say('Fahrwerk-Upgrade gekauft. Lenkung und Bremsen verbessert!');
 };
 $('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
+function updateJobsPanel() {
+  for (const job of jobs) {
+    const button = $('job' + job.id[0].toUpperCase() + job.id.slice(1));
+    const done = !!completedJobs[job.id];
+    button.disabled = done || !!activeJobId || inside;
+    button.textContent = done ? job.title.toUpperCase() + ' · ERLEDIGT' : job.title.toUpperCase() + ' · € ' + fmt(job.reward);
+  }
+  $('jobsStatus').textContent = activeJobId ? 'Aktiv: ' + jobs.find(j => j.id === activeJobId).title + ' · Fahre zum markierten Ring.' : 'Wähle einen Auftrag. Jeder Auftrag kann einmal abgeschlossen werden.';
+}
+function startJob(id) {
+  if (inside) { say('Verlasse zuerst das Gebäude.'); return; }
+  if (completedJobs[id] || activeJobId) return;
+  activeJobId = id; const job = jobs.find(j => j.id === id);
+  $('jobsPanel').style.display = 'none'; $('driveControls').classList.remove('hidden');
+  $('missionText').textContent = job.title + ': Fahre zum farbigen Zielring.';
+  say(job.title + ' gestartet. Folge dem farbigen Zielring.');
+}
+$('jobs').onclick = () => { updateJobsPanel(); $('jobsPanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
+$('jobsClose').onclick = () => { $('jobsPanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
+$('jobCourier').onclick = () => startJob('courier');
+$('jobTaxi').onclick = () => startJob('taxi');
+
 function updateInterior(dt) {
   const move = (keys.gas ? 1 : 0) - ((keys.brake || keys.reverse) ? 1 : 0) || touch.move;
   const turn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || touch.steer;
@@ -658,6 +696,15 @@ function updateWorld(dt) {
     $('prompt').style.display = 'block';
     $('promptTitle').textContent = 'DEIN FAHRZEUG';
     $('promptText').textContent = 'Zurück ans Steuer';
+  }
+  if (activeJobId) {
+    const job = jobs.find(j => j.id === activeJobId);
+    if (job && car.position.distanceTo(job.target) < 8) {
+      completedJobs[job.id] = true; activeJobId = null;
+      money += job.reward; credits += job.credits; save(); updateWallet(); updateJobsPanel();
+      $('missionText').textContent = job.title + ' abgeschlossen · +' + fmt(job.reward) + ' € · +' + job.credits + ' Credits';
+      say(job.title + ' geschafft! +' + fmt(job.reward) + ' € und +' + job.credits + ' Credits.');
+    }
   }
   if (!missionDone && car.position.distanceTo(new THREE.Vector3(0, 0, -105)) < 7) {
     missionDone = true; money += 500; credits += 10; save(); updateWallet();
