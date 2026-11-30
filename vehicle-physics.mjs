@@ -20,18 +20,24 @@ export function stepVehicle(state, input, dt) {
   const brake = clamp(input.brake || 0, 0, 1);
   const reverse = clamp(input.reverse || 0, 0, 1);
   const steer = clamp(input.steer || 0, -1, 1);
+  const tuning = input.tuning || {};
+  const maxSpeed = clamp(Number.isFinite(tuning.maxSpeed) ? tuning.maxSpeed : 46, 20, 90);
+  const acceleration = clamp(Number.isFinite(tuning.acceleration) ? tuning.acceleration : 10.5, 4, 25);
+  const brakePower = clamp(Number.isFinite(tuning.brakePower) ? tuning.brakePower : 30, 10, 55);
+  const reverseSpeed = clamp(Number.isFinite(tuning.reverseSpeed) ? tuning.reverseSpeed : 7.5, 3, 18);
+  const steeringScale = clamp(Number.isFinite(tuning.steeringScale) ? tuning.steeringScale : 1, 0.75, 1.5);
 
   // Pedal priority: brake stops only; reverse is a separate gear request.
   if (brake > 0) {
-    state.speed = approach(state.speed, 0, 30 * brake * step);
+    state.speed = approach(state.speed, 0, brakePower * brake * step);
   } else if (reverse > 0) {
     if (state.speed > 0.15) state.speed = approach(state.speed, 0, 18 * reverse * step);
-    else state.speed = Math.max(-7.5, state.speed - 7.5 * reverse * step);
+    else state.speed = Math.max(-reverseSpeed, state.speed - reverseSpeed * reverse * step);
   } else if (throttle > 0) {
     if (state.speed < -0.15) state.speed = approach(state.speed, 0, 18 * throttle * step);
     else {
-      const traction = 1 - 0.18 * clamp(state.speed / 46, 0, 1);
-      state.speed = Math.min(46, state.speed + 10.5 * throttle * traction * step);
+      const traction = 1 - 0.18 * clamp(state.speed / maxSpeed, 0, 1);
+      state.speed = Math.min(maxSpeed, state.speed + acceleration * throttle * traction * step);
     }
   } else {
     // Rolling resistance and aerodynamic drag; neutral never changes direction.
@@ -42,9 +48,9 @@ export function stepVehicle(state, input, dt) {
   if (Math.abs(state.speed) < 0.025) state.speed = 0;
 
   // Bicycle-model steering: speed-sensitive, stable near top speed, correct reverse yaw.
-  const speedRatio = clamp(Math.abs(state.speed) / 45, 0, 1);
+  const speedRatio = clamp(Math.abs(state.speed) / maxSpeed, 0, 1);
   // Large steering lock at parking speeds, progressively smaller lock at road/highway speed.
-  const maxRoadWheelAngle = 0.52 / (1 + 5.2 * speedRatio);
+  const maxRoadWheelAngle = (0.52 * steeringScale) / (1 + 5.2 * speedRatio);
   const wheelbase = 2.72;
   state.steerAngle = steer * maxRoadWheelAngle;
   if (Math.abs(state.speed) > 0.12 && Math.abs(steer) > 0.001) {
