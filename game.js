@@ -231,9 +231,26 @@ for (const x of [-1.12, 1.12]) for (const z of [-1.48, 1.48]) {
 }
 car.position.y = 0;
 
+// A simple third-person player avatar lets the player leave the car and walk to a door.
+const avatar = new THREE.Group(); world.add(avatar); avatar.visible = false;
+const skin = mat(0xb98561, .78), jacket = mat(0x263a3c, .86), pants = mat(0x202a32, .9), shoes = mat(0x111619, .8);
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.34, .68, 4, 8), jacket);
+torso.position.y = 1.15; torso.castShadow = true; avatar.add(torso);
+const head = new THREE.Mesh(new THREE.SphereGeometry(.23, 12, 10), skin);
+head.position.y = 1.88; head.castShadow = true; avatar.add(head);
+const hair = new THREE.Mesh(new THREE.SphereGeometry(.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * .48), mat(0x29221e));
+hair.position.y = 2.0; avatar.add(hair);
+for (const side of [-1, 1]) {
+  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.105, .48, 3, 6), jacket);
+  arm.position.set(side * .39, 1.22, 0); arm.rotation.z = side * -.12; avatar.add(arm);
+  const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .52, 3, 6), pants);
+  leg.position.set(side * .16, .48, 0); avatar.add(leg);
+  box(avatar, .28, .14, .48, shoes, side * .16, .12, -.08);
+}
+
 const keys = { gas: false, brake: false, left: false, right: false };
 let speed = 0, heading = 0, camMode = 0, activeProperty = null;
-let inside = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
+let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, last = performance.now();
 const clock = new THREE.Clock();
 document.querySelectorAll('.ctrl').forEach(button => {
@@ -343,10 +360,33 @@ $('homeExit').onclick = () => {
 };
 function interact() {
   if (inside) return;
+  if (onFoot && !nearest && avatar.position.distanceTo(car.position) < 4.8) {
+    onFoot = false; avatar.visible = false; car.visible = true;
+    $('vehicleMode').textContent = 'AUSSTEIGEN';
+    $('hint').textContent = 'Touch: lenken, Gas und Bremse. Am PC: WASD / Pfeiltasten.';
+    say('Du sitzt wieder im Auto.'); return;
+  }
   if (activeProperty && $('propertyPanel').style.display === 'block') return;
   if (nearest) openProperty(nearest);
 }
 $('interact').onclick = interact;
+$('vehicleMode').onclick = () => {
+  if (inside) return;
+  if (!onFoot) {
+    onFoot = true; car.visible = true; avatar.visible = true;
+    const sideOffset = new THREE.Vector3(-1.8, 0, .2).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+    avatar.position.copy(car.position).add(sideOffset); avatar.rotation.y = heading;
+    $('vehicleMode').textContent = 'EINSTEIGEN';
+    $('hint').textContent = 'Zu Fuß: ▲ vorwärts · ▼ rückwärts · ◀ ▶ drehen. Gehe zum Haus und tippe E.';
+    say('Ausgestiegen. Gehe zu einem Haus und interagiere an der Tür.');
+  } else {
+    if (avatar.position.distanceTo(car.position) > 4.8) { say('Gehe näher an dein Auto, um einzusteigen.'); return; }
+    onFoot = false; avatar.visible = false; car.visible = true;
+    $('vehicleMode').textContent = 'AUSSTEIGEN';
+    $('hint').textContent = 'Touch: lenken, Gas und Bremse. Am PC: WASD / Pfeiltasten.';
+    say('Du sitzt wieder im Auto.');
+  }
+};
 $('camera').onclick = () => { camMode = (camMode + 1) % 3; $('camera').textContent = 'KAMERA · ' + (camMode + 1); say(['Verfolgerkamera','Nahaufnahme','Cockpit-Ansicht'][camMode]); };
 $('garage').onclick = () => say('Garage: Fahrzeugverwaltung kommt als nächster Ausbau. Deine Häuser und Käufe werden bereits gespeichert.');
 $('help').onclick = () => say('Fahre zu einem Hausmarker. Halte an und tippe E / INTERAGIEREN. Kaufe das Haus und betrete den Innenraum.');
@@ -362,6 +402,21 @@ function updateInterior(dt) {
   camera.rotation.set(0, interiorYaw, 0);
 }
 function updateWorld(dt) {
+  if (onFoot) {
+    const walkTurn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    const walkMove = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
+    heading += walkTurn * dt * 1.9;
+    avatar.rotation.y = heading;
+    avatar.position.x += Math.sin(heading) * walkMove * dt * 4.2;
+    avatar.position.z += Math.cos(heading) * walkMove * dt * 4.2;
+    avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -198, 198);
+    avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -198, 198);
+    const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
+    const footOffset = new THREE.Vector3(0, 3.5, 6.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+    camera.position.lerp(footTarget.clone().add(footOffset), 1 - Math.pow(.001, dt));
+    camera.lookAt(footTarget);
+    $('speed').textContent = '0';
+  } else {
   if (keys.gas) speed = Math.min(speed + 17 * dt, 47);
   else speed *= Math.pow(.982, dt * 60);
   if (keys.brake) speed = Math.max(speed - 34 * dt, -8);
@@ -382,20 +437,27 @@ function updateWorld(dt) {
   camera.position.lerp(target.clone().add(off), 1 - Math.pow(.001, dt));
   camera.lookAt(target.clone().add(new THREE.Vector3(0, .25, -2.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)));
   $('speed').textContent = fmt(Math.abs(speed) * 3.6);
+  }
   nearest = null; let best = 1e9;
+  const playerPosition = onFoot ? avatar.position : car.position;
   for (const p of properties) {
-    const d = car.position.distanceTo(new THREE.Vector3(p.x, 0, p.z + 8.5));
+    const d = playerPosition.distanceTo(new THREE.Vector3(p.x, 0, p.z + 8.5));
     if (d < best) { best = d; nearest = p; }
     p.marker.rotation.z += dt * .55;
     p.marker.material.color.setHex(owned[p.id] ? 0x83e7b6 : 0xf3d28b);
   }
-  if (best < 15 && Math.abs(speed) < 9) {
+  if (best < 12 && (onFoot || Math.abs(speed) < 9)) {
     $('prompt').style.display = 'block';
     $('promptTitle').textContent = nearest.name.toUpperCase();
     $('promptText').textContent = owned[nearest.id] ? 'Dein Zuhause betreten' : 'Immobilie ansehen · € ' + fmt(nearest.price);
   } else {
     $('prompt').style.display = 'none';
-    if (best >= 15) nearest = null;
+    if (best >= 12) nearest = null;
+  }
+  if (onFoot && !nearest && avatar.position.distanceTo(car.position) < 4.8) {
+    $('prompt').style.display = 'block';
+    $('promptTitle').textContent = 'DEIN FAHRZEUG';
+    $('promptText').textContent = 'Zurück ans Steuer';
   }
   if (!missionDone && car.position.distanceTo(new THREE.Vector3(0, 0, -105)) < 7) {
     missionDone = true; money += 500; credits += 10; save(); updateWallet();
