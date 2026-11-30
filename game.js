@@ -858,6 +858,34 @@ async function makeCoastalPromenade() {
     for(const x of [-1.25,1.25])box(bench,.16,.62,.62,trim,x,.31,0,false);
   }
 }
+
+function makeSpawnCity(){
+  const palettes=[0x9ca6a3,0xb6ad9e,0x6e838b,0x87908d,0xc0b7a7];
+  const windowMat=new THREE.MeshPhysicalMaterial({color:0x9bc4d1,roughness:.2,metalness:.18,transparent:true,opacity:.88});
+  for(let i=0;i<12;i++){
+    const side=i%2===0?-1:1, row=Math.floor(i/2), x=side*(38+(row%2)*118), z=-58+row*34;
+    const w=22+(i%3)*3,d=22+(i%2)*4,h=12+(i%4)*7;
+    const wall=mat(palettes[i%palettes.length],.82,.06),roof=mat(0x42494a,.78,.12);
+    const building=new THREE.Group();building.position.set(x,0,z);world.add(building);
+    box(building,w,h,d,wall,0,h/2,0);
+    box(building,w+1,.65,d+1,roof,0,h+.25,0,false);
+    box(building,w*.72,1.1,.16,mat(0x303b40,.55,.18),0,1.7,d/2+.09,false);
+    for(let y=3.5;y<h-1;y+=3.8){
+      for(let xx=-w/2+3;xx<w/2-2;xx+=4.5){
+        box(building,2.4,1.65,.12,windowMat,xx,y,d/2+.08,false,false);
+      }
+    }
+    for(let xx=-w/2+3;xx<w/2-2;xx+=4.5){
+      box(building,2.4,1.65,.12,windowMat,xx,3.5,-d/2-.08,false,false);
+    }
+    registerSolidZone({x,z,hx:w/2+1.5,hz:d/2+1.5,height:h},false);
+  }
+  const sidewalkMat=mat(0x858b88,.94),asphaltMat=mat(0x30363a,.96);
+  for(const z of [-120,0,120]){
+    box(world,15,.16,600,asphaltMat,0,.03,z,false);
+    for(const side of [-1,1])box(world,3.6,.18,600,sidewalkMat,side*10,.07,z,false);
+  }
+}
 async function buildWorld() {
   if (worldBuilt) return;
   const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
@@ -865,6 +893,7 @@ async function buildWorld() {
   progress('WELT: STRASSEN …');
   await yieldToBrowser();
   makeRoads();
+  makeSpawnCity();
   progress('WELT: KÜSTE & LANDMARKS …');
   await yieldToBrowser();
   makeWorldLandmarks();
@@ -1708,6 +1737,7 @@ function animate(now) {
   if(!gameStarted){const a=now*.00012;camera.position.set(12+Math.sin(a)*112,34+Math.sin(a*.7)*4,Math.cos(a)*112);camera.lookAt(-14,4,0);introWater.position.y=.03+Math.sin(now*.0015)*.045;}
   updateEngineAudio();
   if(gameStarted && now-lastAutosave>5000){save();lastAutosave=now;}
+  if (gameStarted && !inside) { world.visible = true; car.visible = true; interior.visible = false; }
   if (gameStarted && !paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
     updateMap();
