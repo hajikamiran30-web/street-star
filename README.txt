@@ -10,6 +10,7 @@ CURRENT PLAYABLE SYSTEMS
 - Regression tests cover forward direction, reverse direction, braking, left/right steering and coasting; GitHub Actions runs them on pushes and pull requests.
 - Procedural city district with roads, sidewalks, street lamps, parks, building facades and ambient boulevard traffic.
 - Continuous day/evening/night lighting and sky-color cycle.
+- Functional garage panel with persistent engine and handling upgrades; upgrades spend in-game euros and change acceleration, top speed, braking and steering response.
 - Four purchasable homes: City Loft, Townhouse, Sunset Villa and Skyline Penthouse.
 - Exit the car, walk to a property, inspect and purchase it, then enter a furnished first-person home interior.
 - Local browser save for wallet, property ownership and first mission completion (device/browser only; not cloud sync).
@@ -24,6 +25,7 @@ Mobile:
 - Right RÜCKW. pedal: first slows forward motion, then engages reverse; it never accelerates forward.
 - AUSSTEIGEN / EINSTEIGEN: switch between car and on-foot mode.
 - E / INTERAGIEREN: inspect or enter a property while nearby.
+- Garage: buy up to three engine and handling upgrades with euros; upgrade levels are saved locally.
 - Camera button: switch camera; pause button: pause/resume.
 
 Keyboard:
