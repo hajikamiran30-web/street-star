@@ -278,8 +278,8 @@ for (const side of [-1, 1]) {
   box(avatar, .28, .14, .48, shoes, side * .16, .12, -.08);
 }
 
-const keys = { gas: false, brake: false, left: false, right: false };
-const touch = { steer: 0, move: 0, gas: false, brake: false, pointer: null };
+const keys = { gas: false, brake: false, reverse: false, left: false, right: false };
+const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, pointer: null };
 let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false;
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, last = performance.now(), nowDay = .28;
@@ -319,11 +319,12 @@ function bindPedal(id, key) {
 }
 bindPedal('gasPedal', 'gas');
 bindPedal('brakePedal', 'brake');
+bindPedal('reversePedal', 'reverse');
 $('pause').onclick = () => {
   paused = !paused;
-  keys.gas = keys.brake = keys.left = keys.right = false;
-  touch.gas = touch.brake = false; resetStick();
-  $('gasPedal').classList.remove('down'); $('brakePedal').classList.remove('down');
+  keys.gas = keys.brake = keys.reverse = keys.left = keys.right = false;
+  touch.gas = touch.brake = touch.reverse = false; resetStick();
+  $('gasPedal').classList.remove('down'); $('brakePedal').classList.remove('down'); $('reversePedal').classList.remove('down');
   $('pause').textContent = paused ? '▶' : 'Ⅱ';
   say(paused ? 'Spiel pausiert' : 'Weiter gehts');
 };
@@ -332,7 +333,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (['arrowup','w','arrowdown','s','arrowleft','a','arrowright','d',' '].includes(k)) e.preventDefault();
   if (['arrowup','w'].includes(k)) keys.gas = true;
-  if (['arrowdown','s'].includes(k)) keys.brake = true;
+  if (['arrowdown','s'].includes(k)) keys.reverse = true;
+  if (k === ' ') keys.brake = true;
   if (['arrowleft','a'].includes(k)) keys.left = true;
   if (['arrowright','d'].includes(k)) keys.right = true;
   if (k === 'e' && !e.repeat) interact();
@@ -341,7 +343,8 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   const k = e.key.toLowerCase();
   if (['arrowup','w'].includes(k)) keys.gas = false;
-  if (['arrowdown','s'].includes(k)) keys.brake = false;
+  if (['arrowdown','s'].includes(k)) keys.reverse = false;
+  if (k === ' ') keys.brake = false;
   if (['arrowleft','a'].includes(k)) keys.left = false;
   if (['arrowright','d'].includes(k)) keys.right = false;
 });
@@ -430,7 +433,7 @@ $('homeExit').onclick = () => {
   car.position.set(activeProperty.x, 0, activeProperty.z + 12); heading = Math.PI;
   $('homePanel').style.display = 'none';
   $('driveControls').classList.remove('hidden');
-  $('hint').textContent = 'Links lenken · rechts Gas und Bremse. Am PC: WASD / Pfeiltasten.';
+  $('hint').textContent = 'Links lenken · rechts Gas, Bremse und Rückwärtsgang. PC: WASD, Leertaste bremst.';
   say('Du bist wieder in der Stadt.');
 };
 function interact() {
@@ -438,7 +441,7 @@ function interact() {
   if (onFoot && !nearest && avatar.position.distanceTo(car.position) < 4.8) {
     onFoot = false; avatar.visible = false; car.visible = true;
     $('vehicleMode').textContent = 'AUSSTEIGEN';
-    $('hint').textContent = 'Links lenken · rechts Gas und Bremse. Am PC: WASD / Pfeiltasten.';
+    $('hint').textContent = 'Links lenken · rechts Gas, Bremse und Rückwärtsgang. PC: WASD, Leertaste bremst.';
     say('Du sitzt wieder im Auto.'); return;
   }
   if (activeProperty && $('propertyPanel').style.display === 'block') return;
@@ -494,9 +497,19 @@ function updateWorld(dt) {
   } else {
   const throttle = (keys.gas || touch.gas) ? 1 : 0;
   const braking = (keys.brake || touch.brake) ? 1 : 0;
-  if (throttle) speed = Math.min(speed + 12.5 * dt, 48);
-  else speed *= Math.pow(.988, dt * 60);
-  if (braking) speed = Math.max(speed - 28 * dt, -7);
+  const reversing = (keys.reverse || touch.reverse) ? 1 : 0;
+  // Separate brake and reverse pedals: braking stops the car, reverse only engages near standstill.
+  if (braking) {
+    speed = Math.abs(speed) < 0.8 ? 0 : speed - Math.sign(speed) * 34 * dt;
+    if (Math.sign(speed) !== Math.sign(speed - Math.sign(speed || 1) * 34 * dt) && Math.abs(speed) < 0.8) speed = 0;
+  } else if (reversing) {
+    speed = speed > 0.8 ? Math.max(0, speed - 38 * dt) : Math.max(speed - 8.5 * dt, -8);
+  } else if (throttle) {
+    speed = speed < -0.8 ? Math.min(0, speed + 34 * dt) : Math.min(speed + 12.5 * dt, 48);
+  } else {
+    speed *= Math.pow(.988, dt * 60);
+    if (Math.abs(speed) < 0.08) speed = 0;
+  }
   const keySteer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   const steer = keySteer || touch.steer;
   if (Math.abs(speed) > .25) {
