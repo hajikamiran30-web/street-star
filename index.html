@@ -415,5 +415,25 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.9
  <div id="homePanel"><div class="panel-kicker">DEIN ZUHAUSE</div><div class="panel-title" id="homeName">Modernes Apartment</div><div class="panel-copy">Du bist zuhause. Hier kannst du dein Eigentum verwalten und später Einrichtung und Garage erweitern.</div><div class="home-grid"><div class="home-tile"><b>Wohnbereich</b><span>Modern eingerichtet</span></div><div class="home-tile"><b>Schlafzimmer</b><span>Privater Rückzugsort</span></div><div class="home-tile"><b>Küche</b><span>Offener Wohnstil</span></div><div class="home-tile"><b>Garage</b><span>Fahrzeugzugang folgt</span></div></div><div class="panel-actions"><button class="action primary" id="homeExit">ZURÜCK ZUR STADT</button></div></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/rapier.es.js"}}</script>
-<script type="module" src="./game.js"></script>
+<script type="module">
+  // Explicit boot boundary: module failures must never leave a silent, dead start screen.
+  const showBootError = (error) => {
+    console.error('STREET STAR boot failed:', error);
+    let panel = document.getElementById('bootError');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'bootError';
+      panel.setAttribute('role', 'alert');
+      panel.style.cssText = 'position:fixed;z-index:1000;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,560px);padding:16px 18px;border:1px solid #ff7b83;border-radius:14px;background:rgba(25,8,14,.97);color:#fff;font:13px/1.5 system-ui;box-shadow:0 12px 40px #000b';
+      document.body.appendChild(panel);
+    }
+    const detail = error && (error.stack || error.message) ? (error.stack || error.message) : String(error);
+    panel.textContent = 'STREET STAR konnte nicht geladen werden: ' + detail.slice(0, 900);
+  };
+  try {
+    await import('./game.js?build=boot-guard-1');
+  } catch (error) {
+    showBootError(error);
+  }
+</script>
 </body></html>
