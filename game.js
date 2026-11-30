@@ -221,6 +221,9 @@ function makeRoads() {
     }
   }
 }
+const landmarkBuildingSites = [
+  { x: 500, z: 500 }, { x: 740, z: 500 }, { x: 500, z: 740 }, { x: 740, z: 740 }
+];
 function makeOuterDistricts() {
   // 8-km map: each 120-m road block gets four buildings, grouped into 1-km render chunks.
   const geometry = new THREE.BoxGeometry(1, 1, 1);
@@ -232,6 +235,7 @@ function makeOuterDistricts() {
       for (const ox of [-20, 20]) for (const oz of [-20, 20]) {
         const x = bx + ox, z = bz + oz;
         if (Math.abs(x) <= 330 && Math.abs(z) <= 330) continue;
+        if (landmarkBuildingSites.some(site => Math.hypot(x - site.x, z - site.z) < 44)) continue;
         const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
         const height = 8 + seed * (Math.abs(x) > 2800 || Math.abs(z) > 2800 ? 20 : 54);
         const industrial = Math.abs(x) > 3000 && Math.abs(z) > 1800;
@@ -521,48 +525,60 @@ async function loadExternalAssets() {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const loader = new GLTFLoader();
     const base = 'https://cdn.jsdelivr.net/gh/Hidencod/tge-assets@main/';
+    // Each model is downloaded once, then cloned into multiple world locations.
     const assets = [
-      { file: 'packs/prototype-kit/vehicle-convertible.glb', height: 1.8, x: -38, z: -165, yaw: Math.PI },
-      { file: 'packs/car-kit/truck.glb', height: 2.8, x: -48, z: -185, yaw: Math.PI },
-      { file: 'packs/nature-kit/tree-palm.glb', height: 10, x: 172, z: -160, yaw: 0 },
-      { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 42, x: 310, z: 310, yaw: 0 }
+      { file: 'packs/car-kit/sedan-sports.glb', height: 1.85, placements: [{x:-18,z:-125,yaw:Math.PI/2},{x:18,z:-245,yaw:-Math.PI/2}] },
+      { file: 'packs/car-kit/suv-luxury.glb', height: 2.05, placements: [{x:-18,z:125,yaw:Math.PI/2},{x:18,z:365,yaw:-Math.PI/2}] },
+      { file: 'packs/car-kit/hatchback-sports.glb', height: 1.75, placements: [{x:18,z:245,yaw:-Math.PI/2}] },
+      { file: 'packs/car-kit/truck.glb', height: 2.8, placements: [{x:-18,z:-365,yaw:Math.PI/2}] },
+      { file: 'packs/car-kit/taxi.glb', height: 2.0, placements: [{x:18,z:-485,yaw:-Math.PI/2}] },
+      { file: 'packs/nature-kit/tree-palmdetailedtall.glb', height: 12, placements: [{x:155,z:-160},{x:178,z:-150},{x:198,z:-170},{x:218,z:-150},{x:238,z:-170},{x:258,z:-150},{x:278,z:-170},{x:298,z:-150}] },
+      { file: 'packs/nature-kit/tree-palmbend.glb', height: 9, placements: [{x:145,z:-190},{x:185,z:-205},{x:225,z:-195},{x:265,z:-205}] },
+      { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 48, placements: [{...landmarkBuildingSites[0],yaw:0}] },
+      { file: 'packs/city-kit-commercial/building-skyscraper-c.glb', height: 56, placements: [{...landmarkBuildingSites[1],yaw:Math.PI/2}] },
+      { file: 'packs/city-kit-commercial/building-skyscraper-d.glb', height: 44, placements: [{...landmarkBuildingSites[2],yaw:Math.PI}] },
+      { file: 'packs/city-kit-commercial/building-skyscraper-e.glb', height: 52, placements: [{...landmarkBuildingSites[3],yaw:-Math.PI/2}] }
     ];
     await Promise.all(assets.map(asset => new Promise((resolve, reject) => {
       loader.load(base + asset.file, gltf => {
-        const model = gltf.scene;
-        const bounds = new THREE.Box3().setFromObject(model);
-        const size = bounds.getSize(new THREE.Vector3());
-        if (!size.y || !Number.isFinite(size.y)) { resolve(); return; }
-        const scale = asset.height / size.y;
-        model.scale.setScalar(scale);
-        model.rotation.y = asset.yaw;
-        model.updateMatrixWorld(true);
-        const scaledBounds = new THREE.Box3().setFromObject(model);
-        const scaledSize = scaledBounds.getSize(new THREE.Vector3());
-        const center = scaledBounds.getCenter(new THREE.Vector3());
-        model.position.set(asset.x - center.x, -scaledBounds.min.y, asset.z - center.z);
-        model.traverse(object => {
-          if (!object.isMesh) return;
-          object.castShadow = false;
-          object.receiveShadow = true;
-          if (object.material) {
-            const materials = Array.isArray(object.material) ? object.material : [object.material];
-            for (const material of materials) {
-              if ('roughness' in material) material.roughness = Math.max(.38, material.roughness ?? .7);
+        const source = gltf.scene;
+        asset.placements.forEach(place => {
+          const model = source.clone(true);
+          const bounds = new THREE.Box3().setFromObject(model);
+          const size = bounds.getSize(new THREE.Vector3());
+          if (!size.y || !Number.isFinite(size.y)) return;
+          const scale = asset.height / size.y;
+          model.scale.setScalar(scale);
+          model.rotation.y = place.yaw ?? 0;
+          model.updateMatrixWorld(true);
+          const scaledBounds = new THREE.Box3().setFromObject(model);
+          const scaledSize = scaledBounds.getSize(new THREE.Vector3());
+          const center = scaledBounds.getCenter(new THREE.Vector3());
+          model.position.set(place.x - center.x, -scaledBounds.min.y, place.z - center.z);
+          model.traverse(object => {
+            if (!object.isMesh) return;
+            object.castShadow = false;
+            object.receiveShadow = true;
+            if (object.material) {
+              const materials = Array.isArray(object.material) ? object.material : [object.material];
+              for (const material of materials) {
+                if ('roughness' in material) material.roughness = Math.max(.38, material.roughness ?? .7);
+              }
             }
+          });
+          world.add(model);
+          if (!asset.file.includes('/nature-kit/')) {
+            registerSolidZone({ x: place.x, z: place.z, hx: scaledSize.x / 2 + 1, hz: scaledSize.z / 2 + 1, height: scaledSize.y }, false);
           }
         });
-        world.add(model);
-        registerSolidZone({ x: asset.x, z: asset.z, hx: scaledSize.x / 2 + 1, hz: scaledSize.z / 2 + 1, height: scaledSize.y }, false);
         resolve();
       }, undefined, reject);
     })));
-    console.info('STREET STAR: 4 CC0 GLB assets loaded from Kenney packs.');
+    console.info('STREET STAR: 11 CC0 GLB model types loaded; 20+ 3D placements created.');
   } catch (error) {
     console.warn('STREET STAR: optional CC0 GLB assets could not be loaded; procedural models remain active.', error);
   }
 }
-
 // First driving challenge beacon.
 const missionRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, .22, 10, 48), new THREE.MeshStandardMaterial({ color: 0x62f0b2, emissive: 0x1d8f68, emissiveIntensity: 1.3, roughness: .3 }));
 missionRing.rotation.x = Math.PI / 2; missionRing.position.set(0, .35, -105); world.add(missionRing);
