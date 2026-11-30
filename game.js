@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
+import { VEHICLES, createGarageState, getVehicleTuning, purchaseVehicle, selectVehicle } from './vehicle-catalog.mjs';
 import { WORLD_SIZE, WORLD_HALF, clampToWorld, worldToMap } from './world-config.mjs';
 let RAPIER = null;
 let physicsWorld = null;
@@ -640,6 +641,7 @@ const properties = [
 ];
 let money = 2500, credits = 0, bitkoin = 120, owned = {}, missionDone = false;
 let engineLevel = 0, handlingLevel = 0, steeringSensitivity = 1;
+let garageState = createGarageState();
 let jacketColor = 0x263a3c, pantsColor = 0x202a32, hairColor = 0x29221e, hairStyle = 'short';
 let completedJobs = {}, activeJobId = null;
 const jobs = [
@@ -664,9 +666,10 @@ try {
   hairColor = Number.isInteger(saved.hairColor) ? saved.hairColor : hairColor;
   hairStyle = ['short','volume','slick'].includes(saved.hairStyle) ? saved.hairStyle : 'short';
   completedJobs = saved.completedJobs && typeof saved.completedJobs === 'object' ? saved.completedJobs : {};
+  garageState = createGarageState(saved);
 } catch {}
 function save() {
-  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle, completedJobs, fuelLevel })); } catch {}
+  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle, completedJobs, fuelLevel, ...garageState })); } catch {}
 }
 function updateWallet() {
   $('euros').textContent = fmt(money); $('credits').textContent = fmt(credits); $('btc').textContent = fmt(bitkoin);
