@@ -5,7 +5,7 @@ let RAPIER = null;
 let physicsWorld = null;
 let physicsReady = false;
 try {
-  const rapierModule = await Promise.race([import('rapier'), new Promise((_, reject) => setTimeout(() => reject(new Error('Rapier load timeout')), 9000))]);
+  const rapierModule = await Promise.race([import('rapier'), new Promise((_, reject) => setTimeout(() => reject(new Error('Rapier load timeout')), 4000))]);
   RAPIER = rapierModule.default ?? rapierModule;
   await RAPIER.init();
   physicsWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -102,12 +102,31 @@ const solidZones = [];
 const fmt = n => Math.round(n).toLocaleString('de-DE');
 const $ = id => document.getElementById(id);
 let gameStarted = false;
-$('startGame').addEventListener('click', () => {
-  gameStarted = true;
-  $('startScreen').style.display = 'none';
-  $('hud').style.display = 'block';
-  last = performance.now();
-  say('Willkommen in STREET STAR. Viel Spaß in der Stadt!');
+let worldBuilt = false;
+let startPending = false;
+$('startGame').addEventListener('click', async () => {
+  if (startPending || gameStarted) return;
+  startPending = true;
+  const startButton = $('startGame');
+  startButton.disabled = true;
+  startButton.textContent = 'WELT WIRD GELADEN …';
+  $('startScreen').classList.add('loading-world');
+  try {
+    await buildWorld();
+    worldBuilt = true;
+    gameStarted = true;
+    $('startScreen').style.display = 'none';
+    $('hud').style.display = 'block';
+    last = performance.now();
+    say('Willkommen in STREET STAR. Die 8-km-Welt ist bereit!');
+  } catch (error) {
+    console.error('STREET STAR world startup failed:', error);
+    startButton.disabled = false;
+    startButton.textContent = 'ERNEUT VERSUCHEN';
+    startPending = false;
+    $('startScreen').classList.remove('loading-world');
+    say('Die Welt konnte nicht geladen werden. Bitte erneut versuchen.');
+  }
 });
 $('startHow').addEventListener('click', () => say('Mobil: linker Joystick zum Lenken, rechts Gas/Bremse/Rückwärts. PC: WASD oder Pfeile, Leertaste bremst. E interagiert.'));
 const toast = $('toast');
@@ -413,10 +432,18 @@ function makeHouse(p) {
   p.marker = new THREE.Mesh(new THREE.TorusGeometry(1.35, .09, 8, 28), new THREE.MeshBasicMaterial({ color: owned[p.id] ? 0x83e7b6 : 0xf3d28b }));
   p.marker.rotation.x = Math.PI / 2; p.marker.position.set(p.x, .17, p.z + 8.5); world.add(p.marker);
 }
-makeRoads();
-makeOuterDistricts();
-makeCity();
-properties.forEach(makeHouse);
+async function buildWorld() {
+  if (worldBuilt) return;
+  const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+  makeRoads();
+  await yieldToBrowser();
+  makeOuterDistricts();
+  await yieldToBrowser();
+  makeCity();
+  await yieldToBrowser();
+  properties.forEach(makeHouse);
+  await yieldToBrowser();
+}
 
 // First driving challenge beacon.
 const missionRing = new THREE.Mesh(new THREE.TorusGeometry(3.2, .22, 10, 48), new THREE.MeshStandardMaterial({ color: 0x62f0b2, emissive: 0x1d8f68, emissiveIntensity: 1.3, roughness: .3 }));
