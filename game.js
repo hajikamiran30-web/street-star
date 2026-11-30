@@ -760,7 +760,9 @@ function buildCityChunk(cx,cz){
   for(let bx=-240;bx<=240;bx+=120)for(let bz=-240;bz<=240;bz+=120){
     for(const ox of [-24,24]){ const oz = citySeed(bx,bz,7)>.5 ? -24 : 24;
       const lx=bx+ox,lz=bz+oz,wx=cx*CITY_CHUNK_SIZE+lx,wz=cz*CITY_CHUNK_SIZE+lz;
-      if(Math.abs(wx)<46&&Math.abs(wz)<46)continue;
+      // Keep a clear starter-road corridor around the initial car spawn (0, 0, 15).
+      // Building footprints include collision padding, so the safe zone is wider than the car.
+      if(Math.abs(wx)<70&&Math.abs(wz)<88)continue;
       if(isWaterArea(wx,wz)||isAirportArea(wx,wz))continue;
       if(wx>1350&&wx<2350&&wz>-2200&&wz<-1050)continue;
       const seed=citySeed(wx,wz),style=Math.floor(citySeed(wx,wz,1)*5);
