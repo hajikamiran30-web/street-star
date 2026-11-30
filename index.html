@@ -43,6 +43,12 @@
 @media(max-width:720px){#startScreen{align-items:flex-end;padding:22px 18px max(22px,env(safe-area-inset-bottom))}.start-wrap{grid-template-columns:1fr;gap:18px}.start-logo{font-size:clamp(52px,16vw,76px);margin:13px 0}.start-tagline{font-size:13px}.start-meta{margin-top:15px}.start-card{padding:19px;border-radius:18px}.start-card p{margin-bottom:14px}.start-features{margin-top:13px}.start-footer{margin-top:12px}}
 body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.62) saturate(.82)}
 
+
+/* Keep the complete HUD and touch controls above the WebGL canvas on iOS Safari. */
+#hud{z-index:10;isolation:isolate}
+.drive-controls{z-index:12;pointer-events:none}
+.stick-base,.pedals,.pedal{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#hud button{touch-action:manipulation}
 </style>
 </head>
 <body>
