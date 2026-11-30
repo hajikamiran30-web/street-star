@@ -326,6 +326,50 @@ function makeWorldLandmarks() {
   box(secondPlane,2.1,1.35,27,planePaint,0,0,0);box(secondPlane,31,.32,4.2,planePaint,0,-.12,-1);box(secondPlane,7,.25,3.2,planePaint,0,.65,11);
   for(const side of [-1,1]){const engine=cylinder(secondPlane,.48,.48,2.4,trim,side*7,-.65,-1,16);engine.rotation.x=Math.PI/2;}
   box(airport,250,.16,54,mat(0x303b40),-300,.12,270,false);
+
+  // Reference expansion: U-shaped international terminal, central ATC tower and 12 gate aircraft.
+  const apronMat=mat(0x707b7e,.92), terminalWall=mat(0xc4ccca,.72), roofMat=mat(0x879497,.62,.18);
+  box(airport,270,.22,180,apronMat,95,.12,270,false);
+  // U-shaped terminal wings face the apron; the open side faces the runway.
+  box(airport,230,18,24,terminalWall,95,9,175);
+  box(airport,24,18,150,terminalWall,-8,9,250);
+  box(airport,24,18,150,terminalWall,198,9,250);
+  box(airport,220,2,28,roofMat,95,19,175);
+  box(airport,28,2,148,roofMat,-8,19,250);
+  box(airport,28,2,148,roofMat,198,19,250);
+  box(airport,214,11,1.2,terminalGlass,95,10,162,false,false);
+  for(let x=-5;x<=195;x+=20) box(airport,1.2,10,.4,trim,x,10,161.2,false,false);
+  // Tall cylindrical control tower in the terminal courtyard.
+  cylinder(airport,8,11,38,mat(0x9ca8a9,.48,.22),95,38,255,20);
+  cylinder(airport,12,12,3,roofMat,95,57,255,20);
+  cylinder(airport,9,9,8,terminalGlass,95,62,255,20);
+  cylinder(airport,10,10,1.4,trim,95,66.5,255,20);
+  // Second long terminal with a shallow wave-like roof silhouette.
+  box(airport,310,13,26,terminalWall,95,7,510);
+  box(airport,300,1.4,22,terminalGlass,95,14,510,false,false);
+  for(let x=-55;x<=245;x+=30){
+    const wave=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),roofMat);
+    wave.scale.set(18,3.8,16); wave.position.set(x,17,510); airport.add(wave);
+  }
+  // Parallel runway on the west side, with centreline and threshold bars.
+  box(airport,820,.3,88,runway,-590,.12,40,false);
+  for(let z=-350;z<=430;z+=34) box(airport,3,.04,10,marking,-590,.31,z,false);
+  for(const z of [-385,465]) for(let x=-620;x<=-560;x+=12) box(airport,2,.04,18,marking,x,.31,z,false);
+  // A compact reusable passenger aircraft model; 12 aircraft are placed at gates and apron stands.
+  function addGateAircraft(x,z,rotation=0){
+    const plane=new THREE.Group(); plane.position.set(x,1.1,z); plane.rotation.y=rotation; airport.add(plane);
+    box(plane,2.4,1.55,36,planePaint,0,0,0);
+    box(plane,39,.42,5.4,planePaint,0,-.18,-1);
+    box(plane,9,.3,4,planePaint,0,.9,14);
+    box(plane,.55,5,4.2,planeStripe,0,2.5,15);
+    box(plane,1.6,.65,4,mat(0x172b33,.16,.3),0,.38,-15,false,false);
+    for(const side of [-1,1]){
+      const engine=cylinder(plane,.72,.72,3.4,trim,side*9,-.85,-1,16);engine.rotation.x=Math.PI/2;
+      const wheel=cylinder(plane,.16,.16,1.1,trim,side*2.2,-1.15,-7,8);wheel.rotation.x=Math.PI/2;
+    }
+  }
+  [[-5,205,Math.PI/2],[35,205,Math.PI/2],[75,205,Math.PI/2],[115,205,Math.PI/2],[155,205,Math.PI/2],[195,205,Math.PI/2],
+   [-5,300,-Math.PI/2],[35,300,-Math.PI/2],[75,300,-Math.PI/2],[115,300,-Math.PI/2],[155,300,-Math.PI/2],[195,300,-Math.PI/2]].forEach(p=>addGateAircraft(p[0],p[1],p[2]));
   // Coastal freight port, container stacks and a gantry crane.
   const port=new THREE.Group(); port.position.set(2780,0,520); world.add(port);
   const dock=mat(0x60696b), craneMat=mat(0xd8b34e,.55,.3);
