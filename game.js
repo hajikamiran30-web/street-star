@@ -213,6 +213,23 @@ function makeRoads() {
   verticalDashes.instanceMatrix.needsUpdate = true;
   horizontalDashes.instanceMatrix.needsUpdate = true;
   world.add(verticalDashes, horizontalDashes);
+  // Neon lane-edge strips: emissive instanced meshes keep draw calls low on mobile.
+  const neonCyan = new THREE.MeshStandardMaterial({color:0x00eaff,emissive:0x00a9c8,emissiveIntensity:.72,roughness:.38,metalness:.18});
+  const neonPink = new THREE.MeshStandardMaterial({color:0xff007f,emissive:0x9d004c,emissiveIntensity:.62,roughness:.4,metalness:.12});
+  const edgeGeometry = new THREE.BoxGeometry(.22,.075,WORLD_SIZE);
+  const crossEdgeGeometry = new THREE.BoxGeometry(WORLD_SIZE,.075,.22);
+  const cyanVertical = new THREE.InstancedMesh(edgeGeometry,neonCyan,roadLines.length);
+  const pinkVertical = new THREE.InstancedMesh(edgeGeometry,neonPink,roadLines.length);
+  const cyanHorizontal = new THREE.InstancedMesh(crossEdgeGeometry,neonCyan,roadLines.length);
+  const pinkHorizontal = new THREE.InstancedMesh(crossEdgeGeometry,neonPink,roadLines.length);
+  roadLines.forEach((p,i)=>{
+    dummy.position.set(p-7.15,.12,0);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();cyanVertical.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(p+7.15,.12,0);dummy.updateMatrix();pinkVertical.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(0,.12,p-7.15);dummy.updateMatrix();cyanHorizontal.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(0,.12,p+7.15);dummy.updateMatrix();pinkHorizontal.setMatrixAt(i,dummy.matrix);
+  });
+  [cyanVertical,pinkVertical,cyanHorizontal,pinkHorizontal].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;world.add(mesh);});
+
   for (let x = -270; x <= 270; x += 60) for (let z = -270; z <= 270; z += 60) {
     for (const side of [-1, 1]) {
       const px = x + side * 12.2, pz = z + 12.2;
@@ -498,6 +515,16 @@ function makeCity() {
     (o,p)=>{ o.position.set(p.x,p.y,p.z); });
   addInstances(signs, new THREE.BoxGeometry(5.5,.42,.34), mat(0x263b3d),
     (o,p)=>{ o.position.set(p.x,3.05,p.z); });
+  // Glowing storefront signage in the arcade palette.
+  const signColors=[0xff007f,0x00eaff,0xb537f2];
+  signColors.forEach((color,index)=>{
+    const selected=signs.filter((_,i)=>i%3===index);
+    if(!selected.length)return;
+    const glow=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.78,roughness:.34,metalness:.08});
+    addInstances(selected,new THREE.BoxGeometry(4.7,.12,.16),glow,
+      (o,p)=>{o.position.set(p.x,3.05,p.z+.19);});
+  });
+
   addInstances(roofUnits, new THREE.BoxGeometry(2.8,1.1,2.4), mat(0x555e61,.7,.25),
     (o,p)=>{ o.position.set(p.x,p.y,p.z); });
   addInstances(parks, new THREE.BoxGeometry(22,.25,22), grass,
