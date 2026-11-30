@@ -115,34 +115,7 @@ let startPending = false;
 const CITY_CHUNK_SIZE = 600;
 const CITY_LOAD_RADIUS = mobilePerformanceMode ? 0 : 1;
 // streaming state declared above to avoid early-access errors
-$('startGame').addEventListener('click', async () => {
-  if (startPending || gameStarted) return;
-  startPending = true;
-  startEngineAudio();
-  const startButton = $('startGame');
-  startButton.disabled = true;
-  startButton.textContent = 'WELT WIRD GELADEN …';
-  $('startScreen').classList.add('loading-world');
-  try {
-    await buildWorld();
-    worldBuilt = true;
-    introScene.visible = false;
-    world.visible = true; interior.visible = false; car.visible = true;
-    camera.position.set(0, 7.5, 28); camera.lookAt(0, 1, -8);
-    gameStarted = true;
-    $('startScreen').style.display = 'none';
-    $('hud').style.display = 'block';
-    frameTimestamp = performance.now();
-    say('Willkommen in STREET STAR. Die Startstadt ist geladen – weitere Stadtteile entstehen beim Fahren.');
-  } catch (error) {
-    console.error('STREET STAR world startup failed:', error);
-    startButton.disabled = false;
-    startButton.textContent = 'ERNEUT VERSUCHEN';
-    startPending = false;
-    $('startScreen').classList.remove('loading-world');
-    say('Ladefehler: ' + (error && error.message ? error.message : String(error)).slice(0,150));
-  }
-});
+
 $('startHow').addEventListener('click', () => say('Mobil: linker Joystick zum Lenken, rechts Gas/Bremse/Rückwärts. PC: WASD oder Pfeile, Leertaste bremst. E interagiert.'));
 $('startBugReport').onclick = () => window.open('https://github.com/hajikamiran30-web/street-star/issues/new?template=bug_report.md','_blank','noopener');
 $('menuToggle').addEventListener('click',()=>{$('menu').classList.toggle('open');});
@@ -1729,6 +1702,37 @@ function updateEngineAudio(){
 let lastAutosave=0;
 function animate(now) {
   requestAnimationFrame(animate);
+
+// Register the start action only after every game object and state variable exists.
+$('startGame').addEventListener('click', async () => {
+  if (startPending || gameStarted) return;
+  startPending = true;
+  startEngineAudio();
+  const startButton = $('startGame');
+  startButton.disabled = true;
+  startButton.textContent = 'WELT WIRD GELADEN …';
+  $('startScreen').classList.add('loading-world');
+  try {
+    await buildWorld();
+    worldBuilt = true;
+    introScene.visible = false;
+    world.visible = true; interior.visible = false; car.visible = true;
+    camera.position.set(0, 7.5, 28); camera.lookAt(0, 1, -8);
+    gameStarted = true;
+    $('startScreen').style.display = 'none';
+    $('hud').style.display = 'block';
+    frameTimestamp = performance.now();
+    say('Willkommen in STREET STAR. Die Startstadt ist geladen – weitere Stadtteile entstehen beim Fahren.');
+  } catch (error) {
+    console.error('STREET STAR world startup failed:', error);
+    startButton.disabled = false;
+    startButton.textContent = 'ERNEUT VERSUCHEN';
+    startPending = false;
+    $('startScreen').classList.remove('loading-world');
+    say('Ladefehler: ' + (error && error.message ? error.message : String(error)).slice(0,150));
+  }
+});
+
   const dt = Math.min((now - frameTimestamp) / 1000, .04); frameTimestamp = now;
   hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
   if(rainDrops.visible){const p=rainGeo.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*24;if(p[i+1]<0){p[i+1]=36;p[i]=(Math.random()-.5)*95;p[i+2]=(Math.random()-.5)*95;}}rainGeo.attributes.position.needsUpdate=true;rainDrops.position.set(car.position.x,0,car.position.z);}
