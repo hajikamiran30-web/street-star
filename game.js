@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
 import { WORLD_SIZE, WORLD_HALF, clampToWorld, worldToMap } from './world-config.mjs';
+import RAPIER from 'rapier';
+await RAPIER.init();
+const physicsWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(WORLD_HALF, .25, WORLD_HALF).setTranslation(0, -.25, 0));
 
 /* STREET STAR — procedural city + drivable car + purchasable walk-through homes.
    This is a browser prototype: all geometry is generated locally and saved ownership is per device. */
@@ -78,6 +82,11 @@ const SOLID_CELL_SIZE = 120;
 const solidZoneBuckets = new Map();
 function registerSolidZone(zone) {
   solidZones.push(zone);
+  const halfHeight = Math.max(2.5, (zone.height || 18) / 2);
+  physicsWorld.createCollider(
+    RAPIER.ColliderDesc.cuboid(zone.hx, halfHeight, zone.hz)
+      .setTranslation(zone.x, halfHeight, zone.z)
+  );
   const key = Math.floor(zone.x / SOLID_CELL_SIZE) + ':' + Math.floor(zone.z / SOLID_CELL_SIZE);
   if (!solidZoneBuckets.has(key)) solidZoneBuckets.set(key, []);
   solidZoneBuckets.get(key).push(zone);
@@ -150,7 +159,7 @@ function makeOuterDistricts() {
     const depth = isIndustrial ? 31 : 24;
     const color = isIndustrial ? 0x777e80 : [0x89969a,0x9b9b8e,0x6f858b,0xb0a99b][Math.floor(seed * 4)];
     positions.push({ x, z, height, width, depth, color });
-    registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2 });
+    registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2, height });
   }
   const buildings = new THREE.InstancedMesh(geometry, material, positions.length);
   const dummy = new THREE.Object3D();
@@ -198,7 +207,7 @@ function makeCity() {
     }
     const w = 12 + Math.random() * 5, d = 12 + Math.random() * 5, h = 9 + Math.random() * 25;
     const building = box(world, w, h, d, cityMaterials[Math.floor(Math.random() * cityMaterials.length)], x, h / 2 + .2, z);
-    registerSolidZone({ x, z, hx: w / 2 + 1.1, hz: d / 2 + 1.1 });
+    registerSolidZone({ x, z, hx: w / 2 + 1.1, hz: d / 2 + 1.1, height: h });
     box(world, w + .25, 0.35, d + .25, mat(0x42494b), x, h + .35, z);
     // Recessed-looking window strips on both visible facades.
     for (let y = 2.6; y < h - 1; y += 3.1) {
@@ -310,7 +319,7 @@ function makeHouse(p) {
   const wall = mat(baseColor, .83), roof = mat(0x343b3c, .9), frame = mat(0x292f31, .55, .1);
   box(group, 19, .45, 20, concrete, 0, .23, 0, false);
   box(group, 15.5, 5.6, 13, wall, 0, 3.05, -1.2);
-  registerSolidZone({ x: p.x, z: p.z - 1.2, hx: 8.2, hz: 6.9 });
+  registerSolidZone({ x: p.x, z: p.z - 1.2, hx: 8.2, hz: 6.9, height: 6 });
   box(group, 16, .45, 13.5, roof, 0, 5.95, -1.2);
   // Front porch and entrance.
   box(group, 5.4, .18, 3.6, concrete, 0, .25, 7.1, false);
@@ -441,6 +450,19 @@ for (const side of [-1, 1]) {
   leg.position.set(side * .16, .48, 0); avatar.add(leg);
   box(avatar, .28, .14, .48, shoes, side * .16, .12, -.08);
 }
+
+// Rapier 3D character and vehicle collision controllers.
+const avatarCollider = physicsWorld.createCollider(
+  RAPIER.ColliderDesc.capsule(.58, .34).setTranslation(10000, 1, 10000)
+);
+const avatarController = physicsWorld.createCharacterController(.025);
+avatarController.setMaxSlopeClimbAngle(Math.PI / 3);
+avatarController.enableAutostep(.35, .2, true);
+const carCollider = physicsWorld.createCollider(
+  RAPIER.ColliderDesc.cuboid(1.12, .82, 2.42).setTranslation(car.position.x, .82, car.position.z)
+);
+const carController = physicsWorld.createCharacterController(.035);
+carController.setApplyImpulsesToDynamicBodies(true);
 
 const keys = { gas: false, brake: false, reverse: false, left: false, right: false };
 const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, pointer: null };
@@ -604,6 +626,8 @@ $('homeExit').onclick = () => {
   $('vehicleMode').textContent = 'AUSSTEIGEN';
   interior.visible = false; world.visible = true; car.visible = true;
   car.position.set(activeProperty.x, 0, activeProperty.z + 12);
+  carCollider.setTranslation({ x: car.position.x, y: .82, z: car.position.z }, true);
+  avatarCollider.setTranslation({ x: 10000, y: 1, z: 10000 }, true);
   heading = Math.PI; car.rotation.y = heading; speed = 0;
   vehicleState.speed = 0; vehicleState.heading = heading;
   vehicleState.x = car.position.x; vehicleState.z = car.position.z;
@@ -616,6 +640,7 @@ function interact() {
   if (inside) return;
   if (onFoot && !nearest && avatar.position.distanceTo(car.position) < 4.8) {
     onFoot = false; avatar.visible = false; car.visible = true;
+    avatarCollider.setTranslation({ x: 10000, y: 1, z: 10000 }, true);
     car.rotation.y = heading; speed = 0;
     vehicleState.speed = 0; vehicleState.heading = heading;
     vehicleState.x = car.position.x; vehicleState.z = car.position.z;
@@ -634,12 +659,14 @@ $('vehicleMode').onclick = () => {
     car.visible = true; avatar.visible = true;
     const sideOffset = new THREE.Vector3(-1.8, 0, .2).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
     avatar.position.copy(car.position).add(sideOffset); avatar.rotation.y = heading;
+    avatarCollider.setTranslation({ x: avatar.position.x, y: 1, z: avatar.position.z }, true);
     $('vehicleMode').textContent = 'EINSTEIGEN';
     $('hint').textContent = 'Joystick: links/rechts drehen, hoch/runter laufen. Gehe zur Haustür.';
     say('Ausgestiegen. Gehe zu einem Haus und interagiere an der Tür.');
   } else {
     if (avatar.position.distanceTo(car.position) > 4.8) { say('Gehe näher an dein Auto, um einzusteigen.'); return; }
     onFoot = false; avatar.visible = false; car.visible = true;
+    avatarCollider.setTranslation({ x: 10000, y: 1, z: 10000 }, true);
     $('vehicleMode').textContent = 'AUSSTEIGEN';
     $('hint').textContent = 'Touch: lenken, Gas und Bremse. Am PC: WASD / Pfeiltasten.';
     say('Du sitzt wieder im Auto.');
@@ -741,20 +768,14 @@ function updateWorld(dt) {
     const walkMove = (keys.gas ? 1 : 0) - ((keys.brake || keys.reverse) ? 1 : 0) || touch.move;
     heading -= walkTurn * dt * 1.75;
     avatar.rotation.y = heading;
-    avatar.position.x -= Math.sin(heading) * walkMove * dt * 3.4;
-    avatar.position.z -= Math.cos(heading) * walkMove * dt * 3.4;
-    avatar.position.x = clampToWorld(avatar.position.x);
-    avatar.position.z = clampToWorld(avatar.position.z);
-    // Capsule-like player footprint: stop at building walls and slide along them.
-    for (const zone of nearbySolidZones(avatar.position.x, avatar.position.z)) {
-      const halfX = zone.hx + .42, halfZ = zone.hz + .42;
-      const dx = avatar.position.x - zone.x, dz = avatar.position.z - zone.z;
-      const overlapX = halfX - Math.abs(dx), overlapZ = halfZ - Math.abs(dz);
-      if (overlapX > 0 && overlapZ > 0) {
-        if (overlapX < overlapZ) avatar.position.x = zone.x + Math.sign(dx || 1) * (halfX + .02);
-        else avatar.position.z = zone.z + Math.sign(dz || 1) * (halfZ + .02);
-      }
-    }
+    const desiredFootX = -Math.sin(heading) * walkMove * dt * 3.4;
+    const desiredFootZ = -Math.cos(heading) * walkMove * dt * 3.4;
+    avatarCollider.setTranslation({ x: avatar.position.x, y: 1, z: avatar.position.z }, true);
+    avatarController.computeColliderMovement(avatarCollider, { x: desiredFootX, y: 0, z: desiredFootZ });
+    const footMove = avatarController.computedMovement();
+    avatar.position.x = clampToWorld(avatar.position.x + footMove.x);
+    avatar.position.z = clampToWorld(avatar.position.z + footMove.z);
+    avatarCollider.setTranslation({ x: avatar.position.x, y: 1, z: avatar.position.z }, true);
     const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
     const footOffset = new THREE.Vector3(0, 3.5, 6.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
     camera.position.lerp(footTarget.clone().add(footOffset), 1 - Math.pow(.001, dt));
@@ -789,24 +810,23 @@ function updateWorld(dt) {
   car.rotation.y = heading;
   frontWheels.forEach(w => { w.rotation.y = -vehicleState.steerAngle; });
   wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
-  // Keep the vehicle out of building footprints and inside the playable district.
-  for (const zone of nearbySolidZones(car.position.x, car.position.z)) {
-    const halfX = zone.hx + 1.25, halfZ = zone.hz + 2.25;
-    const dx = car.position.x - zone.x, dz = car.position.z - zone.z;
-    const overlapX = halfX - Math.abs(dx), overlapZ = halfZ - Math.abs(dz);
-    if (overlapX > 0 && overlapZ > 0) {
-      // Resolve along the shallowest penetration and push AWAY from the obstacle.
-      if (overlapX < overlapZ) car.position.x = zone.x + Math.sign(dx || (previousX - zone.x) || 1) * (halfX + .02);
-      else car.position.z = zone.z + Math.sign(dz || (previousZ - zone.z) || 1) * (halfZ + .02);
-      speed = 0;
-      vehicleState.speed = 0;
-      vehicleState.x = car.position.x; vehicleState.z = car.position.z;
-    }
+  // Rapier's swept character controller resolves the car's oriented collider against 3D building shapes.
+  const desiredCarX = vehicleState.x - previousX;
+  const desiredCarZ = vehicleState.z - previousZ;
+  carCollider.setTranslation({ x: previousX, y: .82, z: previousZ }, true);
+  carCollider.setRotation({ x: 0, y: Math.sin(heading * .5), z: 0, w: Math.cos(heading * .5) }, true);
+  carController.computeColliderMovement(carCollider, { x: desiredCarX, y: 0, z: desiredCarZ });
+  const correctedCarMove = carController.computedMovement();
+  car.position.x = clampToWorld(previousX + correctedCarMove.x);
+  car.position.z = clampToWorld(previousZ + correctedCarMove.z);
+  const blockedDistance = Math.hypot(desiredCarX - correctedCarMove.x, desiredCarZ - correctedCarMove.z);
+  if (blockedDistance > .025) {
+    const impact = Math.abs(speed);
+    speed *= impact > 12 ? -.16 : .08;
+    vehicleState.speed = speed;
   }
   vehicleState.x = car.position.x; vehicleState.z = car.position.z;
-  car.position.x = clampToWorld(car.position.x);
-  car.position.z = clampToWorld(car.position.z);
-  vehicleState.x = car.position.x; vehicleState.z = car.position.z;
+  carCollider.setTranslation({ x: car.position.x, y: .82, z: car.position.z }, true);
   const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
   const off = offsets[camMode].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
   const target = car.position.clone().add(new THREE.Vector3(0, 1.0, 0));
