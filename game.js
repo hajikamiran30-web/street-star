@@ -222,26 +222,26 @@ function makeRoads() {
   }
 }
 function makeOuterDistricts() {
-  // 8-km map: build instanced districts in 1-km chunks for frustum culling.
+  // 8-km map: each 120-m road block gets four buildings, grouped into 1-km render chunks.
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .88 });
   const chunks = new Map();
-  for (let x = -WORLD_HALF + 50; x <= WORLD_HALF - 50; x += 60) {
-    for (let z = -WORLD_HALF + 50; z <= WORLD_HALF - 50; z += 60) {
-      if (Math.abs(x) <= 330 && Math.abs(z) <= 330) continue;
-      const roadOffsetX = ((x + WORLD_HALF - 20) % 120 + 120) % 120;
-      const roadOffsetZ = ((z + WORLD_HALF - 20) % 120 + 120) % 120;
-      if (Math.min(roadOffsetX, 120 - roadOffsetX) < 20 || Math.min(roadOffsetZ, 120 - roadOffsetZ) < 20) continue;
-      const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
-      const height = 8 + seed * (Math.abs(x) > 2800 || Math.abs(z) > 2800 ? 20 : 54);
-      const industrial = Math.abs(x) > 3000 && Math.abs(z) > 1800;
-      const width = industrial ? 31 : 24;
-      const depth = industrial ? 31 : 24;
-      const color = industrial ? 0x777e80 : [0x89969a,0x9b9b8e,0x6f858b,0xb0a99b][Math.floor(seed * 4)];
-      const key = Math.floor((x + WORLD_HALF) / 1000) + ':' + Math.floor((z + WORLD_HALF) / 1000);
-      if (!chunks.has(key)) chunks.set(key, []);
-      chunks.get(key).push({ x, z, height, width, depth, color });
-      registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2, height }, false);
+  for (let bx = -WORLD_HALF + 80; bx <= WORLD_HALF - 80; bx += 120) {
+    for (let bz = -WORLD_HALF + 80; bz <= WORLD_HALF - 80; bz += 120) {
+      for (const ox of [-20, 20]) for (const oz of [-20, 20]) {
+        const x = bx + ox, z = bz + oz;
+        if (Math.abs(x) <= 330 && Math.abs(z) <= 330) continue;
+        const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+        const height = 8 + seed * (Math.abs(x) > 2800 || Math.abs(z) > 2800 ? 20 : 54);
+        const industrial = Math.abs(x) > 3000 && Math.abs(z) > 1800;
+        const width = industrial ? 28 : 24;
+        const depth = industrial ? 28 : 24;
+        const color = industrial ? 0x777e80 : [0x89969a,0x9b9b8e,0x6f858b,0xb0a99b][Math.floor(seed * 4)];
+        const key = Math.floor((x + WORLD_HALF) / 1000) + ':' + Math.floor((z + WORLD_HALF) / 1000);
+        if (!chunks.has(key)) chunks.set(key, []);
+        chunks.get(key).push({ x, z, height, width, depth, color });
+        registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2, height }, false);
+      }
     }
   }
   const dummy = new THREE.Object3D();
