@@ -1702,10 +1702,6 @@ function updateEngineAudio(){
   engineAudio.filter.frequency.setTargetAtTime(260+rpm*.12,now,.1);
 }
 
-let lastAutosave=0;
-function animate(now) {
-  requestAnimationFrame(animate);
-
 // Register the start action only after every game object and state variable exists.
 $('startGame').addEventListener('click', async () => {
   if (startPending || gameStarted) return;
@@ -1735,6 +1731,10 @@ $('startGame').addEventListener('click', async () => {
     say('Ladefehler: ' + (error && error.message ? error.message : String(error)).slice(0,150));
   }
 });
+
+let lastAutosave=0;
+function animate(now) {
+  requestAnimationFrame(animate);
 
   const dt = Math.min((now - frameTimestamp) / 1000, .04); frameTimestamp = now;
   hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
