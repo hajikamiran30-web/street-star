@@ -5,7 +5,7 @@ let RAPIER = null;
 let physicsWorld = null;
 let physicsReady = false;
 try {
-  const rapierModule = await import('rapier');
+  const rapierModule = await Promise.race([import('rapier'), new Promise((_, reject) => setTimeout(() => reject(new Error('Rapier load timeout')), 9000))]);
   RAPIER = rapierModule.default ?? rapierModule;
   await RAPIER.init();
   physicsWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
