@@ -121,6 +121,19 @@ html,body{background:#090612;color:#f8f5ff}
 .pedal.down{filter:brightness(1.45);box-shadow:0 0 22px currentColor}
 #hazardToggle.active{border-color:var(--neon-yellow);color:var(--neon-yellow);background:rgba(55,35,8,.95)}
 @media(max-width:430px){.stats{max-width:235px}.pill{border-radius:10px}}
+
+/* Compact D / N / R gear selector */
+.gear-selector{gap:5px;padding:6px 8px;border-radius:10px}
+.gear-caption{font-size:7px;letter-spacing:1.1px}
+.gear-options{gap:4px}
+.gear-option{width:23px;height:23px;min-width:23px;padding:0;border-radius:6px;font-size:9px;line-height:1;font-weight:900}
+.gear-option.active{box-shadow:0 0 9px rgba(255,230,0,.4)}
+@media(max-width:430px){
+ .gear-selector{bottom:15px;gap:4px;padding:5px 6px}
+ .gear-caption{font-size:6px;letter-spacing:.9px}
+ .gear-options{gap:3px}
+ .gear-option{width:20px;height:20px;min-width:20px;font-size:8px;border-radius:5px}
+}
 </style>
 </head>
 <body>
