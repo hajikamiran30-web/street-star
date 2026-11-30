@@ -123,7 +123,7 @@ const CITY_CHUNK_SIZE = 600;
 const CITY_LOAD_RADIUS = mobilePerformanceMode ? 0 : 1;
 // streaming state declared above to avoid early-access errors
 
-$('startHow').addEventListener('click', () => say('Mobil: linker Joystick zum Lenken, rechts Gas/Bremse/Rückwärts. PC: WASD oder Pfeile, Leertaste bremst. E interagiert.'));
+$('startHow').addEventListener('click', () => say('HANDY: Lenkrad links drehen, GAS rechts gedrückt halten. D = vorwärts, N = Leerlauf, R = rückwärts. PC: W/A/S/D oder Pfeile, Leertaste bremst. E interagiert.'));
 $('startBugReport').onclick = () => window.open('https://github.com/hajikamiran30-web/street-star/issues/new?template=bug_report.md','_blank','noopener');
 $('menuToggle').addEventListener('click',()=>{$('menu').classList.toggle('open');});
 $('menuDrawer').addEventListener('click',e=>{if(e.target.closest('button')&&e.target.id!=='menuToggle')$('menu').classList.remove('open');});
@@ -1493,6 +1493,11 @@ function bindPedal(id, key) {
   ['pointerup','pointercancel','lostpointercapture'].forEach(type => button.addEventListener(type, release));
   addEventListener('pointerup', release, { passive: true });
   addEventListener('pointercancel', release, { passive: true });
+  // iOS Safari fallback: keep pedals responsive even if pointer capture is interrupted.
+  button.addEventListener('touchstart', e => { e.preventDefault(); set(true); }, { passive: false });
+  button.addEventListener('touchend', e => { e.preventDefault(); set(false); }, { passive: false });
+  button.addEventListener('touchcancel', () => set(false), { passive: true });
+  button.addEventListener('contextmenu', e => e.preventDefault());
 }
 bindPedal('gasPedal', 'gas');
 bindPedal('brakePedal', 'brake');
