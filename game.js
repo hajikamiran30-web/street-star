@@ -702,7 +702,7 @@ function buildCityChunk(cx,cz){
       box(group,CITY_CHUNK_SIZE,.22,.24,0,.14,p+side*7.2,false);
     }
   }
-  const buildings=[],front=[],side=[],roofs=[],trees=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[];
+  const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[];
   for(let bx=-240;bx<=240;bx+=120)for(let bz=-240;bz<=240;bz+=120){
     for(const ox of [-24,24]){ const oz = citySeed(bx,bz,7)>.5 ? -24 : 24;
       const lx=bx+ox,lz=bz+oz,wx=cx*CITY_CHUNK_SIZE+lx,wz=cz*CITY_CHUNK_SIZE+lz;
@@ -742,7 +742,13 @@ function buildCityChunk(cx,cz){
         roofEquipment.push({x:lx+w*.22,y:h+.65,z:lz+d*.18});
       }
     }
-    if(citySeed(cx*600+bx,cz*600+bz,4)>.52)trees.push({x:bx+citySeed(bx,bz,5)*24-12,z:bz+citySeed(bx,bz,6)*24-12});
+    if(citySeed(cx*600+bx,cz*600+bz,4)>.52){
+      const treeX=bx+citySeed(bx,bz,5)*24-12,treeZ=bz+citySeed(bx,bz,6)*24-12;
+      const globalX=cx*CITY_CHUNK_SIZE+treeX,globalZ=cz*CITY_CHUNK_SIZE+treeZ;
+      const besideWater=globalX>760||lakeZones.some(lake=>((globalX-lake.x)/220)**2+((globalZ-lake.z)/170)**2<1);
+      if(besideWater)palms.push({x:treeX,z:treeZ,scale:.82+citySeed(bx,bz,8)*.34,lean:(citySeed(bx,bz,9)-.5)*.12});
+      else trees.push({x:treeX,z:treeZ});
+    }
   }
   const dummy=new THREE.Object3D();
   const add=(items,geo,material,fn,colors=false)=>{
@@ -765,6 +771,25 @@ function buildCityChunk(cx,cz){
   add(roofEquipment,new THREE.BoxGeometry(2.2,1.8,1.8),mat(0x596366,.72,.24),(o,p)=>o.position.set(p.x,p.y,p.z));
   add(trees,new THREE.CylinderGeometry(.22,.32,3,7),wood,(o,p)=>o.position.set(p.x,1.5,p.z));
   add(trees,new THREE.IcosahedronGeometry(2.1,1),leaf,(o,p)=>{o.position.set(p.x,4,p.z);o.scale.set(1.1,1.2,1.1);});
+  // Coastal palms: tapered trunks, a crown and individually oriented fronds.
+  if(palms.length){
+    add(palms,new THREE.CylinderGeometry(.16,.34,5.2,7,2),wood,(o,p)=>{o.position.set(p.x,2.55*p.scale,p.z);o.scale.set(p.scale,p.scale,p.scale);o.rotation.z=p.lean;});
+    add(palms,new THREE.SphereGeometry(.34,8,7),mat(0x5c4a2d,.9),(o,p)=>{o.position.set(p.x,5.05*p.scale,p.z);o.scale.setScalar(p.scale);});
+    const fronds=[];
+    for(const palm of palms)for(let k=0;k<8;k++){
+      const angle=k*Math.PI/4+citySeed(palm.x,palm.z,k)*.18;
+      const length=3.45*palm.scale,dx=Math.cos(angle)*.88,dz=Math.sin(angle)*.88,dy=-.42;
+      fronds.push({x:palm.x+dx*length*.5,y:5.05*palm.scale+dy*length*.5,z:palm.z+dz*length*.5,dx,dy,dz,scale:palm.scale});
+    }
+    const frondMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.035,.13,3.45,5,1),new THREE.MeshStandardMaterial({color:0x286744,roughness:.88,side:THREE.DoubleSide}),fronds.length);
+    const frondAxis=new THREE.Vector3(0,1,0),frondDirection=new THREE.Vector3();
+    fronds.forEach((p,i)=>{
+      dummy.position.set(p.x,p.y,p.z);frondDirection.set(p.dx,p.dy,p.dz).normalize();
+      dummy.quaternion.setFromUnitVectors(frondAxis,frondDirection);dummy.scale.set(p.scale,p.scale,p.scale);
+      dummy.updateMatrix();frondMesh.setMatrixAt(i,dummy.matrix);
+    });
+    frondMesh.instanceMatrix.needsUpdate=true;frondMesh.castShadow=false;group.add(frondMesh);
+  }
   cityChunks.set(key,{group,zones:localZones,cx,cz});
 }
 function removeCityChunk(key,chunk){
@@ -1095,6 +1120,15 @@ for (const x of [-.72, .72]) {
   box(car, .5, .08, .1, trim, x, .72, -2.35, false);
 }
 box(car, 1.05, .18, .1, trim, 0, .73, -2.38, false);
+// Detailed front fascia, grille mesh and functional-looking rear light clusters.
+box(car,1.18,.34,.075,carbon,0,.91,-2.365,false);
+for(let slat=0;slat<4;slat++)box(car,1.02,.025,.035,alloy,0,.79+slat*.075,-2.414,false);
+for(const side of [-1,1]){
+  box(car,.16,.12,.08,headMat,side*.72,.88,-2.405,false);
+  box(car,.34,.07,.07,tailMat,side*.72,.91,2.405,false);
+  const mirror=box(car,.22,.12,.34,carPaint,side*1.12,1.7,-.72,false);mirror.rotation.z=side*-.12;
+}
+box(car,.9,.09,.08,carbon,0,.62,2.4,false);
 const wheels = [], frontWheels = [];
 for (const x of [-1.12, 1.12]) for (const z of [-1.48, 1.48]) {
   const wheel = new THREE.Group(); wheel.position.set(x, .48, z); car.add(wheel); wheels.push(wheel);
