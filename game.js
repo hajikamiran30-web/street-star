@@ -137,7 +137,7 @@ const properties = [
   { id: 'penthouse', name: 'Skyline Penthouse', desc: 'Exklusives Penthouse mit Premium-Ausstattung.', price: 68000, x: 30, z: 30, style: 'penthouse' }
 ];
 let money = 2500, credits = 0, bitkoin = 120, owned = {}, missionDone = false;
-let engineLevel = 0, handlingLevel = 0;
+let engineLevel = 0, handlingLevel = 0, steeringSensitivity = 1;
 try {
   const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
@@ -146,9 +146,10 @@ try {
   owned = saved.owned || {}; missionDone = !!saved.missionDone;
   engineLevel = Number.isInteger(saved.engineLevel) ? THREE.MathUtils.clamp(saved.engineLevel, 0, 3) : 0;
   handlingLevel = Number.isInteger(saved.handlingLevel) ? THREE.MathUtils.clamp(saved.handlingLevel, 0, 3) : 0;
+  steeringSensitivity = Number.isFinite(saved.steeringSensitivity) ? THREE.MathUtils.clamp(saved.steeringSensitivity, .75, 1.25) : 1;
 } catch {}
 function save() {
-  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel })); } catch {}
+  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity })); } catch {}
 }
 function updateWallet() {
   $('euros').textContent = fmt(money); $('credits').textContent = fmt(credits); $('btc').textContent = fmt(bitkoin);
@@ -484,6 +485,8 @@ $('camera').onclick = () => { camMode = (camMode + 1) % 3; $('camera').textConte
 function updateGaragePanel() {
   $('garageEngineLevel').textContent = 'Stufe ' + engineLevel + ' / 3';
   $('garageHandlingLevel').textContent = 'Stufe ' + handlingLevel + ' / 3';
+  $('steeringSensitivity').value = String(steeringSensitivity);
+  $('steeringSensitivityValue').textContent = Math.round(steeringSensitivity * 100) + '%';
   $('garageSpeed').textContent = Math.round((46 + engineLevel * 5) * 3.6) + ' km/h';
   $('garageEngineUpgrade').textContent = engineLevel >= 3 ? 'MAXIMAL' : 'MOTOR VERBESSERN · € ' + fmt(5000 + engineLevel * 4500);
   $('garageHandlingUpgrade').textContent = handlingLevel >= 3 ? 'MAXIMAL' : 'FAHRWERK VERBESSERN · € ' + fmt(3500 + handlingLevel * 3000);
@@ -492,6 +495,11 @@ function updateGaragePanel() {
 }
 $('garage').onclick = () => { updateGaragePanel(); $('garagePanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
 $('garageClose').onclick = () => { $('garagePanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
+$('steeringSensitivity').addEventListener('input', e => {
+  steeringSensitivity = THREE.MathUtils.clamp(Number(e.target.value), .75, 1.25);
+  $('steeringSensitivityValue').textContent = Math.round(steeringSensitivity * 100) + '%';
+  save();
+});
 $('garageEngineUpgrade').onclick = () => {
   if (engineLevel >= 3) return;
   const cost = 5000 + engineLevel * 4500;
@@ -550,7 +558,7 @@ function updateWorld(dt) {
       maxSpeed: 46 + engineLevel * 5,
       acceleration: 10.5 + engineLevel * 1.8,
       brakePower: 30 + handlingLevel * 3,
-      steeringScale: 1 + handlingLevel * 0.08
+      steeringScale: (1 + handlingLevel * 0.08) * steeringSensitivity
     }
   }, dt);
   speed = vehicleState.speed;
@@ -582,7 +590,7 @@ function updateWorld(dt) {
   const target = car.position.clone().add(new THREE.Vector3(0, 1.0, 0));
   camera.position.lerp(target.clone().add(off), 1 - Math.pow(.001, dt));
   camera.lookAt(target.clone().add(new THREE.Vector3(0, .25, -2.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)));
-  $('speed').textContent = fmt(Math.abs(speed) * 3.6);
+  $('speed').textContent = (speed < -0.15 ? 'R ' : '') + fmt(Math.abs(speed) * 3.6);
   }
   for (const npc of traffic) {
     npc.position.z -= npc.userData.direction * npc.userData.cruise * dt;
