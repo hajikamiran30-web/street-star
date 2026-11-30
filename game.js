@@ -882,7 +882,7 @@ function updateWorld(dt) {
   const safeCarMove = resolveSolidMovement(previousX, previousZ, correctedCarMove.x, correctedCarMove.z, 1.12, 2.42);
   car.position.x = clampToWorld(previousX + safeCarMove.x);
   car.position.z = clampToWorld(previousZ + safeCarMove.z);
-  const blockedDistance = Math.hypot(desiredCarX - correctedCarMove.x, desiredCarZ - correctedCarMove.z);
+  const blockedDistance = Math.hypot(desiredCarX - safeCarMove.x, desiredCarZ - safeCarMove.z);
   if (blockedDistance > .025) {
     const impact = Math.abs(speed);
     speed *= impact > 12 ? -.16 : .08;
