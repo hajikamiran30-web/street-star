@@ -734,10 +734,10 @@ function buildCityChunk(cx,cz){
     box(group,14,.14,CITY_CHUNK_SIZE,asphaltMat,p,.015,0,false);
     box(group,CITY_CHUNK_SIZE,.14,14,asphaltMat,0,.015,p,false);
     for(const side of [-1,1]){
-      box(group,3.8,.18,CITY_CHUNK_SIZE,p+side*9.2,.06,0,false);
-      box(group,CITY_CHUNK_SIZE,.18,3.8,0,.06,p+side*9.2,false);
-      box(group,.24,.22,CITY_CHUNK_SIZE,p+side*7.2,.14,0,false);
-      box(group,CITY_CHUNK_SIZE,.22,.24,0,.14,p+side*7.2,false);
+      box(group,3.8,.18,CITY_CHUNK_SIZE,pavementMat,p+side*9.2,.06,0,false);
+      box(group,CITY_CHUNK_SIZE,.18,3.8,pavementMat,0,.06,p+side*9.2,false);
+      box(group,.24,.22,CITY_CHUNK_SIZE,curbMat,p+side*7.2,.14,0,false);
+      box(group,CITY_CHUNK_SIZE,.22,.24,curbMat,0,.14,p+side*7.2,false);
     }
     // Broken centre lines give each two-way street a clear lane divider.
     for(let along=-288;along<=288;along+=22){
