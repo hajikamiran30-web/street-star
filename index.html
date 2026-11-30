@@ -223,6 +223,59 @@ html,body{background:#090612;color:#f8f5ff}
 .turn-signals button{width:36px;height:32px;border:1px solid #ff6c5e88;border-radius:9px;background:rgba(42,14,15,.88);color:#ffb1a6;font-weight:900}
 .turn-signals button.active{background:#a52e22;color:white;box-shadow:0 0 15px #ff5b4b88}
 @media(max-width:430px){.reference-map{top:136px;left:10px;width:110px;height:94px}.reference-map svg{height:57px}.fuel-panel{top:236px;left:10px;width:110px}.rpm-panel{top:65px;right:10px;width:72px;height:72px}.rpm-needle{height:22px;top:11px}.vehicle-tools{right:136px;bottom:calc(12px + env(safe-area-inset-bottom));gap:4px}.vehicle-tools button{width:32px;height:34px}.turn-signals{left:10px;bottom:calc(142px + env(safe-area-inset-bottom))}}
+
+/* Mobile HUD refresh: compact icon dock and separated driving controls */
+@media(max-width:700px){
+  .top{padding: max(8px,env(safe-area-inset-top)) 10px 0}
+  .brand{font-size:12px;letter-spacing:1.6px}
+  .brand span{font-size:7px}
+  .stats{gap:4px;max-width:62%}
+  .pill{padding:5px 7px;font-size:9px;border-radius:9px}
+  .menu{position:absolute;top:calc(58px + env(safe-area-inset-top));right:9px;left:auto;width:94px;display:grid;grid-template-columns:repeat(2,40px);gap:5px;max-height:42vh;overflow:auto;padding:5px;border-radius:14px;background:rgba(5,12,18,.48);backdrop-filter:blur(10px)}
+  .menu .smallbtn.iconbtn{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:12px;font-size:18px;line-height:1;border:1px solid rgba(255,255,255,.24);background:rgba(10,19,27,.76);box-shadow:0 4px 12px #0005}
+  .mission{top:calc(65px + env(safe-area-inset-top));left:10px;max-width:132px;padding:7px 8px}
+  .mission strong{font-size:8px}#missionText{font-size:9px}
+  .reference-map{top:150px;left:10px;width:98px;height:82px;padding:6px}
+  .reference-map svg{height:48px}
+  .fuel-panel{top:238px;left:10px;width:98px;padding:6px 7px;font-size:8px}
+  .rpm-panel{top:calc(62px + env(safe-area-inset-top));right:112px;width:58px;height:58px}
+  .rpm-needle{height:18px;top:9px}.rpm-value{font-size:14px}.rpm-value small{font-size:6px}
+  .cockpit-controls{height:164px;bottom:calc(7px + env(safe-area-inset-bottom))}
+  .wheel-wrap{left:8px;bottom:0;width:112px;height:132px}
+  .steering-wheel{width:106px;height:106px;border-width:9px}
+  .steering-wheel:before{height:39px;top:11px}
+  .steering-wheel:after{width:52px;left:calc(50% - 26px);top:45px}
+  .wheel-hub{width:27px;height:27px;font-size:8px}
+  .wheel-label{display:none}
+  .gear-selector{left:128px;bottom:20px;transform:none;padding:5px 6px;gap:3px;border-radius:10px}
+  .gear-caption{font-size:6px}
+  .gear-options{gap:3px}.gear-option{width:25px;height:25px;font-size:10px}
+  .smile-control{left:151px;bottom:90px;width:31px;height:31px;font-size:17px}
+  .smile-control small{display:none}
+  .pedals{right:10px;bottom:0;gap:7px}
+  .pedal{width:46px;height:79px;border-radius:11px}
+  .pedal.gas{width:49px;height:101px}
+  .pedal.brake{height:84px}
+  .pedal-icon{font-size:19px}
+  .vehicle-tools{right:10px;bottom:calc(112px + env(safe-area-inset-bottom));gap:5px}
+  .vehicle-tools button{width:30px;height:30px;font-size:13px;border-radius:9px}
+  .turn-signals{left:auto;right:10px;bottom:calc(150px + env(safe-area-inset-bottom));gap:4px}
+  .turn-signals button{width:28px;height:27px;font-size:12px;border-radius:8px}
+  .utility-column{left:10px;top:auto;bottom:calc(115px + env(safe-area-inset-bottom));gap:5px}
+  .utility-column button{width:30px;height:30px;font-size:13px;border-radius:9px}
+  .horn-button{left:50%;bottom:calc(111px + env(safe-area-inset-bottom));width:34px;height:34px;font-size:15px}
+  .speed{left:50%;transform:translateX(-50%);bottom:calc(178px + env(safe-area-inset-bottom));font-size:23px}
+  #prompt{bottom:calc(178px + env(safe-area-inset-bottom));max-width:82vw}
+  .hint{display:none}
+}
+@media(max-width:370px){
+  .menu{width:82px;grid-template-columns:repeat(2,35px);gap:4px}
+  .menu .smallbtn.iconbtn{width:35px;height:35px;font-size:16px}
+  .rpm-panel{right:96px}
+  .gear-selector{left:116px}
+  .smile-control{left:135px}
+  .pedal{width:41px}.pedal.gas{width:44px}
+}
 </style>
 </head>
 <body>
@@ -262,11 +315,11 @@ html,body{background:#090612;color:#f8f5ff}
  <div class="rpm-panel"><div class="rpm-needle" id="rpmNeedle"></div><div class="rpm-value"><span id="rpmValue">1.0</span><small>RPM ×1000</small></div></div>
  <div class="turn-signals"><button id="signalLeft" aria-label="Blinker links">←</button><button id="signalHazard" aria-label="Warnblinker">△</button><button id="signalRight" aria-label="Blinker rechts">→</button></div>
  <div class="vehicle-tools"><button id="wiperToggle" aria-label="Scheibenwischer">♧</button><button id="lightToggle" aria-label="Licht">☼</button><button id="cruiseToggle" aria-label="Tempomat">◉</button><button id="handbrakeToggle" aria-label="Handbremse">▥</button></div>
- <div class="menu"><button class="smallbtn" id="camera">KAMERA · 3</button><button class="smallbtn" id="hazardToggle">⚠ WARNBLINKER</button><button class="smallbtn" id="vehicleMode">AUSSTEIGEN</button><button class="smallbtn" id="garage">GARAGE</button><button class="smallbtn" id="character">CHARAKTER</button><button class="smallbtn" id="jobs">JOBS</button><button class="smallbtn" id="map">KARTE</button><button class="smallbtn" id="phone">HANDY</button><button class="smallbtn" id="help">HILFE</button><button class="smallbtn" id="bugReportButton">BUG MELDEN</button></div>
+ <div class="menu"><button class="smallbtn iconbtn" id="camera" aria-label="Kamera" title="Kamera">◉</button><button class="smallbtn iconbtn" id="hazardToggle" aria-label="Warnblinker" title="Warnblinker">⚠</button><button class="smallbtn iconbtn" id="vehicleMode" aria-label="Ein- und aussteigen" title="Ein-/Aussteigen">⇧</button><button class="smallbtn iconbtn" id="garage" aria-label="Garage" title="Garage">🚘</button><button class="smallbtn iconbtn" id="character" aria-label="Charakter" title="Charakter">♙</button><button class="smallbtn iconbtn" id="jobs" aria-label="Aufträge" title="Aufträge">▤</button><button class="smallbtn iconbtn" id="map" aria-label="Karte" title="Karte">⌖</button><button class="smallbtn iconbtn" id="phone" aria-label="Handy öffnen" title="Handy">▣</button><button class="smallbtn iconbtn" id="help" aria-label="Hilfe" title="Hilfe">?</button><button class="smallbtn iconbtn" id="bugReportButton" aria-label="Fehler melden" title="Fehler melden">!</button></div>
  <div class="speed"><span id="speed">0</span> <small>KM/H</small></div>
  <div id="prompt"><b id="promptTitle">IMMOBILIE</b><span id="promptText">Interagieren</span><br><button class="action primary" id="interact">E · INTERAGIEREN</button></div>
  <div class="bottom"><div class="hint" id="hint">LENKRAD zum Steuern · D/N/R wählen · GAS und BREMSE halten. PC: WASD / Pfeile.</div></div>
- <div class="drive-controls cockpit-controls" id="driveControls"><div class="wheel-wrap"><div class="wheel-label">STEERING</div><div class="steering-wheel" id="steeringWheel" aria-label="Lenkrad"><span class="wheel-hub">SS</span></div></div><div class="gear-selector" id="gearSelector"><span class="gear-caption">GETRIEBE</span><div class="gear-options"><button class="gear-option active" data-gear="D">D</button><button class="gear-option" data-gear="N">N</button><button class="gear-option" data-gear="R">R</button></div></div><button class="smile-control" id="smileControl">☺<small>EMOTE</small></button><div class="pedals"><button class="pedal brake" id="brakePedal"><span class="pedal-icon">Ⅱ</span><span>BREMSE</span></button><button class="pedal gas" id="gasPedal"><span class="pedal-icon">⌃</span><span>GAS</span></button></div><button class="pedal reverse" id="reversePedal" style="display:none">R</button></div>
+ <div class="drive-controls cockpit-controls" id="driveControls"><div class="wheel-wrap"><div class="wheel-label" aria-hidden="true">◉</div><div class="steering-wheel" id="steeringWheel" aria-label="Lenkrad"><span class="wheel-hub">SS</span></div></div><div class="gear-selector" id="gearSelector"><span class="gear-caption" aria-label="Getriebe">DNR</span><div class="gear-options"><button class="gear-option active" data-gear="D">D</button><button class="gear-option" data-gear="N">N</button><button class="gear-option" data-gear="R">R</button></div></div><button class="smile-control" id="smileControl">☺<small>EMOTE</small></button><div class="pedals"><button class="pedal brake" id="brakePedal" aria-label="Bremse"><span class="pedal-icon">Ⅱ</span></button><button class="pedal gas" id="gasPedal" aria-label="Gas"><span class="pedal-icon">▲</span></button></div><button class="pedal reverse" id="reversePedal" style="display:none">R</button></div>
  <div class="cross"></div><div class="toast" id="toast"></div>
  <div id="bugPanel"><div class="panel-kicker">STREET STAR · FEEDBACK</div><div class="panel-title">Fehler melden</div><div class="panel-copy">Beschreibe kurz, was nicht funktioniert. Der Bericht wird als GitHub-Issue vorbereitet. Zum Absenden brauchst du ein GitHub-Konto.</div><textarea id="bugDescription" rows="5" maxlength="2500" placeholder="Was ist passiert? Was hast du gemacht? Auf welchem Gerät?"></textarea><div class="panel-actions"><button class="action" id="bugClose">ABBRECHEN</button><button class="action primary" id="bugSubmit">BERICHT ÖFFNEN</button></div></div>
  <div id="propertyPanel"><div class="panel-kicker">STREET STAR REAL ESTATE</div><div class="panel-title" id="propertyName">Modernes Apartment</div><div class="panel-copy" id="propertyDesc">Dein eigener Rückzugsort in der Stadt. Betritt dein Zuhause und erkunde den Innenraum.</div><div class="price" id="propertyPrice">€ 85.000</div><div class="panel-copy" id="propertyStatus">Noch nicht gekauft.</div><div class="panel-actions"><button class="action" id="propertyClose">ZURÜCK</button><button class="action primary" id="propertyBuy">KAUFEN</button></div></div>
