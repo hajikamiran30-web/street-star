@@ -1540,7 +1540,7 @@ const keys = { gas: false, brake: false, reverse: false, left: false, right: fal
 const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, handbrake: false, pointer: null };
 let driveGear = 'D';
 const vehicleState = createVehicleState();
-let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false;
+let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false, autoPausedForVisibility = false;
 
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
 let nearest = null, nowDay = .28;
@@ -1673,11 +1673,19 @@ $('pause').onclick = () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     save();
-    if (gameStarted) {
+    if (gameStarted && !paused) {
       paused = true;
+      autoPausedForVisibility = true;
       releaseAllDriveControls();
       syncPauseButton();
     }
+  } else if (gameStarted && autoPausedForVisibility) {
+    // Mobile Safari can leave the tab paused after returning from the app switcher.
+    // Resume only pauses triggered by page visibility, never a user-requested pause.
+    paused = false;
+    autoPausedForVisibility = false;
+    syncPauseButton();
+    say('Weiter gehts · Steuerung bereit');
   }
 });
 addEventListener('pagehide', () => { save(); releaseAllDriveControls(); });
