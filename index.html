@@ -348,6 +348,66 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.9
   .gear-selector{right:136px!important}
 }
 
+
+/* STREET STAR — clean GTA-style HUD: keep the driving view open. */
+#hud .top{position:absolute!important;inset:8px 8px auto auto!important;width:auto!important;padding:0!important;justify-content:flex-end!important;pointer-events:none}
+#hud .brand{display:none!important}
+#hud .stats{position:absolute!important;top:0!important;right:48px!important;max-width:min(64vw,380px)!important;gap:5px!important;pointer-events:none}
+#hud .reference-map{position:absolute!important;left:12px!important;top:12px!important;right:auto!important;width:132px!important;height:104px!important;padding:7px!important;z-index:11!important}
+#hud .reference-map strong{font-size:8px!important;letter-spacing:1px!important}
+#hud .reference-map svg{height:64px!important;width:100%!important}
+#hud .speed{position:absolute!important;top:124px!important;left:12px!important;right:auto!important;bottom:auto!important;transform:none!important;width:auto!important;height:auto!important;display:flex!important;align-items:baseline!important;gap:5px!important;padding:5px 9px!important;border:1px solid rgba(226,233,226,.2)!important;border-radius:9px!important;background:rgba(10,16,19,.82)!important;font-size:18px!important;line-height:1.15!important;z-index:11!important}
+#hud .speed small{font-size:8px!important;letter-spacing:1px!important}
+#hud .mission{position:absolute!important;top:164px!important;left:12px!important;right:auto!important;max-width:164px!important;padding:7px 9px!important;z-index:10!important}
+#hud .mission strong{font-size:8px!important}
+#hud #missionText{font-size:9px!important;line-height:1.35!important}
+#hud .fuel-panel,#hud .rpm-panel,#hud .turn-signals,#hud .vehicle-tools{display:none!important}
+#hud .menu{position:absolute!important;top:58px!important;right:10px!important;left:auto!important;width:auto!important;max-height:70vh!important;z-index:15!important;background:transparent!important;padding:0!important}
+#hud .menu-drawer{display:none}
+#hud .menu.open .menu-drawer,#hud .menu:focus-within .menu-drawer{display:grid}
+#hud .bottom .hint,#hud .cross,#hud .smile-control{display:none!important}
+#hud .cockpit-controls{height:140px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}
+#hud .wheel-wrap{left:10px!important;bottom:0!important}
+#hud .gear-selector{left:132px!important;right:auto!important;bottom:12px!important;transform:none!important}
+#hud .pedals{right:10px!important;bottom:0!important}
+#hud .horn-button{left:50%!important;right:auto!important;top:auto!important;bottom:calc(116px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important}
+#hud #prompt{bottom:calc(158px + env(safe-area-inset-bottom))!important}
+@media(min-width:800px){
+ #hud .reference-map{width:150px!important;height:116px!important}
+ #hud .reference-map svg{height:72px!important}
+ #hud .speed{top:136px!important;font-size:20px!important}
+ #hud .mission{top:176px!important;max-width:190px!important}
+ #hud .cockpit-controls{height:154px!important}
+ #hud .wheel-wrap{left:24px!important}
+ #hud .gear-selector{left:50%!important;bottom:12px!important;transform:translateX(-50%)!important}
+ #hud .pedals{right:24px!important}
+}
+@media(max-width:430px){
+ #hud .reference-map{left:9px!important;top:9px!important;width:104px!important;height:88px!important;padding:5px!important}
+ #hud .reference-map svg{height:52px!important}
+ #hud .speed{top:102px!important;left:9px!important;font-size:16px!important;padding:4px 7px!important}
+ #hud .speed small{font-size:7px!important}
+ #hud .mission{top:137px!important;left:9px!important;max-width:132px!important;padding:6px 7px!important}
+ #hud .mission strong{font-size:7px!important}
+ #hud #missionText{font-size:8px!important}
+ #hud .stats{right:45px!important;max-width:62vw!important}
+ #hud .stats .pill{padding:5px 6px!important;font-size:8px!important}
+ #hud .menu{top:52px!important;right:7px!important}
+ #hud .menu .smallbtn.iconbtn{width:34px!important;height:34px!important}
+ #hud .wheel-wrap{left:5px!important;width:100px!important}
+ #hud .steering-wheel{width:90px!important;height:90px!important}
+ #hud .gear-selector{left:108px!important;bottom:9px!important}
+ #hud .pedals{right:7px!important;gap:5px!important}
+ #hud .pedal{width:42px!important;height:76px!important}
+ #hud .pedal.gas{width:46px!important;height:94px!important}
+ #hud .pedal.brake{height:80px!important}
+ #hud .horn-button{bottom:calc(106px + env(safe-area-inset-bottom))!important}
+ #hud #prompt{bottom:calc(140px + env(safe-area-inset-bottom))!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #hud .smallbtn:active,#hud .action:active,#hud .pedal.down{transform:none!important}
+}
+
 </style>
 </head>
 <body>
