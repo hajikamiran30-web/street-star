@@ -52,5 +52,7 @@ test('steering lock reduces as road speed increases', () => {
   stepVehicle(slow, { steer: 1 }, 0.04);
   stepVehicle(fast, { steer: 1 }, 0.04);
   assert.ok(Math.abs(fast.steerAngle) < Math.abs(slow.steerAngle));
-  assert.ok(Math.abs(fast.heading) < Math.abs(slow.heading));
+  const slowDistance = Math.hypot(slow.x, slow.z);
+  const fastDistance = Math.hypot(fast.x, fast.z);
+  assert.ok(Math.abs(fast.heading) / fastDistance < Math.abs(slow.heading) / slowDistance, 'high-speed turning radius should be larger');
 });
