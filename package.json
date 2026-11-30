@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check game.js && node --check vehicle-physics.mjs",
-    "test": "node --test vehicle-physics.test.mjs"
+    "check": "node --check game.js && node --check vehicle-physics.mjs && node --check world-config.mjs",
+    "test": "node --test *.test.mjs"
   }
 }
