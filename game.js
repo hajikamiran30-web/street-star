@@ -1408,7 +1408,49 @@ $('hazardToggle').onclick = () => {
   $('hazardToggle').setAttribute('aria-label', hazardOn ? 'Warnblinker ausschalten' : 'Warnblinker einschalten');
   say(hazardOn ? 'Warnblinker eingeschaltet.' : 'Warnblinker ausgeschaltet.');
 };
+function renderVehicleCatalog() {
+  const list = $('garageVehicleList');
+  if (!list) return;
+  list.replaceChildren();
+  for (const vehicle of VEHICLES) {
+    const ownedVehicle = garageState.ownedVehicles.includes(vehicle.id);
+    const selectedVehicle = garageState.selectedVehicle === vehicle.id;
+    const row = document.createElement('div');
+    row.className = 'vehicle-card' + (selectedVehicle ? ' selected' : '');
+    const label = document.createElement('div');
+    const title = document.createElement('b');
+    title.textContent = vehicle.name + ' · ' + vehicle.className;
+    const detail = document.createElement('span');
+    detail.textContent = vehicle.description + ' · ' + Math.round(vehicle.maxSpeed * 3.6) + ' km/h';
+    label.append(title, detail);
+    const button = document.createElement('button');
+    button.className = 'action' + (selectedVehicle ? ' primary' : '');
+    button.textContent = selectedVehicle ? 'AKTIV' : ownedVehicle ? 'AUSWÄHLEN' : 'KAUFEN · € ' + fmt(vehicle.price);
+    button.disabled = selectedVehicle || (!ownedVehicle && money < vehicle.price);
+    button.addEventListener('click', () => {
+      if (ownedVehicle) {
+        const result = selectVehicle(garageState, vehicle.id);
+        if (!result.ok) return;
+        garageState = result.state;
+      } else {
+        const result = purchaseVehicle(garageState, vehicle.id, money);
+        if (!result.ok) { say('Nicht genug Geld für dieses Fahrzeug.'); return; }
+        garageState = result.state;
+        money = result.balance;
+        updateWallet();
+      }
+      save();
+      updateGaragePanel();
+    });
+    row.append(label, button);
+    list.append(row);
+  }
+}
 function updateGaragePanel() {
+  renderVehicleCatalog();
+  const selected = VEHICLES.find(vehicle => vehicle.id === garageState.selectedVehicle) || VEHICLES[0];
+  $('garageVehicleName').textContent = selected.name;
+  $('garageSpeed').textContent = Math.round(getVehicleTuning(garageState, { engineLevel, handlingLevel }).maxSpeed * 3.6) + ' km/h';
   $('garageEngineLevel').textContent = 'Stufe ' + engineLevel + ' / 3';
   $('garageHandlingLevel').textContent = 'Stufe ' + handlingLevel + ' / 3';
   $('steeringSensitivity').value = String(steeringSensitivity);
