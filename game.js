@@ -1361,6 +1361,11 @@ function updateWorld(dt) {
   camera.position.lerp(target.clone().add(off), 1 - Math.pow(.001, dt));
   camera.lookAt(target.clone().add(new THREE.Vector3(0, .25, -2.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)));
   $('speed').textContent = (speed < -0.15 ? 'R ' : '') + fmt(Math.abs(speed) * 3.6);
+  const rpm=Math.min(7.5,1+Math.abs(speed)*.32+(keys.gas||touch.gas?1.1:0));
+  if($('rpmValue'))$('rpmValue').textContent=rpm.toFixed(1);
+  if($('rpmNeedle'))$('rpmNeedle').style.transform='rotate('+(-45+rpm*18)+'deg)';
+  if($('fuelValue'))$('fuelValue').textContent='99%';
+
   }
   for (const npc of traffic) {
     const direction = npc.userData.direction;
