@@ -1666,6 +1666,13 @@ function updateWorld(dt) {
   car.rotation.y = heading;
   frontWheels.forEach(w => { w.rotation.y = -vehicleState.steerAngle; });
   wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
+  const activeVisual = vehicleVisuals.get(garageState.selectedVehicle);
+  if(activeVisual?.visible){
+    activeVisual.userData.wheels.forEach((wheel,index)=>{
+      wheel.rotation.x += speed * dt * 1.4;
+      if(index<2) wheel.rotation.y = -vehicleState.steerAngle;
+    });
+  }
   // Rapier's swept character controller resolves the car's oriented collider against 3D building shapes.
   const desiredCarX = vehicleState.x - previousX;
   const desiredCarZ = vehicleState.z - previousZ;
