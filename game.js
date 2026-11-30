@@ -727,11 +727,43 @@ function makeHouse(p) {
   p.marker = new THREE.Mesh(new THREE.TorusGeometry(1.35, .09, 8, 28), new THREE.MeshBasicMaterial({ color: owned[p.id] ? 0x83e7b6 : 0xf3d28b }));
   p.marker.rotation.x = Math.PI / 2; p.marker.position.set(p.x, .17, p.z + 8.5); world.add(p.marker);
 }
-async function buildWorld() {
+async function makeCoastalPromenade() {
+  // Palm-lined seafront promenade with efficient instanced street furniture.
+  const pathMat=mat(0xc5c5b7,.92), seawallMat=mat(0x68787b,.78), lampMat=mat(0x26343a,.48,.35);
+  box(world,18,.34,WORLD_SIZE,pathMat,2938,.12,0,false);
+  box(world,2.4,1.35,WORLD_SIZE,seawallMat,2950,.62,0,false);
+  const lampGeo=new THREE.CylinderGeometry(.13,.2,7.2,8);
+  const lampTopGeo=new THREE.SphereGeometry(.34,8,6);
+  const lampCount=76;
+  const poles=new THREE.InstancedMesh(lampGeo,lampMat,lampCount);
+  const bulbs=new THREE.InstancedMesh(lampTopGeo,new THREE.MeshBasicMaterial({color:0xffe6b2}),lampCount);
+  const palms= new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.48,6.2,7),wood,48);
+  const crowns= new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.5,1),leaf,48);
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<lampCount;i++){
+    const z=-3700+i*98;
+    dummy.position.set(2929,3.8,z);dummy.rotation.set(0,0,0);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(2929,7.55,z);dummy.scale.setScalar(1);dummy.updateMatrix();bulbs.setMatrixAt(i,dummy.matrix);
+  }
+  for(let i=0;i<48;i++){
+    const z=-3650+i*155, x=2980+(i%2)*18;
+    dummy.position.set(x,3.1,z);dummy.rotation.set(0,0,(i%3-1)*.08);dummy.scale.set(1,1,1);dummy.updateMatrix();palms.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(x,7.2,z);dummy.scale.set(1.25,1.05,1.25);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
+  }
+  [poles,bulbs,palms,crowns].forEach(m=>{m.instanceMatrix.needsUpdate=true;m.castShadow=false;world.add(m);});
+  for(let z=-3500;z<=3500;z+=420){
+    const bench=new THREE.Group();bench.position.set(2937,.35,z);world.add(bench);
+    box(bench,3.2,.22,.72,wood,0,.62,0,false);
+    box(bench,3.2,1.05,.2,wood,0,1.12,-.28,false);
+    for(const x of [-1.25,1.25])box(bench,.16,.62,.62,trim,x,.31,0,false);
+  }
+}
+function buildWorld() {
   if (worldBuilt) return;
   const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
   makeRoads();
   makeWorldLandmarks();
+  makeCoastalPromenade();
   makeDesertDistrict();
   makeModernDistrict();
   await yieldToBrowser();
@@ -1560,7 +1592,7 @@ function updateEngineAudio(){
   engineAudio.filter.frequency.setTargetAtTime(260+rpm*.12,now,.1);
 }
 
-function animate(now) {let lastAutosave=0;
+let lastAutosave=0;
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
