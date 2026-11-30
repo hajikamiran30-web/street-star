@@ -469,7 +469,7 @@ $('camera').onclick = () => { camMode = (camMode + 1) % 3; $('camera').textConte
 $('garage').onclick = () => say('Garage: Fahrzeugverwaltung kommt als nächster Ausbau. Deine Häuser und Käufe werden bereits gespeichert.');
 $('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
 function updateInterior(dt) {
-  const move = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0) || touch.move;
+  const move = (keys.gas ? 1 : 0) - ((keys.brake || keys.reverse) ? 1 : 0) || touch.move;
   const turn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || touch.steer;
   interiorYaw += turn * dt * 1.45;
   walkX += Math.sin(interiorYaw) * move * dt * 3.2;
@@ -482,7 +482,7 @@ function updateInterior(dt) {
 function updateWorld(dt) {
   if (onFoot) {
     const walkTurn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || touch.steer;
-    const walkMove = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0) || touch.move;
+    const walkMove = (keys.gas ? 1 : 0) - ((keys.brake || keys.reverse) ? 1 : 0) || touch.move;
     heading += walkTurn * dt * 1.75;
     avatar.rotation.y = heading;
     avatar.position.x += Math.sin(heading) * walkMove * dt * 3.4;
