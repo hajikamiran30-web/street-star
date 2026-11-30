@@ -40,6 +40,7 @@ const darkGlass = new THREE.MeshStandardMaterial({ color: 0x14232c, roughness: 0
 const trim = mat(0x22282b, 0.55, 0.22);
 const wood = mat(0x79583b, 0.75), leaf = mat(0x315e3d);
 const cityMaterials = [0x9dacae, 0x777f82, 0xc3bba9, 0x8d9990, 0x687b86, 0xb5b0a5].map(c => mat(c, 0.88));
+const solidZones = [];
 const fmt = n => Math.round(n).toLocaleString('de-DE');
 const $ = id => document.getElementById(id);
 const toast = $('toast');
@@ -107,6 +108,7 @@ function makeCity() {
     }
     const w = 12 + Math.random() * 5, d = 12 + Math.random() * 5, h = 9 + Math.random() * 25;
     const building = box(world, w, h, d, cityMaterials[Math.floor(Math.random() * cityMaterials.length)], x, h / 2 + .2, z);
+    solidZones.push({ x, z, hx: w / 2 + 1.1, hz: d / 2 + 1.1 });
     box(world, w + .25, 0.35, d + .25, mat(0x42494b), x, h + .35, z);
     // Recessed-looking window strips on both visible facades.
     for (let y = 2.6; y < h - 1; y += 3.1) {
@@ -156,6 +158,7 @@ function makeHouse(p) {
   const wall = mat(baseColor, .83), roof = mat(0x343b3c, .9), frame = mat(0x292f31, .55, .1);
   box(group, 19, .45, 20, concrete, 0, .23, 0, false);
   box(group, 15.5, 5.6, 13, wall, 0, 3.05, -1.2);
+  solidZones.push({ x: p.x, z: p.z - 1.2, hx: 8.2, hz: 6.9 });
   box(group, 16, .45, 13.5, roof, 0, 5.95, -1.2);
   // Front porch and entrance.
   box(group, 5.4, .18, 3.6, concrete, 0, .25, 7.1, false);
@@ -237,6 +240,27 @@ for (const x of [-1.12, 1.12]) for (const z of [-1.48, 1.48]) {
 }
 car.position.y = 0;
 
+// Ambient traffic uses the same vehicle proportions and follows the central boulevard.
+const traffic = [];
+for (let i = 0; i < 6; i++) {
+  const npc = car.clone(true);
+  const direction = i % 2 === 0 ? 1 : -1;
+  const laneX = direction > 0 ? -3.5 : 3.5;
+  npc.position.set(laneX, 0, -155 + i * 58);
+  npc.rotation.y = direction > 0 ? 0 : Math.PI;
+  npc.userData.direction = direction;
+  npc.userData.cruise = 7.5 + (i % 3) * 2.2;
+  npc.traverse(object => {
+    if (object.isMesh && object.material === carPaint) {
+      object.material = new THREE.MeshPhysicalMaterial({
+        color: [0x9c3030, 0x253b59, 0x777b7e, 0xc0bcae, 0x29302f, 0x6a4836][i],
+        roughness: .28, metalness: .62, clearcoat: .8
+      });
+    }
+  });
+  world.add(npc); traffic.push(npc);
+}
+
 // A simple third-person player avatar lets the player leave the car and walk to a door.
 const avatar = new THREE.Group(); world.add(avatar); avatar.visible = false;
 const skin = mat(0xb98561, .78), jacket = mat(0x263a3c, .86), pants = mat(0x202a32, .9), shoes = mat(0x111619, .8);
@@ -258,7 +282,7 @@ const keys = { gas: false, brake: false, left: false, right: false };
 const touch = { steer: 0, move: 0, gas: false, brake: false, pointer: null };
 let speed = 0, heading = 0, camMode = 0, activeProperty = null, paused = false;
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
-let nearest = null, last = performance.now();
+let nearest = null, last = performance.now(), nowDay = .28;
 const clock = new THREE.Clock();
 const stickBase = $('stickBase'), stickThumb = $('stickThumb');
 function resetStick() {
@@ -483,7 +507,15 @@ function updateWorld(dt) {
   }
   car.rotation.y = heading;
   wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
-  // Keep the car inside the playable district.
+  // Keep the vehicle out of building footprints and inside the playable district.
+  for (const zone of solidZones) {
+    const dx = car.position.x - zone.x, dz = car.position.z - zone.z;
+    if (Math.abs(dx) < zone.hx + 1.25 && Math.abs(dz) < zone.hz + 2.25) {
+      if (Math.abs(dx) / (zone.hx + 1.25) > Math.abs(dz) / (zone.hz + 2.25)) car.position.x -= Math.sign(dx || 1) * Math.min(Math.abs(speed * dt), 1.2);
+      else car.position.z -= Math.sign(dz || 1) * Math.min(Math.abs(speed * dt), 1.2);
+      speed *= -.12;
+    }
+  }
   car.position.x = THREE.MathUtils.clamp(car.position.x, -198, 198);
   car.position.z = THREE.MathUtils.clamp(car.position.z, -198, 198);
   const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
@@ -493,6 +525,24 @@ function updateWorld(dt) {
   camera.lookAt(target.clone().add(new THREE.Vector3(0, .25, -2.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)));
   $('speed').textContent = fmt(Math.abs(speed) * 3.6);
   }
+  for (const npc of traffic) {
+    npc.position.z -= npc.userData.direction * npc.userData.cruise * dt;
+    if (npc.position.z < -205) npc.position.z = 205;
+    if (npc.position.z > 205) npc.position.z = -205;
+    for (const wheel of npc.children) {
+      if (wheel.isGroup) wheel.children.forEach(part => { if (part.geometry && part.geometry.type === 'CylinderGeometry') part.rotation.x += npc.userData.cruise * dt * .9; });
+    }
+  }
+  // Slow day-to-evening-to-night cycle.
+  const day = (nowDay + dt * .00035) % 1;
+  nowDay = day;
+  const daylight = THREE.MathUtils.clamp((Math.sin(day * Math.PI * 2 - Math.PI / 2) + .18) / 1.18, .08, 1);
+  sun.intensity = .22 + daylight * 2.15;
+  hemi.intensity = .22 + daylight * 1.32;
+  sun.position.set(Math.cos(day * Math.PI * 2) * 100, 25 + daylight * 95, Math.sin(day * Math.PI * 2) * 80);
+  const skyDay = new THREE.Color(0x9eb7c2), skyNight = new THREE.Color(0x101a2a);
+  scene.background.copy(skyNight).lerp(skyDay, daylight);
+  scene.fog.color.copy(scene.background);
   missionRing.rotation.z += dt * .45;
   nearest = null; let best = 1e9;
   const playerPosition = onFoot ? avatar.position : car.position;
