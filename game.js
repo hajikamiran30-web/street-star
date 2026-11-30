@@ -593,11 +593,25 @@ function updateWorld(dt) {
   $('speed').textContent = (speed < -0.15 ? 'R ' : '') + fmt(Math.abs(speed) * 3.6);
   }
   for (const npc of traffic) {
-    npc.position.z -= npc.userData.direction * npc.userData.cruise * dt;
+    const direction = npc.userData.direction;
+    const dx = Math.abs(npc.position.x - car.position.x);
+    const gap = direction > 0 ? car.position.z - npc.position.z : npc.position.z - car.position.z;
+    // Traffic eases off when the player's car is close ahead in the same lane.
+    const following = !onFoot && dx < 5.2 && gap > 0 && gap < 24;
+    const targetCruise = following ? npc.userData.cruise * THREE.MathUtils.clamp((gap - 4) / 20, .12, 1) : npc.userData.cruise;
+    npc.userData.currentSpeed = THREE.MathUtils.damp(npc.userData.currentSpeed ?? npc.userData.cruise, targetCruise, 2.4, dt);
+    npc.position.z -= direction * npc.userData.currentSpeed * dt;
     if (npc.position.z < -205) npc.position.z = 205;
     if (npc.position.z > 205) npc.position.z = -205;
+    // Soft contact response prevents the player vehicle from passing through ambient traffic.
+    if (!onFoot && dx < 2.75 && Math.abs(npc.position.z - car.position.z) < 4.5) {
+      const push = Math.sign(car.position.z - npc.position.z || -direction);
+      car.position.z = npc.position.z + push * 4.55;
+      speed = 0; vehicleState.speed = 0;
+      vehicleState.x = car.position.x; vehicleState.z = car.position.z;
+    }
     for (const wheel of npc.children) {
-      if (wheel.isGroup) wheel.children.forEach(part => { if (part.geometry && part.geometry.type === 'CylinderGeometry') part.rotation.x += npc.userData.cruise * dt * .9; });
+      if (wheel.isGroup) wheel.children.forEach(part => { if (part.geometry && part.geometry.type === 'CylinderGeometry') part.rotation.x += npc.userData.currentSpeed * dt * .9; });
     }
   }
   // Slow day-to-evening-to-night cycle.
