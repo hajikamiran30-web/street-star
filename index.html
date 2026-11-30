@@ -75,6 +75,52 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.6
 .pedals{right:15px;bottom:4px;gap:10px}.pedal{width:67px;height:116px;border-radius:14px;clip-path:polygon(15% 0,85% 0,100% 100%,0 100%);border:2px solid #aeb9bd66;background:repeating-linear-gradient(0deg,#17232a 0 8px,#334149 9px 11px);font-size:9px;letter-spacing:.8px}.pedal.gas{width:71px;height:142px;background:repeating-linear-gradient(0deg,#173e35 0 8px,#28614f 9px 11px);border-color:#9ef2ceaa}.pedal.brake{height:116px;color:#ffd2b8;border-color:#e4a78a99}.pedal-icon{font-size:26px;line-height:1;color:#eaf2f1}.pedal.gas .pedal-icon{color:#a8f4d2}
 @media(max-width:430px){.cockpit-controls{height:174px}.wheel-wrap{left:6px;width:130px;height:155px}.steering-wheel{width:120px;height:120px;border-width:10px}.steering-wheel:before{height:44px;top:13px}.steering-wheel:after{width:60px;left:calc(50% - 30px);top:52px}.wheel-hub{width:30px;height:30px}.gear-selector{bottom:18px;padding:7px 8px}.gear-option{width:27px;height:27px}.smile-control{bottom:91px;width:37px;height:37px;font-size:21px}.pedals{right:8px;gap:7px}.pedal{width:53px;height:93px;font-size:8px}.pedal.gas{width:58px;height:115px}.pedal-icon{font-size:22px}.speed{bottom:185px}}
 @media(min-width:800px){.cockpit-controls{height:205px}.wheel-wrap{left:30px}.pedals{right:30px}.pedal{width:76px}.pedal.gas{width:82px}}
+
+/* STREET STAR NEON EDITION — inspiriert vom Arcade-Farbkonzept */
+:root{
+ --neon-pink:#ff007f;--neon-cyan:#00eaff;--neon-yellow:#ffe600;
+ --neon-purple:#b537f2;--neon-green:#39ff79;
+ --glass:rgba(10,7,25,.82);--line:rgba(0,234,255,.25);--mint:#00eaff;
+ --muted:#b9afd0;
+}
+html,body{background:#090612;color:#f8f5ff}
+#hud{background:linear-gradient(180deg,rgba(9,6,18,.12),transparent 30%,transparent 70%,rgba(9,6,18,.12))}
+.brand{color:#fff;text-shadow:0 0 12px rgba(0,234,255,.45),0 2px 14px #000}
+.brand span{color:var(--neon-cyan);text-shadow:0 0 10px rgba(0,234,255,.55)}
+.pill,.panel,.gear-selector{background:rgba(12,8,28,.82);border-color:rgba(0,234,255,.34);box-shadow:0 0 16px rgba(0,234,255,.09),0 8px 30px #0007}
+.pill b,.mission strong,.panel-kicker{color:var(--neon-cyan)}
+.menu .smallbtn,#pause{background:rgba(15,9,32,.9);border:1px solid rgba(255,0,127,.55);color:#fff;box-shadow:0 0 12px rgba(255,0,127,.16),0 8px 24px #0006}
+.menu .smallbtn:active,#pause:active{background:rgba(181,55,242,.32);border-color:var(--neon-purple)}
+.mission{border-color:rgba(0,234,255,.42)}
+.speed{color:#fff;text-shadow:0 0 15px rgba(0,234,255,.75),0 2px 12px #000}
+.speed small{color:var(--neon-cyan)}
+.toast{background:rgba(10,6,24,.96);border-color:var(--neon-pink);box-shadow:0 0 25px rgba(255,0,127,.25),0 16px 50px #0008}
+#prompt{background:rgba(10,6,24,.96);border-color:rgba(0,234,255,.7);box-shadow:0 0 22px rgba(0,234,255,.18)}
+#prompt b{color:var(--neon-cyan)}
+.action.primary{background:linear-gradient(110deg,var(--neon-cyan),#8dfff0);color:#061018;border-color:var(--neon-cyan)}
+#startScreen{background:radial-gradient(ellipse at 18% 22%,rgba(181,55,242,.22),transparent 42%),radial-gradient(ellipse at 82% 78%,rgba(255,0,127,.18),transparent 42%),rgba(7,4,18,.9)}
+.start-eyebrow,.start-card h2{color:var(--neon-cyan)}
+.start-eyebrow:before{background:var(--neon-pink);box-shadow:0 0 12px var(--neon-pink)}
+.start-logo span{background:linear-gradient(100deg,var(--neon-cyan),#fff 48%,var(--neon-pink));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 28px rgba(0,234,255,.24)}
+.start-card{background:linear-gradient(145deg,rgba(20,10,38,.96),rgba(7,8,22,.96));border-color:rgba(0,234,255,.32);box-shadow:0 0 35px rgba(181,55,242,.14),0 30px 90px #0009}
+.start-feature{border-color:rgba(0,234,255,.17);background:rgba(255,255,255,.035)}
+.start-primary{background:linear-gradient(105deg,var(--neon-pink),#b537f2 48%,var(--neon-cyan));color:white;box-shadow:0 0 25px rgba(255,0,127,.32)}
+.start-secondary{border-color:rgba(0,234,255,.3);background:rgba(16,9,35,.76)}
+.wheel-label,.gear-caption{color:var(--neon-cyan);text-shadow:0 0 10px rgba(0,234,255,.45)}
+.steering-wheel{border-color:#00eaff;background:radial-gradient(circle,#241638 0 16%,#10101e 17% 100%);box-shadow:0 0 0 2px rgba(255,0,127,.75),0 0 18px rgba(0,234,255,.38),0 8px 24px #000c,inset 0 0 0 3px #59656a}
+.steering-wheel:before,.steering-wheel:after{background:linear-gradient(90deg,#00eaff,#b537f2);border-color:#d6fbff;box-shadow:0 0 10px rgba(0,234,255,.45)}
+.wheel-hub{background:linear-gradient(145deg,#b537f2,#25103e);border-color:#00eaff;color:#fff;box-shadow:0 0 12px rgba(181,55,242,.5)}
+.gear-selector{border-color:rgba(255,230,0,.5);box-shadow:0 0 18px rgba(255,230,0,.12),0 8px 22px #0008}
+.gear-option{background:#171027;border-color:rgba(255,255,255,.28)}
+.gear-option.active{background:var(--neon-yellow);color:#171020;border-color:#fff;box-shadow:0 0 16px rgba(255,230,0,.55)}
+.smile-control{background:linear-gradient(145deg,#b537f2,#351052);border-color:#e4a5ff;color:#fff;box-shadow:0 0 18px rgba(181,55,242,.42),0 7px 20px #0008}
+.pedal{border-color:rgba(255,0,127,.75);background:repeating-linear-gradient(0deg,#260d27 0 8px,#5b1746 9px 11px);color:#ffd7ed;box-shadow:0 0 15px rgba(255,0,127,.2),0 8px 24px #0008}
+.pedal.brake{border-color:#ff4d9d;color:#ffd2e6}
+.pedal.gas{border-color:#39ff79;background:repeating-linear-gradient(0deg,#103323 0 8px,#1c6940 9px 11px);color:#caffd8;box-shadow:0 0 15px rgba(57,255,121,.18),0 8px 24px #0008}
+.pedal.gas .pedal-icon{color:var(--neon-green)}
+.pedal.down{filter:brightness(1.45);box-shadow:0 0 22px currentColor}
+#hazardToggle.active{border-color:var(--neon-yellow);color:var(--neon-yellow);background:rgba(55,35,8,.95)}
+@media(max-width:430px){.stats{max-width:235px}.pill{border-radius:10px}}
 </style>
 </head>
 <body>
@@ -105,12 +151,12 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.6
 </div>
 
 <div id="hud">
- <div class="top"><div class="brand">STREET STAR<span>OPEN WORLD • EARLY ACCESS</span></div><div class="stats"><div class="pill">€ <b id="euros">2.500</b></div><div class="pill">★ <b id="credits">0</b></div><div class="pill">BITKOIN <b id="btc">120</b></div></div></div>
+ <div class="top"><div class="brand">STREET STAR<span>NEON OPEN WORLD • FREE ROAM</span></div><div class="stats"><div class="pill">€ <b id="euros">2.500</b></div><div class="pill">★ <b id="credits">0</b></div><div class="pill">BITKOIN <b id="btc">120</b></div></div></div>
  <div class="mission panel"><strong>FREE ROAM</strong><span id="missionText">Erkunde die Stadt. Fahre zu einem Haus und kaufe dein erstes Zuhause.</span></div>
  <div class="menu"><button class="smallbtn" id="camera">KAMERA · 1</button><button class="smallbtn" id="hazardToggle">⚠ WARNBLINKER</button><button class="smallbtn" id="vehicleMode">AUSSTEIGEN</button><button class="smallbtn" id="garage">GARAGE</button><button class="smallbtn" id="character">CHARAKTER</button><button class="smallbtn" id="jobs">JOBS</button><button class="smallbtn" id="map">KARTE</button><button class="smallbtn" id="phone">HANDY</button><button class="smallbtn" id="help">HILFE</button><button class="smallbtn" id="bugReportButton">BUG MELDEN</button></div>
  <div class="speed"><span id="speed">0</span> <small>KM/H</small></div>
  <div id="prompt"><b id="promptTitle">IMMOBILIE</b><span id="promptText">Interagieren</span><br><button class="action primary" id="interact">E · INTERAGIEREN</button></div>
- <div class="bottom"><div class="hint" id="hint">Links lenken · rechts GAS, BREMSE oder RÜCKWÄRTS. PC: W/S, A/D, Leertaste bremst.</div></div>
+ <div class="bottom"><div class="hint" id="hint">LENKRAD zum Steuern · D/N/R wählen · GAS und BREMSE halten. PC: WASD / Pfeile.</div></div>
  <div class="drive-controls cockpit-controls" id="driveControls"><div class="wheel-wrap"><div class="wheel-label">STEERING</div><div class="steering-wheel" id="steeringWheel" aria-label="Lenkrad"><span class="wheel-hub">SS</span></div></div><div class="gear-selector" id="gearSelector"><span class="gear-caption">GETRIEBE</span><div class="gear-options"><button class="gear-option active" data-gear="D">D</button><button class="gear-option" data-gear="N">N</button><button class="gear-option" data-gear="R">R</button></div></div><button class="smile-control" id="smileControl">☺<small>EMOTE</small></button><div class="pedals"><button class="pedal brake" id="brakePedal"><span class="pedal-icon">Ⅱ</span><span>BREMSE</span></button><button class="pedal gas" id="gasPedal"><span class="pedal-icon">⌃</span><span>GAS</span></button></div><button class="pedal reverse" id="reversePedal" style="display:none">R</button></div>
  <button class="smallbtn" id="pause">Ⅱ</button>
  <div class="cross"></div><div class="toast" id="toast"></div>
