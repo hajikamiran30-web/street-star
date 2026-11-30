@@ -131,6 +131,8 @@ $('startGame').addEventListener('click', async () => {
 });
 $('startHow').addEventListener('click', () => say('Mobil: linker Joystick zum Lenken, rechts Gas/Bremse/Rückwärts. PC: WASD oder Pfeile, Leertaste bremst. E interagiert.'));
 $('startBugReport').onclick = () => window.open('https://github.com/hajikamiran30-web/street-star/issues/new?template=bug_report.md','_blank','noopener');
+$('menuToggle').addEventListener('click',()=>{$('menu').classList.toggle('open');});
+$('menuDrawer').addEventListener('click',e=>{if(e.target.closest('button')&&e.target.id!=='menuToggle')$('menu').classList.remove('open');});
 const toast = $('toast');
 let toastTimer;
 function say(message) {
@@ -658,6 +660,7 @@ const jobs = [
 try {
   const saved = JSON.parse(localStorage.getItem('streetstar-save-v2') || '{}');
   money = Number.isFinite(saved.money) ? saved.money : money;
+  fuelLevel = Number.isFinite(saved.fuelLevel) ? THREE.MathUtils.clamp(saved.fuelLevel,0,99) : fuelLevel;
   credits = Number.isFinite(saved.credits) ? saved.credits : credits;
   bitkoin = Number.isFinite(saved.bitkoin) ? saved.bitkoin : bitkoin;
   owned = saved.owned || {}; missionDone = !!saved.missionDone;
@@ -671,7 +674,7 @@ try {
   completedJobs = saved.completedJobs && typeof saved.completedJobs === 'object' ? saved.completedJobs : {};
 } catch {}
 function save() {
-  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle, completedJobs })); } catch {}
+  try { localStorage.setItem('streetstar-save-v2', JSON.stringify({ money, credits, bitkoin, owned, missionDone, engineLevel, handlingLevel, steeringSensitivity, jacketColor, pantsColor, hairColor, hairStyle, completedJobs, fuelLevel })); } catch {}
 }
 function updateWallet() {
   $('euros').textContent = fmt(money); $('credits').textContent = fmt(credits); $('btc').textContent = fmt(bitkoin);
@@ -1417,7 +1420,7 @@ function updateWorld(dt) {
   const rpm=Math.min(7.5,1+Math.abs(speed)*.32+(keys.gas||touch.gas?1.1:0));
   if($('rpmValue'))$('rpmValue').textContent=rpm.toFixed(1);
   if($('rpmNeedle'))$('rpmNeedle').style.transform='rotate('+(-45+rpm*18)+'deg)';
-  if($('fuelValue'))$('fuelValue').textContent='99%';
+  if($('fuelValue'))$('fuelValue').textContent=Math.round(fuelLevel)+'%';
 
   }
   for (const npc of traffic) {
@@ -1490,10 +1493,30 @@ function updateWorld(dt) {
     say('Mission geschafft! +500 € und +10 Credits.'); 
   }
 }
-function animate(now) {
+
+// Lightweight weather cycle: clear -> rain -> fog. Rain particles are pooled and mobile-friendly.
+let weatherMode = 'clear', rainField = null, rainDrops = null;
+const rainGeo = new THREE.BufferGeometry();
+const rainPositions = new Float32Array(420 * 3);
+for(let i=0;i<420;i++){rainPositions[i*3]=(Math.random()-.5)*95;rainPositions[i*3+1]=Math.random()*38;rainPositions[i*3+2]=(Math.random()-.5)*95;}
+rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+rainDrops = new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9bdcff,size:.12,transparent:true,opacity:.72}));
+rainDrops.visible=false;scene.add(rainDrops);
+function setWeather(mode){
+ weatherMode=mode;rainDrops.visible=mode==='rain';
+ scene.fog.density=mode==='fog'?.0042:mode==='rain'?.00115:.00034;
+ scene.fog.color.set(mode==='fog'?0x9aaab0:mode==='rain'?0x617b89:0x9eb7c2);
+ sun.intensity=mode==='rain'?.72:mode==='fog'?.9:2.2;
+ $('weatherButton').textContent=mode==='clear'?'☀':mode==='rain'?'☂':'☁';
+ $('weatherButton').setAttribute('aria-label','Wetter: '+(mode==='clear'?'Sonne':mode==='rain'?'Regen':'Nebel')+'. Tippen zum Wechseln.');
+}
+$('weatherButton').addEventListener('click',()=>setWeather(weatherMode==='clear'?'rain':weatherMode==='rain'?'fog':'clear'));
+
+function animate(now) {function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
   hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
+  if(rainDrops.visible){const p=rainGeo.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*24;if(p[i+1]<0){p[i+1]=36;p[i]=(Math.random()-.5)*95;p[i+2]=(Math.random()-.5)*95;}}rainGeo.attributes.position.needsUpdate=true;rainDrops.position.set(car.position.x,0,car.position.z);}
   if(typeof headMat!=='undefined'&&headMat)headMat.emissiveIntensity=lightsOn?2.4:.35;
 
   if (gameStarted && !paused) {
