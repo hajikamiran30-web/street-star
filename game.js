@@ -1756,10 +1756,10 @@ function updateWorld(dt) {
     // Collision response transfers momentum, adds body damage and applies a small side impulse.
     const dz = car.position.z - npc.position.z;
     if (!onFoot && impactCooldown <= 0 && dx < 2.75 && Math.abs(dz) < 4.5) {
-      const side = Math.sign(car.position.x - npc.position.x || (Math.random() < .5 ? -1 : 1));
+      const side = Math.sign(car.position.x - npc.position.x || 1);
       const impact = resolveTrafficImpact(
         { speed, lateralVelocity: vehicleState.lateralVelocity },
-        { otherSpeed: npc.userData.currentSpeed, side }
+        { otherSpeed: npc.userData.currentSpeed, opposing: Math.sign(speed || direction) !== direction, side }
       );
       vehicleDamage = applyVehicleDamage(vehicleDamage, impact.damage);
       speed = impact.speed;
