@@ -916,8 +916,8 @@ async function loadExternalAssets() {
     // Each model is downloaded once, then cloned into multiple world locations.
     const assets = [
       { file: 'packs/prototype-kit/vehicle-convertible.glb', height: 1.55, startVehicle: true, placements: [] },
-      { file: 'packs/car-kit/sedan-sports.glb', height: 1.85, placements: [{x:-18,z:-125,yaw:Math.PI/2},{x:18,z:-245,yaw:-Math.PI/2}] },
-      { file: 'packs/car-kit/suv-luxury.glb', height: 2.05, placements: [{x:-18,z:125,yaw:Math.PI/2}] },
+      { file: 'packs/car-kit/sedan-sports.glb', height: 1.85, catalogVehicleId: 'sport-coupe', placements: [{x:-18,z:-125,yaw:Math.PI/2},{x:18,z:-245,yaw:-Math.PI/2}] },
+      { file: 'packs/car-kit/suv-luxury.glb', height: 2.05, catalogVehicleId: 'luxury-suv', placements: [{x:-18,z:125,yaw:Math.PI/2}] },
       { file: 'packs/nature-kit/tree-palmdetailedtall.glb', height: 12, placements: [{x:155,z:-160},{x:178,z:-150},{x:198,z:-170},{x:218,z:-150}] },
       { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 48, placements: [{...landmarkBuildingSites[0],yaw:0}] }
     ];
@@ -946,6 +946,30 @@ async function loadExternalAssets() {
           console.info('STREET STAR: 3D convertible installed as the player starter car.');
           resolve();
           return;
+        }
+        if (asset.catalogVehicleId) {
+          const visual = vehicleVisuals.get(asset.catalogVehicleId);
+          if (visual) {
+            const model = source.clone(true);
+            const bounds = new THREE.Box3().setFromObject(model);
+            const size = bounds.getSize(new THREE.Vector3());
+            model.rotation.y = size.x > size.z ? Math.PI / 2 : 0;
+            model.updateMatrixWorld(true);
+            const oriented = new THREE.Box3().setFromObject(model);
+            const orientedSize = oriented.getSize(new THREE.Vector3());
+            model.scale.setScalar(4.8 / Math.max(orientedSize.x, orientedSize.z));
+            model.updateMatrixWorld(true);
+            const finalBounds = new THREE.Box3().setFromObject(model);
+            const center = finalBounds.getCenter(new THREE.Vector3());
+            model.position.set(-center.x, -finalBounds.min.y, -center.z);
+            model.traverse(object => {
+              if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
+            });
+            visual.children.forEach(child => { child.visible = false; });
+            visual.add(model);
+            visual.userData.importedModel = model;
+            applySelectedVehicleVisual();
+          }
         }
         asset.placements.forEach(place => {
           const model = source.clone(true);
