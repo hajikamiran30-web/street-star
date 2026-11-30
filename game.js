@@ -701,8 +701,27 @@ function buildCityChunk(cx,cz){
       box(group,.24,.22,CITY_CHUNK_SIZE,p+side*7.2,.14,0,false);
       box(group,CITY_CHUNK_SIZE,.22,.24,0,.14,p+side*7.2,false);
     }
+    // Broken centre lines give each two-way street a clear lane divider.
+    for(let along=-288;along<=288;along+=22){
+      laneMarks.push({x:p,y:.105,z:along,rot:0});
+      laneMarks.push({x:along,y:.105,z:p,rot:Math.PI/2});
+    }
+    // Zebra crossings on both approaches to every streamed intersection.
+    for(const offset of [-11,11]){
+      for(let stripe=-5;stripe<=5;stripe+=2){
+        crosswalkMarks.push({x:p+stripe,y:.11,z:p+offset,rot:0});
+        crosswalkMarks.push({x:p+offset,y:.11,z:p+stripe,rot:Math.PI/2});
+      }
+    }
+    // Warm street lamps, positioned along the sidewalks between junctions.
+    for(const side of [-1,1]){
+      for(const along of [-180,0,180]){
+        lampPosts.push({x:p+side*12.1,y:3.1,z:along,rot:side<0?0:Math.PI});
+        lampPosts.push({x:along,y:3.1,z:p+side*12.1,rot:side<0?Math.PI/2:-Math.PI/2});
+      }
+    }
   }
-  const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[];
+  const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[],laneMarks=[],crosswalkMarks=[],lampPosts=[];
   for(let bx=-240;bx<=240;bx+=120)for(let bz=-240;bz<=240;bz+=120){
     for(const ox of [-24,24]){ const oz = citySeed(bx,bz,7)>.5 ? -24 : 24;
       const lx=bx+ox,lz=bz+oz,wx=cx*CITY_CHUNK_SIZE+lx,wz=cz*CITY_CHUNK_SIZE+lz;
@@ -758,6 +777,13 @@ function buildCityChunk(cx,cz){
     mesh.instanceMatrix.needsUpdate=true;if(colors&&mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);
   };
+  // Instanced street furniture and road markings keep the streamed city detailed but light.
+  const roadPaint=mat(0xe4e1d5,.88),lampMetal=mat(0x343d40,.62,.48),lampGlow=new THREE.MeshStandardMaterial({color:0xffe6ad,emissive:0xffc66b,emissiveIntensity:1.35,roughness:.3});
+  add(laneMarks,new THREE.BoxGeometry(.14,.025,3.4),roadPaint,(o,p)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.rot;});
+  add(crosswalkMarks,new THREE.BoxGeometry(1.05,.035,.72),roadPaint,(o,p)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.rot;});
+  add(lampPosts,new THREE.CylinderGeometry(.075,.12,6.2,7),lampMetal,(o,p)=>{o.position.set(p.x,p.y,p.z);});
+  add(lampPosts,new THREE.BoxGeometry(.95,.12,.22),lampMetal,(o,p)=>{o.position.set(p.x+Math.sin(p.rot)*.38,6.05,p.z+Math.cos(p.rot)*.38);o.rotation.y=p.rot;});
+  add(lampPosts,new THREE.BoxGeometry(.42,.12,.3),lampGlow,(o,p)=>{o.position.set(p.x+Math.sin(p.rot)*.72,5.94,p.z+Math.cos(p.rot)*.72);o.rotation.y=p.rot;});
   add(buildings,new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82}), (o,p)=>{o.position.set(p.x,p.h/2,p.z);o.scale.set(p.w,p.h,p.d);},true);
   add(buildings,new THREE.BoxGeometry(1,.55,1),mat(0x42494b,.72,.12),(o,p)=>{o.position.set(p.x,p.h+.2,p.z);o.scale.set(p.w+.8,1,p.d+.8);});
   const windowMat=new THREE.MeshPhysicalMaterial({color:0x9ab8c2,roughness:.2,metalness:.22,transparent:true,opacity:.84});
