@@ -192,6 +192,22 @@ html,body{background:#090612;color:#f8f5ff}
 .top .brand{margin-left:50px}
 .menu{top:160px}
 @media(max-width:430px){.menu{top:153px}.top .brand{margin-left:43px}}
+
+/* Reference HUD additions: navigation, fuel, RPM and secondary vehicle controls. */
+.reference-map{position:absolute;left:14px;top:142px;width:126px;height:104px;padding:8px;border-radius:13px;background:rgba(8,15,20,.82);border:1px solid #ffc45b88;box-shadow:0 8px 26px #0007;pointer-events:none}
+.reference-map svg{width:100%;height:66px;display:block}.reference-map strong{display:block;color:#ffc45b;font-size:8px;letter-spacing:1.5px;margin-bottom:3px}
+.fuel-panel{position:absolute;left:14px;top:253px;width:126px;padding:8px 10px;border-radius:10px;background:rgba(8,15,20,.82);border:1px solid #ffffff25;font-size:9px}
+.fuel-line{height:6px;border-radius:8px;background:#24332e;overflow:hidden;margin-top:5px}.fuel-line span{display:block;width:99%;height:100%;background:linear-gradient(90deg,#2caa69,#9ef2ce)}
+.rpm-panel{position:absolute;right:14px;top:70px;width:86px;height:86px;border-radius:50%;border:2px solid #d5e0e5aa;background:radial-gradient(circle,#17242b 0 52%,#081116 54%);display:grid;place-items:center;box-shadow:0 8px 24px #0008;pointer-events:none}
+.rpm-panel:before{content:"";position:absolute;inset:8px;border:1px dashed #ffffff44;border-radius:50%}.rpm-value{font-size:20px;font-weight:950;color:#fff}.rpm-value small{display:block;text-align:center;font-size:7px;letter-spacing:1.4px;color:#b9c9d2}
+.rpm-needle{position:absolute;width:3px;height:28px;background:#f05b50;left:calc(50% - 1.5px);top:13px;transform-origin:50% 100%;transform:rotate(-35deg);border-radius:4px}
+.vehicle-tools{position:absolute;right:150px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:auto}
+.vehicle-tools button{width:38px;height:38px;border-radius:11px;background:rgba(8,15,20,.88);border:1px solid #ffffff45;color:#edf4f6;font-size:16px;box-shadow:0 6px 18px #0007}
+.vehicle-tools button.active{color:#ffd36e;border-color:#ffd36e;background:#46371d}
+.turn-signals{position:absolute;left:18px;bottom:calc(155px + env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
+.turn-signals button{width:36px;height:32px;border:1px solid #ff6c5e88;border-radius:9px;background:rgba(42,14,15,.88);color:#ffb1a6;font-weight:900}
+.turn-signals button.active{background:#a52e22;color:white;box-shadow:0 0 15px #ff5b4b88}
+@media(max-width:430px){.reference-map{top:136px;left:10px;width:110px;height:94px}.reference-map svg{height:57px}.fuel-panel{top:236px;left:10px;width:110px}.rpm-panel{top:65px;right:10px;width:72px;height:72px}.rpm-needle{height:22px;top:11px}.vehicle-tools{right:136px;bottom:calc(12px + env(safe-area-inset-bottom));gap:4px}.vehicle-tools button{width:32px;height:34px}.turn-signals{left:10px;bottom:calc(142px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -224,6 +240,11 @@ html,body{background:#090612;color:#f8f5ff}
 <div id="hud">
  <div class="top"><div class="brand">STREET STAR<span>NEON OPEN WORLD • FREE ROAM</span></div><div class="stats"><div class="pill">€ <b id="euros">2.500</b></div><div class="pill">★ <b id="credits">0</b></div><div class="pill">BITKOIN <b id="btc">120</b></div></div></div>
  <div class="mission panel"><strong>FREE ROAM</strong><span id="missionText">Erkunde die Stadt. Fahre zu einem Haus und kaufe dein erstes Zuhause.</span></div>
+ <div class="reference-map" aria-label="Minikarte"><strong>STADT-NAVIGATION</strong><svg viewBox="0 0 110 60" aria-hidden="true"><path d="M4 10 L105 10 M4 28 L105 28 M4 46 L105 46 M18 2 L18 58 M43 2 L43 58 M70 2 L70 58 M94 2 L94 58" stroke="#d7a84c" stroke-width="2" opacity=".8"/><path d="M5 53 Q34 32 48 36 T105 4" fill="none" stroke="#7ed7b8" stroke-width="2" stroke-dasharray="3 3"/><path d="M55 22 L61 35 L55 32 L49 35 Z" fill="#fff3a8" stroke="#8b5a16" stroke-width="1"/></svg></div>
+ <div class="fuel-panel"><b>⛽ KRAFTSTOFF <span id="fuelValue">99%</span></b><div class="fuel-line"><span id="fuelBar"></span></div></div>
+ <div class="rpm-panel"><div class="rpm-needle" id="rpmNeedle"></div><div class="rpm-value"><span id="rpmValue">1.0</span><small>RPM ×1000</small></div></div>
+ <div class="turn-signals"><button id="signalLeft" aria-label="Blinker links">←</button><button id="signalHazard" aria-label="Warnblinker">△</button><button id="signalRight" aria-label="Blinker rechts">→</button></div>
+ <div class="vehicle-tools"><button id="wiperToggle" aria-label="Scheibenwischer">♧</button><button id="lightToggle" aria-label="Licht">☼</button><button id="cruiseToggle" aria-label="Tempomat">◉</button><button id="handbrakeToggle" aria-label="Handbremse">▥</button></div>
  <div class="menu"><button class="smallbtn" id="camera">KAMERA · 3</button><button class="smallbtn" id="hazardToggle">⚠ WARNBLINKER</button><button class="smallbtn" id="vehicleMode">AUSSTEIGEN</button><button class="smallbtn" id="garage">GARAGE</button><button class="smallbtn" id="character">CHARAKTER</button><button class="smallbtn" id="jobs">JOBS</button><button class="smallbtn" id="map">KARTE</button><button class="smallbtn" id="phone">HANDY</button><button class="smallbtn" id="help">HILFE</button><button class="smallbtn" id="bugReportButton">BUG MELDEN</button></div>
  <div class="speed"><span id="speed">0</span> <small>KM/H</small></div>
  <div id="prompt"><b id="promptTitle">IMMOBILIE</b><span id="promptText">Interagieren</span><br><button class="action primary" id="interact">E · INTERAGIEREN</button></div>
