@@ -230,7 +230,7 @@ const lakeZones = [
   { x: -2050, z: 2050, rx: 300, rz: 215 }
 ];
 function isWaterArea(x, z) {
-  return x > 3020 || lakeZones.some(lake => ((x-lake.x)/lake.rx)**2 + ((z-lake.z)/lake.rz)**2 < 1.16);
+  return x > 2940 || lakeZones.some(lake => ((x-lake.x)/lake.rx)**2 + ((z-lake.z)/lake.rz)**2 < 1.16);
 }
 function isAirportArea(x, z) { return Math.abs(x + 1100) < 510 && Math.abs(z + 950) < 330; }
 function makeWorldLandmarks() {
@@ -257,8 +257,8 @@ function makeWorldLandmarks() {
   const peaks = [], caps = [];
   for(let i=0;i<56;i++){
     const side=i%4, t=((i*37)%53)/53;
-    const x=side===0?-3650+t*6900:side===1?3650-t*6900:side===2?-3650:3650;
-    const z=side===2?-3650+t*6900:side===3?3650-t*6900:-3650+t*7300;
+    const x=side===0?-2900+t*5400:side===1?2900-t*5400:side===2?-2900:2900;
+    const z=side===2?-2900+t*5400:side===3?2900-t*5400:-2900+t*5400;
     if(x>2850) continue;
     const h=125+((i*73)%135), radius=75+((i*29)%75);
     peaks.push({x,z,h,radius});
@@ -268,7 +268,7 @@ function makeWorldLandmarks() {
   const dummy=new THREE.Object3D();
   peaks.forEach((p,i)=>{
     dummy.position.set(p.x,p.h/2-2,p.z); dummy.scale.set(p.radius,p.h,p.radius); dummy.rotation.y=i*.73; dummy.updateMatrix(); peakMesh.setMatrixAt(i,dummy.matrix);
-    if(i%3===0){dummy.position.set(p.x,p.h*.81,p.z);dummy.scale.set(p.radius*.42,p.h*.24,p.radius*.42);dummy.updateMatrix();capMesh.setMatrixAt(i,dummy.matrix);}
+    if(i%3===0){dummy.position.set(p.x,p.h*.88,p.z);dummy.scale.set(p.radius*.42,p.h*.24,p.radius*.42);dummy.updateMatrix();capMesh.setMatrixAt(i,dummy.matrix);}
   });
   peakMesh.instanceMatrix.needsUpdate=true; capMesh.instanceMatrix.needsUpdate=true; peakMesh.castShadow=false; capMesh.castShadow=false; world.add(peakMesh,capMesh);
   // Large regional airport: runway, taxiways, glass terminal, control tower and aircraft.
