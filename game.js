@@ -297,6 +297,9 @@ bindPedal('gasPedal', 'gas');
 bindPedal('brakePedal', 'brake');
 $('pause').onclick = () => {
   paused = !paused;
+  keys.gas = keys.brake = keys.left = keys.right = false;
+  touch.gas = touch.brake = false; resetStick();
+  $('gasPedal').classList.remove('down'); $('brakePedal').classList.remove('down');
   $('pause').textContent = paused ? '▶' : 'Ⅱ';
   say(paused ? 'Spiel pausiert' : 'Weiter gehts');
 };
@@ -321,6 +324,7 @@ addEventListener('keyup', e => {
 
 function openProperty(p) {
   activeProperty = p;
+  $('driveControls').classList.add('hidden');
   $('propertyName').textContent = p.name;
   $('propertyDesc').textContent = p.desc;
   $('propertyPrice').textContent = '€ ' + fmt(p.price);
@@ -333,6 +337,7 @@ function openProperty(p) {
 function closePanels() {
   $('propertyPanel').style.display = 'none';
   $('homePanel').style.display = 'none';
+  if (!inside) $('driveControls').classList.remove('hidden');
 }
 $('propertyClose').onclick = closePanels;
 $('propertyBuy').onclick = () => {
@@ -395,7 +400,9 @@ function buildInterior(p) {
   bulb.position.copy(light.position); interior.add(bulb);
 }
 $('homeExit').onclick = () => {
-  inside = false; interior.visible = false; world.visible = true; car.visible = true;
+  inside = false; onFoot = false; avatar.visible = false;
+  $('vehicleMode').textContent = 'AUSSTEIGEN';
+  interior.visible = false; world.visible = true; car.visible = true;
   car.position.set(activeProperty.x, 0, activeProperty.z + 12); heading = Math.PI;
   $('homePanel').style.display = 'none';
   $('driveControls').classList.remove('hidden');
@@ -435,8 +442,8 @@ $('camera').onclick = () => { camMode = (camMode + 1) % 3; $('camera').textConte
 $('garage').onclick = () => say('Garage: Fahrzeugverwaltung kommt als nächster Ausbau. Deine Häuser und Käufe werden bereits gespeichert.');
 $('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
 function updateInterior(dt) {
-  const move = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
-  const turn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  const move = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0) || touch.move;
+  const turn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || touch.steer;
   interiorYaw += turn * dt * 1.45;
   walkX += Math.sin(interiorYaw) * move * dt * 3.2;
   walkZ -= Math.cos(interiorYaw) * move * dt * 3.2;
