@@ -62,6 +62,7 @@ const scene = new THREE.Scene();
 var introScene = new THREE.Group();
 var cityChunks = new Map();
 var cityStreamBusy = false;
+var last = performance.now();
 scene.background = new THREE.Color(0x9eb7c2);
 scene.background.setHex(0x9eb7c2);
 scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00034);
@@ -1135,7 +1136,7 @@ const vehicleState = createVehicleState();
 let speed = 0, heading = 0, camMode = 2, activeProperty = null, paused = false;
 
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
-let nearest = null, last = performance.now(), nowDay = .28;
+let nearest = null, nowDay = .28;
 const clock = new THREE.Clock();
 const stickBase = $('stickBase'), stickThumb = $('stickThumb');
 const steeringWheel = $('steeringWheel');
