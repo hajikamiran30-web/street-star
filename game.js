@@ -129,6 +129,7 @@ $('startGame').addEventListener('click', async () => {
   }
 });
 $('startHow').addEventListener('click', () => say('Mobil: linker Joystick zum Lenken, rechts Gas/Bremse/Rückwärts. PC: WASD oder Pfeile, Leertaste bremst. E interagiert.'));
+$('startBugReport').onclick = () => window.open('https://github.com/hajikamiran30-web/street-star/issues/new?template=bug_report.md','_blank','noopener');
 const toast = $('toast');
 let toastTimer;
 function say(message) {
