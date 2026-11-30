@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--glass:rgba(10,16,23,.78);--line:rgba(255,255,255,.13);--mint:#9ef2ce;--muted:#a9b5c2}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f5f7f8}canvas{display:block;touch-action:none}
-#hud{display:none;position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#hud{display:none;position:fixed;inset:0;z-index:10;isolation:isolate;pointer-events:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .top{display:flex;justify-content:space-between;align-items:flex-start;padding:14px;gap:8px}.brand{font-weight:950;letter-spacing:2.5px;font-size:17px;text-shadow:0 2px 14px #000}.brand span{color:var(--mint);font-size:9px;letter-spacing:2px;display:block;margin-top:3px}
 .stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pill,.panel{background:var(--glass);border:1px solid var(--line);border-radius:13px;padding:8px 11px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:11px;box-shadow:0 8px 30px #0003}.pill b{color:var(--mint);font-variant-numeric:tabular-nums}
 .mission{position:absolute;left:13px;top:76px;max-width:230px}.mission strong{display:block;margin-bottom:4px;font-size:10px;letter-spacing:1.6px;color:var(--mint)}#missionText{font-size:11px;color:#dce5eb;line-height:1.45}
@@ -49,6 +49,16 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.6
 .drive-controls{z-index:12;pointer-events:none}
 .stick-base,.pedals,.pedal{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #hud button{touch-action:manipulation}
+
+#hud button,#hud textarea{font:inherit}
+#hud .menu{z-index:14;max-height:70vh;overflow-y:auto;overscroll-behavior:contain}
+.drive-controls{z-index:12;pointer-events:none}
+.stick-base,.pedals,.pedal{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pause{z-index:14}
+#hazardToggle.active{border-color:#ffb45c;color:#ffd18b;background:rgba(95,48,15,.94)}
+#bugPanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,430px);z-index:30;background:rgba(8,15,22,.97);border:1px solid #ffffff2c;border-radius:20px;padding:20px;box-shadow:0 24px 80px #000b;display:none;pointer-events:auto}
+#bugDescription{display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#101b23;color:#fff;resize:vertical;min-height:110px}
+@media(max-width:430px){.menu{right:9px;top:76px;gap:5px}.smallbtn{padding:9px 10px;font-size:10px}.drive-controls{height:150px}.stick-base{bottom:0}.pedals{bottom:0}}
 </style>
 </head>
 <body>
@@ -80,13 +90,14 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.6
 <div id="hud">
  <div class="top"><div class="brand">STREET STAR<span>OPEN WORLD • EARLY ACCESS</span></div><div class="stats"><div class="pill">€ <b id="euros">2.500</b></div><div class="pill">★ <b id="credits">0</b></div><div class="pill">BITKOIN <b id="btc">120</b></div></div></div>
  <div class="mission panel"><strong>FREE ROAM</strong><span id="missionText">Erkunde die Stadt. Fahre zu einem Haus und kaufe dein erstes Zuhause.</span></div>
- <div class="menu"><button class="smallbtn" id="camera">KAMERA · 1</button><button class="smallbtn" id="vehicleMode">AUSSTEIGEN</button><button class="smallbtn" id="garage">GARAGE</button><button class="smallbtn" id="character">CHARAKTER</button><button class="smallbtn" id="jobs">JOBS</button><button class="smallbtn" id="map">KARTE</button><button class="smallbtn" id="phone">HANDY</button><button class="smallbtn" id="help">HILFE</button></div>
+ <div class="menu"><button class="smallbtn" id="camera">KAMERA · 1</button><button class="smallbtn" id="hazardToggle">⚠ WARNBLINKER</button><button class="smallbtn" id="vehicleMode">AUSSTEIGEN</button><button class="smallbtn" id="garage">GARAGE</button><button class="smallbtn" id="character">CHARAKTER</button><button class="smallbtn" id="jobs">JOBS</button><button class="smallbtn" id="map">KARTE</button><button class="smallbtn" id="phone">HANDY</button><button class="smallbtn" id="help">HILFE</button><button class="smallbtn" id="bugReportButton">BUG MELDEN</button></div>
  <div class="speed"><span id="speed">0</span> <small>KM/H</small></div>
  <div id="prompt"><b id="promptTitle">IMMOBILIE</b><span id="promptText">Interagieren</span><br><button class="action primary" id="interact">E · INTERAGIEREN</button></div>
  <div class="bottom"><div class="hint" id="hint">Links lenken · rechts GAS, BREMSE oder RÜCKWÄRTS. PC: W/S, A/D, Leertaste bremst.</div></div>
  <div class="drive-controls" id="driveControls"><div class="stick-base" id="stickBase" aria-label="Lenk-Joystick"><div class="stick-thumb" id="stickThumb">↔</div></div><div class="pedals"><button class="pedal reverse" id="reversePedal" aria-label="Rückwärts fahren"><small>↶</small>RÜCKW.</button><button class="pedal brake" id="brakePedal" aria-label="Bremsen"><small>■</small>BREMSE</button><button class="pedal gas" id="gasPedal" aria-label="Gas geben"><small>▲</small>GAS</button></div></div>
  <button class="smallbtn" id="pause">Ⅱ</button>
  <div class="cross"></div><div class="toast" id="toast"></div>
+ <div id="bugPanel"><div class="panel-kicker">STREET STAR · FEEDBACK</div><div class="panel-title">Fehler melden</div><div class="panel-copy">Beschreibe kurz, was nicht funktioniert. Der Bericht wird als GitHub-Issue vorbereitet. Zum Absenden brauchst du ein GitHub-Konto.</div><textarea id="bugDescription" rows="5" maxlength="2500" placeholder="Was ist passiert? Was hast du gemacht? Auf welchem Gerät?"></textarea><div class="panel-actions"><button class="action" id="bugClose">ABBRECHEN</button><button class="action primary" id="bugSubmit">BERICHT ÖFFNEN</button></div></div>
  <div id="propertyPanel"><div class="panel-kicker">STREET STAR REAL ESTATE</div><div class="panel-title" id="propertyName">Modernes Apartment</div><div class="panel-copy" id="propertyDesc">Dein eigener Rückzugsort in der Stadt. Betritt dein Zuhause und erkunde den Innenraum.</div><div class="price" id="propertyPrice">€ 85.000</div><div class="panel-copy" id="propertyStatus">Noch nicht gekauft.</div><div class="panel-actions"><button class="action" id="propertyClose">ZURÜCK</button><button class="action primary" id="propertyBuy">KAUFEN</button></div></div>
 
  <div id="garagePanel"><div class="panel-kicker">STREET STAR GARAGE</div><div class="panel-title">Dein Fahrzeug</div><div class="panel-copy">Verbessere Motor und Fahrwerk. Upgrades werden in deinem lokalen Spielstand gespeichert.</div><div class="home-grid"><div class="home-tile"><b>Endgeschwindigkeit</b><span id="garageSpeed">166 km/h</span></div><div class="home-tile"><b>Motor</b><span id="garageEngineLevel">Stufe 0 / 3</span></div><div class="home-tile"><b>Fahrwerk</b><span id="garageHandlingLevel">Stufe 0 / 3</span></div><div class="home-tile"><b>Fahrzeug</b><span>Street Sedan · Startwagen</span></div><div class="home-tile sensitivity-tile"><b>Lenkempfindlichkeit</b><span id="steeringSensitivityValue">100%</span><input id="steeringSensitivity" type="range" min="0.75" max="1.25" step="0.05" value="1" aria-label="Lenkempfindlichkeit"></div></div><div class="panel-actions"><button class="action" id="garageClose">SCHLIESSEN</button></div><div class="panel-actions"><button class="action primary" id="garageEngineUpgrade">MOTOR VERBESSERN</button></div><div class="panel-actions"><button class="action primary" id="garageHandlingUpgrade">FAHRWERK VERBESSERN</button></div></div>
