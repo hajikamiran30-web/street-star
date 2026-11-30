@@ -236,21 +236,21 @@ const landmarkBuildingSites = [
   { x: 500, z: 500 }, { x: 740, z: 500 }, { x: 500, z: 740 }, { x: 740, z: 740 }
 ];
 const lakeZones = [
-  { x: 1650, z: 1550, rx: 430, rz: 285 },
-  { x: -2050, z: 2050, rx: 300, rz: 215 }
+  { x: -420, z: 380, rx: 150, rz: 100 },
+  { x: 350, z: -350, rx: 115, rz: 85 }
 ];
 function isWaterArea(x, z) {
-  return x > 2940 || lakeZones.some(lake => ((x-lake.x)/lake.rx)**2 + ((z-lake.z)/lake.rz)**2 < 1.16);
+  return x > 1050 || lakeZones.some(lake => ((x-lake.x)/lake.rx)**2 + ((z-lake.z)/lake.rz)**2 < 1.16);
 }
-function isAirportArea(x, z) { return Math.abs(x - 1100) < 510 && Math.abs(z + 1300) < 560; }
+function isAirportArea(x, z) { return x > -900 && x < -430 && z > -820 && z < -300; }
 function makeWorldLandmarks() {
   const sand = mat(0xcbb98f, .98), sea = new THREE.MeshPhysicalMaterial({ color:0x176d83, roughness:.19, metalness:.24, transparent:true, opacity:.94, clearcoat:.9 });
   const lakeWater = new THREE.MeshPhysicalMaterial({ color:0x25869a, roughness:.16, metalness:.18, transparent:true, opacity:.91, clearcoat:1 });
   // East-coast sea and broad sandy shoreline.
   const coast = new THREE.Mesh(new THREE.PlaneGeometry(980, WORLD_SIZE), sea);
-  coast.rotation.x = -Math.PI/2; coast.position.set(3510,.14,0); world.add(coast);
+  coast.rotation.x = -Math.PI/2; coast.position.set(1550,.14,0); world.add(coast);
   const beach = new THREE.Mesh(new THREE.PlaneGeometry(92, WORLD_SIZE), sand);
-  beach.rotation.x = -Math.PI/2; beach.position.set(3005,.055,0); world.add(beach);
+  beach.rotation.x = -Math.PI/2; beach.position.set(1000,.055,0); world.add(beach);
   const makeLake = lake => {
     const shoreShape = new THREE.Shape(); shoreShape.absellipse(0,0,lake.rx*1.12,lake.rz*1.12,0,Math.PI*2,false,0);
     const hole = new THREE.Path(); hole.absellipse(0,0,lake.rx,lake.rz,0,Math.PI*2,true,0); shoreShape.holes.push(hole);
@@ -265,11 +265,11 @@ function makeWorldLandmarks() {
   const rock = new THREE.MeshStandardMaterial({color:0x626e70,roughness:1});
   const snow = new THREE.MeshStandardMaterial({color:0xd9e1df,roughness:.92});
   const peaks = [], caps = [];
-  for(let i=0;i<56;i++){
+  for(let i=0;i<28;i++){
     const side=i%4, t=((i*37)%53)/53;
-    const x=side===0?-2900+t*5400:side===1?2900-t*5400:side===2?-2900:2900;
-    const z=side===2?-2900+t*5400:side===3?2900-t*5400:-2900+t*5400;
-    if(x>2850) continue;
+    const x=side===0?-1000+t*1900:side===1?1000-t*1900:side===2?-1000:1000;
+    const z=side===2?-1000+t*1900:side===3?1000-t*1900:-1000+t*1900;
+    if(x>1050) continue;
     const h=125+((i*73)%135), radius=75+((i*29)%75);
     peaks.push({x,z,h,radius});
   }
@@ -282,7 +282,7 @@ function makeWorldLandmarks() {
   });
   peakMesh.instanceMatrix.needsUpdate=true; capMesh.instanceMatrix.needsUpdate=true; peakMesh.castShadow=false; capMesh.castShadow=false; world.add(peakMesh,capMesh);
   // Large regional airport: runway, taxiways, glass terminal, control tower and aircraft.
-  const airport=new THREE.Group(); airport.position.set(1100,0,-1300); world.add(airport);
+  const airport=new THREE.Group(); airport.position.set(-600,0,-600); airport.scale.setScalar(.42); world.add(airport);
   const runway=mat(0x343b40,.96), marking=mat(0xe5e6df,.9), terminalGlass=new THREE.MeshPhysicalMaterial({color:0x8db4c1,roughness:.16,metalness:.28,transparent:true,opacity:.76,transmission:.12});
   box(airport,760,.28,92,runway,0,.12,0,false);
   box(airport,210,.18,58,mat(0x515b60),-260,.1,95,false);
@@ -361,10 +361,9 @@ function makeWorldLandmarks() {
       const wheel=cylinder(plane,.16,.16,1.1,trim,side*2.2,-1.15,-7,8);wheel.rotation.x=Math.PI/2;
     }
   }
-  [[-5,205,Math.PI/2],[35,205,Math.PI/2],[75,205,Math.PI/2],[115,205,Math.PI/2],[155,205,Math.PI/2],[195,205,Math.PI/2],
-   [-5,300,-Math.PI/2],[35,300,-Math.PI/2],[75,300,-Math.PI/2],[115,300,-Math.PI/2],[155,300,-Math.PI/2],[195,300,-Math.PI/2]].forEach(p=>addGateAircraft(p[0],p[1],p[2]));
+  [[-5,205,Math.PI/2],[75,205,Math.PI/2],[-5,300,-Math.PI/2],[75,300,-Math.PI/2]].forEach(p=>addGateAircraft(p[0],p[1],p[2]));
   // East-coast beachfront hotel strip: resort towers, promenade and a long pool deck.
-  const resort=new THREE.Group();resort.position.set(2820,0,-520);world.add(resort);
+  const resort=new THREE.Group();resort.position.set(850,0,-300);resort.scale.setScalar(.3);world.add(resort);
   const resortGlass=new THREE.MeshPhysicalMaterial({color:0x9ac4ce,roughness:.2,metalness:.3,transparent:true,opacity:.82});
   const resortColors=[0xe7dfce,0xd1d9d4,0xbec9c8,0xe8d6bd];
   for(let i=0;i<11;i++){
@@ -381,7 +380,7 @@ function makeWorldLandmarks() {
   const bridgeMat=mat(0x9ca9a8,.68,.22);
   for(const z of [430,610,790]){box(world,360,1.2,18,bridgeMat,620,5,z);for(const x of [450,790])box(world,2,2,18,trim,x,6.6,z,false);}
   // Coastal freight port, container stacks and a gantry crane.
-  const port=new THREE.Group(); port.position.set(2780,0,520); world.add(port);
+  const port=new THREE.Group(); port.position.set(850,0,500); port.scale.setScalar(.5); world.add(port);
   const dock=mat(0x60696b), craneMat=mat(0xd8b34e,.55,.3);
   box(port,340,.45,210,dock,0,.12,0,false);
   for(let row=0;row<3;row++) for(let col=0;col<5;col++) box(port,48,18,36,mat([0x3c6170,0x9b563d,0x71805a,0xb0a35f][(row+col)%4]),-115+col*58,9+row*19,-45+row*3);
@@ -391,22 +390,22 @@ function makeWorldLandmarks() {
   box(port,2,2,85,trim,-5,15,0,false);
 }
 function makeDesertDistrict() {
-  const desert=new THREE.Group();desert.position.set(-3220,0,1150);world.add(desert);
+  const desert=new THREE.Group();desert.position.set(-760,0,500);desert.scale.setScalar(.42);world.add(desert);
   const dunes=[mat(0xc9a66c,.98),mat(0xd8b77c,.98),mat(0xb99058,.99)];
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,1700),dunes[1]);ground.rotation.x=-Math.PI/2;ground.position.y=.025;desert.add(ground);
-  for(let i=0;i<34;i++){const x=-690+(i*137)%1380,z=-790+(i*211)%1580,d=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),dunes[i%3]);d.scale.set(85+(i*19)%110,9+(i*7)%17,58+(i*31)%90);d.position.set(x,d.scale.y*.38,z);desert.add(d);}
+  for(let i=0;i<14;i++){const x=-690+(i*137)%1380,z=-790+(i*211)%1580,d=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),dunes[i%3]);d.scale.set(85+(i*19)%110,9+(i*7)%17,58+(i*31)%90);d.position.set(x,d.scale.y*.38,z);desert.add(d);}
   const trunk=mat(0x765034),frond=mat(0x2d6844),frond2=mat(0x4c8150);
-  for(let i=0;i<38;i++){const x=-650+(i*173)%1300,z=-720+(i*257)%1440,palm=new THREE.Group();palm.position.set(x,0,z);const h=7+(i%5)*.8;cylinder(palm,.22,.38,h,trunk,0,h/2,0,7);for(let a=0;a<8;a++){const an=a*Math.PI/4,l=new THREE.Mesh(new THREE.ConeGeometry(.45,5.5,5),a%2?frond:frond2);l.position.set(Math.sin(an)*2.1,h+.25+Math.cos(an)*.55,Math.cos(an)*2.1);l.rotation.set(Math.sin(an)*.8,an,Math.cos(an)*.8);palm.add(l);}desert.add(palm);}
-  for(let i=0;i<5;i++){const x=-520+i*250,z=i%2?350:-360;box(desert,92,12,66,mat(i%2?0xc6a77a:0xb78f63,.96),x,6,z);box(desert,94,1.2,68,mat(0x715b46),x,12.5,z);}
+  for(let i=0;i<14;i++){const x=-650+(i*173)%1300,z=-720+(i*257)%1440,palm=new THREE.Group();palm.position.set(x,0,z);const h=7+(i%5)*.8;cylinder(palm,.22,.38,h,trunk,0,h/2,0,7);for(let a=0;a<8;a++){const an=a*Math.PI/4,l=new THREE.Mesh(new THREE.ConeGeometry(.45,5.5,5),a%2?frond:frond2);l.position.set(Math.sin(an)*2.1,h+.25+Math.cos(an)*.55,Math.cos(an)*2.1);l.rotation.set(Math.sin(an)*.8,an,Math.cos(an)*.8);palm.add(l);}desert.add(palm);}
+  for(let i=0;i<3;i++){const x=-420+i*380,z=i%2?300:-300;box(desert,92,12,66,mat(i%2?0xc6a77a:0xb78f63,.96),x,6,z);box(desert,94,1.2,68,mat(0x715b46),x,12.5,z);}
   box(desert,155,.3,36,mat(0x4b4d49),0,.12,0,false);box(desert,26,7,18,mat(0xe4d2aa),-90,3.5,0);box(desert,28,1,20,mat(0x9b4432),-90,7.5,0);
-  for(let i=0;i<9;i++){const mesa=new THREE.Mesh(new THREE.CylinderGeometry(48+i%3*13,82+i%4*10,65+i%5*12,7),mat(0x9c7650));mesa.position.set(-700+i*175,35,-820-(i%3)*80);desert.add(mesa);}
+  for(let i=0;i<5;i++){const mesa=new THREE.Mesh(new THREE.CylinderGeometry(48+i%3*13,82+i%4*10,65+i%5*12,7),mat(0x9c7650));mesa.position.set(-700+i*175,35,-820-(i%3)*80);desert.add(mesa);}
 }
 function makeModernDistrict() {
-  const district=new THREE.Group();district.position.set(1850,0,-1650);world.add(district);
+  const district=new THREE.Group();district.position.set(480,0,-500);district.scale.setScalar(.42);world.add(district);
   const asphalt=mat(0x343d42,.95),glassTower=new THREE.MeshPhysicalMaterial({color:0x83aeb9,roughness:.18,metalness:.35,transparent:true,opacity:.88,clearcoat:.7});
   for(let i=-2;i<=2;i++){box(district,660,.18,18,asphalt,0,.09,i*135,false);box(district,18,.18,650,asphalt,i*135,.09,0,false);}
   const towers=[[-210,-180,42,96,44],[-65,-190,54,138,52],[105,-175,48,112,48],[240,-170,62,82,58],[-210,110,52,75,52],[10,115,58,105,58],[230,120,48,70,50]];
-  for(let i=0;i<towers.length;i++){const [x,z,w,h,d]=towers[i],tower=new THREE.Group();tower.position.set(x,0,z);district.add(tower);box(tower,w,h,d,glassTower,0,h/2,0);for(let y=5;y<h;y+=7)box(tower,w+.5,.42,d+.5,mat(0x8dabb0,.28,.32),0,y,0,false,false);box(tower,w+5,2,d+5,mat(0x8c9697,.9),0,h+1,0);registerSolidZone({x:1850+x,z:-1650+z,hx:w/2+2,hz:d/2+2,height:h});}
+  for(let i=0;i<towers.length;i++){const [x,z,w,h,d]=towers[i],tower=new THREE.Group();tower.position.set(x,0,z);district.add(tower);box(tower,w,h,d,glassTower,0,h/2,0);for(let y=5;y<h;y+=7)box(tower,w+.5,.42,d+.5,mat(0x8dabb0,.28,.32),0,y,0,false,false);box(tower,w+5,2,d+5,mat(0x8c9697,.9),0,h+1,0);registerSolidZone({x:480+x*.42,z:-500+z*.42,hx:(w/2+2)*.42,hz:(d/2+2)*.42,height:h*.42});}
   for(let i=-3;i<=3;i++){const lx=i*90;cylinder(district,.12,.16,8,trim,lx,4,260,8);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),new THREE.MeshBasicMaterial({color:0xffe6a3}));bulb.position.set(lx,8.2,260);district.add(bulb);}
   for(let i=0;i<12;i++){const x=-300+i*54,t=new THREE.Group();t.position.set(x,0,315);cylinder(t,.22,.28,4,wood,0,2,0,7);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,7),leaf);crown.position.y=5;t.add(crown);district.add(t);}
 }
@@ -826,29 +825,29 @@ function makeHouse(p) {
 async function makeCoastalPromenade() {
   // Palm-lined seafront promenade with efficient instanced street furniture.
   const pathMat=mat(0xc5c5b7,.92), seawallMat=mat(0x68787b,.78), lampMat=mat(0x26343a,.48,.35);
-  box(world,18,.34,WORLD_SIZE,pathMat,2938,.12,0,false);
-  box(world,2.4,1.35,WORLD_SIZE,seawallMat,2950,.62,0,false);
+  box(world,18,.34,WORLD_SIZE,pathMat,938,.12,0,false);
+  box(world,2.4,1.35,WORLD_SIZE,seawallMat,950,.62,0,false);
   const lampGeo=new THREE.CylinderGeometry(.13,.2,7.2,8);
   const lampTopGeo=new THREE.SphereGeometry(.34,8,6);
-  const lampCount=76;
+  const lampCount=24;
   const poles=new THREE.InstancedMesh(lampGeo,lampMat,lampCount);
   const bulbs=new THREE.InstancedMesh(lampTopGeo,new THREE.MeshBasicMaterial({color:0xffe6b2}),lampCount);
-  const palms= new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.48,6.2,7),wood,48);
-  const crowns= new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.5,1),leaf,48);
+  const palms= new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.48,6.2,7),wood,18);
+  const crowns= new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.5,1),leaf,18);
   const dummy=new THREE.Object3D();
   for(let i=0;i<lampCount;i++){
-    const z=-3700+i*98;
-    dummy.position.set(2929,3.8,z);dummy.rotation.set(0,0,0);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix);
-    dummy.position.set(2929,7.55,z);dummy.scale.setScalar(1);dummy.updateMatrix();bulbs.setMatrixAt(i,dummy.matrix);
+    const z=-980+i*85;
+    dummy.position.set(929,3.8,z);dummy.rotation.set(0,0,0);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(929,7.55,z);dummy.scale.setScalar(1);dummy.updateMatrix();bulbs.setMatrixAt(i,dummy.matrix);
   }
-  for(let i=0;i<48;i++){
-    const z=-3650+i*155, x=2980+(i%2)*18;
+  for(let i=0;i<18;i++){
+    const z=-900+i*108, x=980+(i%2)*18;
     dummy.position.set(x,3.1,z);dummy.rotation.set(0,0,(i%3-1)*.08);dummy.scale.set(1,1,1);dummy.updateMatrix();palms.setMatrixAt(i,dummy.matrix);
     dummy.position.set(x,7.2,z);dummy.scale.set(1.25,1.05,1.25);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
   }
   [poles,bulbs,palms,crowns].forEach(m=>{m.instanceMatrix.needsUpdate=true;m.castShadow=false;world.add(m);});
-  for(let z=-3500;z<=3500;z+=420){
-    const bench=new THREE.Group();bench.position.set(2937,.35,z);world.add(bench);
+  for(let z=-900;z<=900;z+=300){
+    const bench=new THREE.Group();bench.position.set(937,.35,z);world.add(bench);
     box(bench,3.2,.22,.72,wood,0,.62,0,false);
     box(bench,3.2,1.05,.2,wood,0,1.12,-.28,false);
     for(const x of [-1.25,1.25])box(bench,.16,.62,.62,trim,x,.31,0,false);
@@ -915,16 +914,9 @@ async function loadExternalAssets() {
     const assets = [
       { file: 'packs/prototype-kit/vehicle-convertible.glb', height: 1.55, startVehicle: true, placements: [] },
       { file: 'packs/car-kit/sedan-sports.glb', height: 1.85, placements: [{x:-18,z:-125,yaw:Math.PI/2},{x:18,z:-245,yaw:-Math.PI/2}] },
-      { file: 'packs/car-kit/suv-luxury.glb', height: 2.05, placements: [{x:-18,z:125,yaw:Math.PI/2},{x:18,z:365,yaw:-Math.PI/2}] },
-      { file: 'packs/car-kit/hatchback-sports.glb', height: 1.75, placements: [{x:18,z:245,yaw:-Math.PI/2}] },
-      { file: 'packs/car-kit/truck.glb', height: 2.8, placements: [{x:-18,z:-365,yaw:Math.PI/2}] },
-      { file: 'packs/car-kit/taxi.glb', height: 2.0, placements: [{x:18,z:-485,yaw:-Math.PI/2}] },
-      { file: 'packs/nature-kit/tree-palmdetailedtall.glb', height: 12, placements: [{x:155,z:-160},{x:178,z:-150},{x:198,z:-170},{x:218,z:-150},{x:238,z:-170},{x:258,z:-150},{x:278,z:-170},{x:298,z:-150}] },
-      { file: 'packs/nature-kit/tree-palmbend.glb', height: 9, placements: [{x:145,z:-190},{x:185,z:-205},{x:225,z:-195},{x:265,z:-205},{x:2870,z:360},{x:2895,z:405},{x:2920,z:450},{x:2945,z:495},{x:2870,z:560},{x:2910,z:610}] },
-      { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 48, placements: [{...landmarkBuildingSites[0],yaw:0}] },
-      { file: 'packs/city-kit-commercial/building-skyscraper-c.glb', height: 56, placements: [{...landmarkBuildingSites[1],yaw:Math.PI/2}] },
-      { file: 'packs/city-kit-commercial/building-skyscraper-d.glb', height: 44, placements: [{...landmarkBuildingSites[2],yaw:Math.PI}] },
-      { file: 'packs/city-kit-commercial/building-skyscraper-e.glb', height: 52, placements: [{...landmarkBuildingSites[3],yaw:-Math.PI/2}] }
+      { file: 'packs/car-kit/suv-luxury.glb', height: 2.05, placements: [{x:-18,z:125,yaw:Math.PI/2}] },
+      { file: 'packs/nature-kit/tree-palmdetailedtall.glb', height: 12, placements: [{x:155,z:-160},{x:178,z:-150},{x:198,z:-170},{x:218,z:-150}] },
+      { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 48, placements: [{...landmarkBuildingSites[0],yaw:0}] }
     ];
     await Promise.all(assets.map(asset => new Promise((resolve, reject) => {
       loader.load(base + asset.file, gltf => {
