@@ -1232,6 +1232,8 @@ for (const x of [-1.12, 1.12]) for (const z of [-1.48, 1.48]) {
     spoke.rotation.x = a * Math.PI * 2 / 5;
     spoke.position.set(0, Math.sin(a * Math.PI * 2 / 5) * .12, Math.cos(a * Math.PI * 2 / 5) * .12);
   }
+  const caliper=new THREE.Mesh(new THREE.BoxGeometry(.12,.28,.16),new THREE.MeshStandardMaterial({color:0xc43b2e,roughness:.48,metalness:.28}));
+  caliper.position.set(x<0?-.19:.19,.08,.23);wheel.add(caliper);
 }
 // Premium sports-car body kit: sculpted front fascia, splitter, side skirts and rear wing.
 const carbon = new THREE.MeshStandardMaterial({color:0x10171c,roughness:.34,metalness:.62});
@@ -1244,11 +1246,24 @@ for(const side of [-1,1]){
   box(car,.13,.055,2.65,accent,side*1.105,.68,-.08,false);
   box(car,.34,.11,.08,accent,side*.73,1.16,-2.405,false);
   box(car,.38,.1,.08,accent,side*.73,1.13,2.405,false);
+  // Door handles, side repeaters and a subtle fuel-filler flap add readable car details.
+  box(car,.24,.055,.045,carbon,side*1.09,1.28,-.05,false);
+  box(car,.19,.045,.045,carbon,side*1.09,1.28,.72,false);
+  const repeater=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.045),new THREE.MeshStandardMaterial({color:0xffb33b,emissive:0x9b4a08,emissiveIntensity:.55}));
+  repeater.position.set(side*1.105,1.02,-1.55);car.add(repeater);
+  const fuelCap=new THREE.Mesh(new THREE.CircleGeometry(.105,16),carbon);
+  fuelCap.position.set(side*1.083,1.12,.95);fuelCap.rotation.y=side*Math.PI/2;car.add(fuelCap);
   const support=box(car,.09,.46,.12,carbon,side*.62,2.16,1.72,false);
 }
 box(car,1.38,.13,.24,carbon,0,2.37,1.75,false);
 box(car,1.7,.08,.28,carPaint,0,2.42,1.75,false);
 box(car,.9,.16,.08,carbon,0,1.0,-2.47,false);
+// Dual metallic exhaust outlets and a rear diffuser finish the back of the starter car.
+for(const side of [-1,1]){
+  const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.24,16),new THREE.MeshStandardMaterial({color:0x87939a,roughness:.24,metalness:.88}));
+  exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.58,.56,2.48);car.add(exhaust);
+}
+for(let fin=-1;fin<=1;fin++)box(car,.045,.16,.42,carbon,fin*.34,.57,2.32,false);
 for(let i=-2;i<=2;i++){
   box(car,.12,.08,.035,accent,i*.22,1.08,-2.46,false);
 }
