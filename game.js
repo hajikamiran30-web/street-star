@@ -1018,6 +1018,8 @@ box(fuelStation,.18,2,.18,mat(0x171c20),-.9,1.2,3.3);
 box(fuelStation,2.4,.6,.18,mat(0x1d6e4b),0,2.2,2.62);
 
 
+// Shared wheel materials must exist before the roadside patrol uses them.
+const rubber = mat(0x111416, .94), alloy = mat(0xb9c2c3, .26, .88);
 // Scripted roadside police checkpoint: patrol sedan and officer ahead of the player's spawn.
 const policeStop = new THREE.Group(); policeStop.position.set(0,0,-38); world.add(policeStop);
 const policeWhite=mat(0xe8eceb,.38,.28), policeBlue=mat(0x173b62,.32,.45), policeBlack=mat(0x111820,.45,.25);
@@ -1048,7 +1050,6 @@ for(const x of [-.88,.88]) for(const z of [-2.25,2.25]) {
 }
 car.add(hazardSignals);
 const carPaint = new THREE.MeshPhysicalMaterial({ color: 0x123e43, roughness: .24, metalness: .72, clearcoat: 1, clearcoatRoughness: .16 });
-const rubber = mat(0x111416, .94), alloy = mat(0xb9c2c3, .26, .88);
 box(car, 2.15, .5, 4.65, carPaint, 0, .92, 0);
 box(car, 1.98, .18, 1.25, carPaint, 0, 1.2, -1.63);
 box(car, 1.9, .18, 1.05, carPaint, 0, 1.18, 1.68);
