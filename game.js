@@ -5,8 +5,8 @@ import { createVehicleState, stepVehicle } from './vehicle-physics.mjs';
    This is a browser prototype: all geometry is generated locally and saved ownership is per device. */
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9eb7c2);
-scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00155);
-const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 900);
+scene.fog = new THREE.FogExp2(0x9eb7c2, 0.00052);
+const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 2800);
 camera.position.set(0, 10, 25); camera.lookAt(0, 0, 0);
 const mobilePerformanceMode = innerWidth < 800;
 const renderer = new THREE.WebGLRenderer({ antialias: !mobilePerformanceMode, powerPreference: 'high-performance' });
@@ -73,34 +73,112 @@ function cylinder(parent, rt, rb, h, material, x, y, z, sides = 12) {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, sides), material);
   mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
+const WORLD_SIZE = 4000;
+const WORLD_HALF = WORLD_SIZE / 2;
+const SOLID_CELL_SIZE = 120;
+const solidZoneBuckets = new Map();
+function registerSolidZone(zone) {
+  solidZones.push(zone);
+  const key = Math.floor(zone.x / SOLID_CELL_SIZE) + ':' + Math.floor(zone.z / SOLID_CELL_SIZE);
+  if (!solidZoneBuckets.has(key)) solidZoneBuckets.set(key, []);
+  solidZoneBuckets.get(key).push(zone);
+}
+function nearbySolidZones(x, z) {
+  const found = [];
+  const cx = Math.floor(x / SOLID_CELL_SIZE), cz = Math.floor(z / SOLID_CELL_SIZE);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    const bucket = solidZoneBuckets.get((cx + dx) + ':' + (cz + dz));
+    if (bucket) found.push(...bucket);
+  }
+  return found;
+}
 function makeRoads() {
-  box(world, 650, 0.5, 650, grass, 0, -0.5, 0, false);
-  for (let p = -300; p <= 300; p += 60) {
-    box(world, 15, 0.12, 650, asphalt, p, 0.01, 0, false);
-    box(world, 650, 0.12, 15, asphalt, 0, 0.015, p, false);
-    box(world, 18.5, 0.18, 653, sidewalk, p + 16.8, 0.02, 0, false);
-    box(world, 18.5, 0.18, 653, sidewalk, p - 16.8, 0.02, 0, false);
-    box(world, 653, 0.18, 18.5, sidewalk, 0, 0.02, p + 16.8, false);
-    box(world, 653, 0.18, 18.5, sidewalk, 0, 0.02, p - 16.8, false);
-    for (let z = -315; z < 315; z += 13) {
-      box(world, 0.16, 0.025, 5.2, lane, p, 0.09, z, false, false);
-      box(world, 5.2, 0.025, 0.16, lane, z, 0.09, p, false, false);
-    }
+  box(world, WORLD_SIZE, .5, WORLD_SIZE, grass, 0, -.5, 0, false);
+  const roadLines = [];
+  for (let p = -1980; p <= 1980; p += 120) {
+    roadLines.push(p);
+    box(world, 15, .12, WORLD_SIZE, asphalt, p, .01, 0, false);
+    box(world, WORLD_SIZE, .12, 15, asphalt, 0, .015, p, false);
     for (const side of [-1, 1]) {
-      box(world, 0.34, 0.22, 650, curb, p + side * 9.5, 0.14, 0, false);
-      box(world, 650, 0.22, 0.34, curb, 0, 0.14, p + side * 9.5, false);
+      box(world, 18.5, .18, WORLD_SIZE, sidewalk, p + side * 16.8, .02, 0, false);
+      box(world, WORLD_SIZE, .18, 18.5, sidewalk, 0, .02, p + side * 16.8, false);
+      box(world, .34, .22, WORLD_SIZE, curb, p + side * 9.5, .14, 0, false);
+      box(world, WORLD_SIZE, .22, .34, curb, 0, .14, p + side * 9.5, false);
     }
   }
-  // Repeated street lamps and benches give scale to the streets.
+  // Instanced lane markings keep the 4 km road grid cheap on mobile GPUs.
+  const dashGeometry = new THREE.BoxGeometry(.16, .025, 5.2);
+  const dashMaterial = mat(0xd9d3b8, .9);
+  const dashCount = roadLines.length * 2 * 76;
+  const verticalDashes = new THREE.InstancedMesh(dashGeometry, dashMaterial, dashCount);
+  const horizontalDashes = new THREE.InstancedMesh(dashGeometry, dashMaterial, dashCount);
+  const dummy = new THREE.Object3D();
+  let vi = 0, hi = 0;
+  for (const p of roadLines) for (let i = 0; i < 76; i++) {
+    const along = -1950 + i * 52;
+    dummy.position.set(p, .09, along); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+    verticalDashes.setMatrixAt(vi++, dummy.matrix);
+    dummy.position.set(along, .09, p); dummy.rotation.set(0, Math.PI / 2, 0); dummy.updateMatrix();
+    horizontalDashes.setMatrixAt(hi++, dummy.matrix);
+  }
+  verticalDashes.instanceMatrix.needsUpdate = true;
+  horizontalDashes.instanceMatrix.needsUpdate = true;
+  world.add(verticalDashes, horizontalDashes);
+  // A central boulevard remains more detailed than the distant road network.
   for (let x = -270; x <= 270; x += 60) for (let z = -270; z <= 270; z += 60) {
-    for (const s of [-1, 1]) {
-      const px = x + s * 12.2, pz = z + 12.2;
-      cylinder(world, 0.11, 0.16, 5.5, trim, px, 2.8, pz, 8);
-      const arm = box(world, 1.3, 0.11, 0.11, trim, px + 0.58, 5.35, pz, false);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe8b3 }));
-      lamp.position.set(px + 1.15, 5.2, pz); world.add(lamp);
+    for (const side of [-1, 1]) {
+      const px = x + side * 12.2, pz = z + 12.2;
+      cylinder(world, .11, .16, 5.5, trim, px, 2.8, pz, 8);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe8b3 }));
+      lamp.position.set(px + .58, 5.2, pz); world.add(lamp);
     }
   }
+}
+function makeOuterDistricts() {
+  // The detailed downtown is built by makeCity(); the 4 km outskirts use instancing.
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .88 });
+  const positions = [];
+  for (let x = -1950; x <= 1950; x += 60) for (let z = -1950; z <= 1950; z += 60) {
+    if (Math.abs(x) <= 330 && Math.abs(z) <= 330) continue;
+    const districtRoadX = Math.abs((x + 1980) % 120) < 1;
+    const districtRoadZ = Math.abs((z + 1980) % 120) < 1;
+    if (districtRoadX || districtRoadZ) continue;
+    const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+    const height = 8 + seed * (Math.abs(x) > 1300 || Math.abs(z) > 1300 ? 20 : 54);
+    const isIndustrial = Math.abs(x) > 1450 && Math.abs(z) > 900;
+    const width = isIndustrial ? 31 : 24;
+    const depth = isIndustrial ? 31 : 24;
+    const color = isIndustrial ? 0x777e80 : [0x89969a,0x9b9b8e,0x6f858b,0xb0a99b][Math.floor(seed * 4)];
+    positions.push({ x, z, height, width, depth, color });
+    registerSolidZone({ x, z, hx: width / 2 + 1.2, hz: depth / 2 + 1.2 });
+  }
+  const buildings = new THREE.InstancedMesh(geometry, material, positions.length);
+  const dummy = new THREE.Object3D();
+  positions.forEach((p, i) => {
+    dummy.position.set(p.x, p.height / 2, p.z);
+    dummy.scale.set(p.width, p.height, p.depth);
+    dummy.updateMatrix();
+    buildings.setMatrixAt(i, dummy.matrix);
+    buildings.setColorAt(i, new THREE.Color(p.color));
+  });
+  buildings.instanceMatrix.needsUpdate = true;
+  buildings.castShadow = false; buildings.receiveShadow = true;
+  world.add(buildings);
+  // Distant green belts are low-cost instanced tree canopies and trunks.
+  const treeSpots = [];
+  for (let x = -1860; x <= 1860; x += 180) for (let z = -1860; z <= 1860; z += 180) {
+    if (Math.abs(x) < 420 && Math.abs(z) < 420) continue;
+    if ((Math.floor((x + 1860) / 180) + Math.floor((z + 1860) / 180)) % 5 === 0) treeSpots.push({x,z});
+  }
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.42,3,7), wood, treeSpots.length);
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.1,1), leaf, treeSpots.length);
+  treeSpots.forEach((p,i)=>{
+    dummy.position.set(p.x,1.5,p.z); dummy.scale.set(1,1,1); dummy.updateMatrix(); trunks.setMatrixAt(i,dummy.matrix);
+    dummy.position.set(p.x,4,p.z); dummy.scale.set(1,1,1); dummy.updateMatrix(); crowns.setMatrixAt(i,dummy.matrix);
+  });
+  trunks.instanceMatrix.needsUpdate=true; crowns.instanceMatrix.needsUpdate=true;
+  world.add(trunks,crowns);
 }
 function makeTree(x, z, scale = 1) {
   cylinder(world, 0.24 * scale, 0.38 * scale, 2.5 * scale, wood, x, 1.25 * scale, z, 7);
@@ -121,7 +199,7 @@ function makeCity() {
     }
     const w = 12 + Math.random() * 5, d = 12 + Math.random() * 5, h = 9 + Math.random() * 25;
     const building = box(world, w, h, d, cityMaterials[Math.floor(Math.random() * cityMaterials.length)], x, h / 2 + .2, z);
-    solidZones.push({ x, z, hx: w / 2 + 1.1, hz: d / 2 + 1.1 });
+    registerSolidZone({ x, z, hx: w / 2 + 1.1, hz: d / 2 + 1.1 });
     box(world, w + .25, 0.35, d + .25, mat(0x42494b), x, h + .35, z);
     // Recessed-looking window strips on both visible facades.
     for (let y = 2.6; y < h - 1; y += 3.1) {
@@ -134,7 +212,7 @@ function makeCity() {
     }
     box(world, w + 1.4, 0.2, d + 1.4, concrete, x, 0.2, z, false);
     // Street-level entrance and a subtle storefront/sign detail.
-    box(world, 1.35, 2.45, 0.12, frame, x - w * .22, 1.35, z + d / 2 + .12, false);
+    box(world, 1.35, 2.45, 0.12, trim, x - w * .22, 1.35, z + d / 2 + .12, false);
     box(world, 1.02, 1.55, 0.035, darkGlass, x - w * .22, 1.45, z + d / 2 + .2, false, false);
     if ((Math.abs(x + z) / 30) % 3 < .5) {
       box(world, Math.min(7, w * .72), .42, .34, mat(0x263b3d), x, 3.05, z + d / 2 + .22, false);
@@ -233,7 +311,7 @@ function makeHouse(p) {
   const wall = mat(baseColor, .83), roof = mat(0x343b3c, .9), frame = mat(0x292f31, .55, .1);
   box(group, 19, .45, 20, concrete, 0, .23, 0, false);
   box(group, 15.5, 5.6, 13, wall, 0, 3.05, -1.2);
-  solidZones.push({ x: p.x, z: p.z - 1.2, hx: 8.2, hz: 6.9 });
+  registerSolidZone({ x: p.x, z: p.z - 1.2, hx: 8.2, hz: 6.9 });
   box(group, 16, .45, 13.5, roof, 0, 5.95, -1.2);
   // Front porch and entrance.
   box(group, 5.4, .18, 3.6, concrete, 0, .25, 7.1, false);
@@ -267,6 +345,7 @@ function makeHouse(p) {
   p.marker.rotation.x = Math.PI / 2; p.marker.position.set(p.x, .17, p.z + 8.5); world.add(p.marker);
 }
 makeRoads();
+makeOuterDistricts();
 makeCity();
 properties.forEach(makeHouse);
 
@@ -606,7 +685,7 @@ $('garageHandlingUpgrade').onclick = () => {
   money -= cost; handlingLevel++; save(); updateWallet(); updateGaragePanel(); say('Fahrwerk-Upgrade gekauft. Lenkung und Bremsen verbessert!');
 };
 $('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
-function mapPoint(value) { return 12 + ((value + 300) / 600) * 296; }
+function mapPoint(value) { return 12 + ((value + WORLD_HALF) / WORLD_SIZE) * 296; }
 function updateMap() {
   const p = onFoot ? avatar.position : car.position;
   $('playerMap').setAttribute('cx', mapPoint(p.x));
@@ -665,8 +744,8 @@ function updateWorld(dt) {
     avatar.rotation.y = heading;
     avatar.position.x -= Math.sin(heading) * walkMove * dt * 3.4;
     avatar.position.z -= Math.cos(heading) * walkMove * dt * 3.4;
-    avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -298, 298);
-    avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -298, 298);
+    avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, -WORLD_HALF + 2, WORLD_HALF - 2);
+    avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, -WORLD_HALF + 2, WORLD_HALF - 2);
     const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
     const footOffset = new THREE.Vector3(0, 3.5, 6.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
     camera.position.lerp(footTarget.clone().add(footOffset), 1 - Math.pow(.001, dt));
@@ -702,7 +781,7 @@ function updateWorld(dt) {
   frontWheels.forEach(w => { w.rotation.y = -vehicleState.steerAngle; });
   wheels.forEach(w => { w.rotation.x += speed * dt * 1.4; });
   // Keep the vehicle out of building footprints and inside the playable district.
-  for (const zone of solidZones) {
+  for (const zone of nearbySolidZones(car.position.x, car.position.z)) {
     const halfX = zone.hx + 1.25, halfZ = zone.hz + 2.25;
     const dx = car.position.x - zone.x, dz = car.position.z - zone.z;
     const overlapX = halfX - Math.abs(dx), overlapZ = halfZ - Math.abs(dz);
@@ -716,8 +795,8 @@ function updateWorld(dt) {
     }
   }
   vehicleState.x = car.position.x; vehicleState.z = car.position.z;
-  car.position.x = THREE.MathUtils.clamp(car.position.x, -298, 298);
-  car.position.z = THREE.MathUtils.clamp(car.position.z, -298, 298);
+  car.position.x = THREE.MathUtils.clamp(car.position.x, -WORLD_HALF + 2, WORLD_HALF - 2);
+  car.position.z = THREE.MathUtils.clamp(car.position.z, -WORLD_HALF + 2, WORLD_HALF - 2);
   const offsets = [new THREE.Vector3(0, 5.8, 11.5), new THREE.Vector3(0, 3.5, 6.7), new THREE.Vector3(0, 2.05, .35)];
   const off = offsets[camMode].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
   const target = car.position.clone().add(new THREE.Vector3(0, 1.0, 0));
