@@ -1473,9 +1473,11 @@ function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
   hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
+  if(typeof headMat!=='undefined'&&headMat)headMat.emissiveIntensity=lightsOn?2.4:.35;
+
   if (gameStarted && !paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
-    if ($('mapPanel').style.display === 'block') updateMap();
+    updateMap();
   }
   renderer.render(scene, camera);
 }
