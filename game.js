@@ -232,7 +232,7 @@ const lakeZones = [
 function isWaterArea(x, z) {
   return x > 2940 || lakeZones.some(lake => ((x-lake.x)/lake.rx)**2 + ((z-lake.z)/lake.rz)**2 < 1.16);
 }
-function isAirportArea(x, z) { return Math.abs(x + 1100) < 510 && Math.abs(z + 950) < 330; }
+function isAirportArea(x, z) { return Math.abs(x + 1100) < 510 && Math.abs(z + 950) < 560; }
 function makeWorldLandmarks() {
   const sand = mat(0xcbb98f, .98), sea = new THREE.MeshPhysicalMaterial({ color:0x176d83, roughness:.19, metalness:.24, transparent:true, opacity:.94, clearcoat:.9 });
   const lakeWater = new THREE.MeshPhysicalMaterial({ color:0x25869a, roughness:.16, metalness:.18, transparent:true, opacity:.91, clearcoat:1 });
@@ -351,6 +351,7 @@ function makeOuterDistricts() {
         const x = bx + ox, z = bz + oz;
         if (Math.abs(x) <= 330 && Math.abs(z) <= 330) continue;
         if (isWaterArea(x,z) || isAirportArea(x,z)) continue;
+        if (x > 1350 && x < 2350 && z > -2200 && z < -1050) continue;
         if (landmarkBuildingSites.some(site => Math.hypot(x - site.x, z - site.z) < 44)) continue;
         const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
         const height = 8 + seed * (Math.abs(x) > 2800 || Math.abs(z) > 2800 ? 20 : 54);
@@ -856,13 +857,14 @@ function resetStick() { touch.steer=0; touch.move=0; touch.pointer=null; if(stee
 function updateWheel(e) {
   if(wheelPointer!==e.pointerId)return;
   const rect=steeringWheel.getBoundingClientRect(),radius=rect.width*.42;
-  const dx=e.clientX-(rect.left+rect.width/2);
+  const dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
   touch.steer=THREE.MathUtils.clamp(dx/radius,-1,1);
+  touch.move=THREE.MathUtils.clamp(-dy/radius,-1,1);
   steeringWheel.style.transform='rotate('+(touch.steer*145)+'deg)';
 }
 steeringWheel.addEventListener('pointerdown',e=>{e.preventDefault();if(wheelPointer!==null)return;wheelPointer=e.pointerId;steeringWheel.setPointerCapture(e.pointerId);updateWheel(e);});
 steeringWheel.addEventListener('pointermove',updateWheel);
-const releaseWheel=e=>{if(wheelPointer===null||(e&&e.pointerId!==wheelPointer))return;wheelPointer=null;touch.steer=0;steeringWheel.style.transform='rotate(0deg)';};
+const releaseWheel=e=>{if(wheelPointer===null||(e&&e.pointerId!==wheelPointer))return;wheelPointer=null;touch.steer=0;touch.move=0;steeringWheel.style.transform='rotate(0deg)';};
 ['pointerup','pointercancel','lostpointercapture'].forEach(type=>steeringWheel.addEventListener(type,releaseWheel));
 addEventListener('pointerup',releaseWheel,{passive:true});addEventListener('pointercancel',releaseWheel,{passive:true});
 document.querySelectorAll('.gear-option').forEach(button=>button.addEventListener('click',()=>{
