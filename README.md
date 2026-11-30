@@ -13,15 +13,15 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 ## Aktueller Spielumfang
 
 - Prozedurale 3D-Stadt mit Straßennetz, Gebäuden, Fenstern, Eingängen, ausgewählten Balkonen, Dächern und Grünflächen.
-- 8 km × 8 km Weltmaßstab (64 km² Kartenfläche), instanzierte Außenbezirke und maßstabsgetreue Kartenprojektion.
+- Kompakte 2,4 km × 2,4 km Spielwelt (5,76 km²) mit kurzen Fahrwegen, Innenstadt, Küste, kleinem Flughafen und instanzierten Stadtvierteln.
 - Three.js für 3D-Rendering und Rapier 3D (WASM) für Kollisionen und Hindernis-Sweeps; die Fahrdynamik nutzt einen separaten Arcade-Controller.
 - Weltaufbau erst nach Betätigung von „SPIEL STARTEN“; Straßen und Stadt werden in getrennten Arbeitsschritten aufgebaut, damit das Startmenü sofort reagiert.
-- Instanzierte Innenstadt-Fassaden und 1-km-Außenbezirks-Chunks reduzieren Draw Calls und ermöglichen Frustum-Culling.
+- Instanzierte Innenstadt-Fassaden und 600-m-Stadt-Chunks reduzieren Draw Calls und ermöglichen Frustum-Culling.
 - Fußgängerbewegung mit Gebäudekollision und seitlichem Gleiten an Hindernissen.
-- 8.000 × 8.000 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter, zentralem Detail-Stadtgebiet und instanzierten Außenbezirken für mobile Performance.
+- 2.400 × 2.400 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter und dynamisch geladenen Stadtvierteln für mobile Performance.
 - Erweiterter 3D-Flughafen mit langer Startbahn, Taxiwegen, Glas-Terminal, Tower und Flugzeug; Küstenhafen mit Containerstapeln und Kran.
 - Küstenmeer, zwei Seen, Sandstrand, 3D-Gebirgskette und Palmenküste.
-- CC0-3D-Cabrio als Spieler-Startfahrzeug; zusätzliche Sportwagen, SUV, Truck, Taxi, Palmen und Hochhäuser werden über GLTFLoader nachgeladen. Quellen und Lizenzen: [ASSETS.md](./ASSETS.md).
+- CC0-3D-Cabrio als Spieler-Startfahrzeug; nur wenige ausgewählte Sportwagen-, SUV-, Palmen- und Hochhausmodelle werden über GLTFLoader nachgeladen, um mobile Downloads zu begrenzen. Quellen und Lizenzen: [ASSETS.md](./ASSETS.md).
 - Fahrbares Fahrzeug mit Verfolger-, Nah- und Cockpitkamera.
 - Mobile Touch-Steuerung mit Lenk-Joystick, Gas, Bremse und Rückwärtsgang; Tastatursteuerung am PC.
 - Aussteigen, zu Fuß laufen und acht kaufbare Immobilien mit betretbaren Innenräumen.
