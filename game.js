@@ -2186,6 +2186,8 @@ function animate(now) {
   hazardMaterial.emissiveIntensity = hazardOn && Math.floor(now / 430) % 2 === 0 ? 2.8 : .04;
   if(rainDrops.visible){const p=rainGeo.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*24;if(p[i+1]<0){p[i+1]=36;p[i]=(Math.random()-.5)*95;p[i+2]=(Math.random()-.5)*95;}}rainGeo.attributes.position.needsUpdate=true;rainDrops.position.set(car.position.x,0,car.position.z);}
   if(typeof headMat!=='undefined'&&headMat)headMat.emissiveIntensity=(lightsOn||automaticHeadlights)?2.8:.35;
+  // Brake lamps brighten immediately while the driver is braking (keyboard and touch controls).
+  if(typeof tailMat!=='undefined'&&tailMat)tailMat.emissiveIntensity=(keys.brake||touch.brake)?4.8:((lightsOn||automaticHeadlights)?2.1:.55);
 
   if(!gameStarted){const a=now*.00012;camera.position.set(12+Math.sin(a)*112,34+Math.sin(a*.7)*4,Math.cos(a)*112);camera.lookAt(-14,4,0);introWater.position.y=.03+Math.sin(now*.0015)*.045;}
   updateEngineAudio();
