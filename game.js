@@ -692,6 +692,7 @@ function buildCityChunk(cx,cz){
   const localZones=[];
   const asphaltMat=mat(0x30363a,.96), pavementMat=mat(0x858b88,.94), curbMat=mat(0xb9b8ad,.9);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(CITY_CHUNK_SIZE,CITY_CHUNK_SIZE),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;group.add(ground);
+  const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[],laneMarks=[],crosswalkMarks=[],lampPosts=[],parkedCars=[];
   for(let p=-240;p<=240;p+=120){
     box(group,14,.14,CITY_CHUNK_SIZE,asphaltMat,p,.015,0,false);
     box(group,CITY_CHUNK_SIZE,.14,14,asphaltMat,0,.015,p,false);
@@ -721,7 +722,6 @@ function buildCityChunk(cx,cz){
       }
     }
   }
-  const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[],laneMarks=[],crosswalkMarks=[],lampPosts=[];
   for(let bx=-240;bx<=240;bx+=120)for(let bz=-240;bz<=240;bz+=120){
     for(const ox of [-24,24]){ const oz = citySeed(bx,bz,7)>.5 ? -24 : 24;
       const lx=bx+ox,lz=bz+oz,wx=cx*CITY_CHUNK_SIZE+lx,wz=cz*CITY_CHUNK_SIZE+lz;
@@ -769,6 +769,18 @@ function buildCityChunk(cx,cz){
       else trees.push({x:treeX,z:treeZ});
     }
   }
+  // A small deterministic set of parked street cars adds everyday city life without per-frame AI cost.
+  for(let road=-120;road<=120;road+=120){
+    for(const sideSign of [-1,1]){
+      const along=road===0?78:road+42;
+      const x=road+sideSign*5.05,z=along;
+      const gx=cx*CITY_CHUNK_SIZE+x,gz=cz*CITY_CHUNK_SIZE+z;
+      if(Math.abs(gx)<42&&Math.abs(gz)<42)continue;
+      if(isWaterArea(gx,gz)||isAirportArea(gx,gz))continue;
+      const palette=[0x9b443a,0x263c4b,0xc3c4bd,0x27302e,0x8c784e,0x435f68];
+      parkedCars.push({x,z,rot:0,color:palette[Math.floor(citySeed(gx,gz,13)*palette.length)]});
+    }
+  }
   const dummy=new THREE.Object3D();
   const add=(items,geo,material,fn,colors=false)=>{
     if(!items.length)return;
@@ -777,6 +789,19 @@ function buildCityChunk(cx,cz){
     mesh.instanceMatrix.needsUpdate=true;if(colors&&mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);
   };
+  // Parked vehicles: shared instanced body, roof, glass and wheel meshes.
+  if(parkedCars.length){
+    const bodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.48,metalness:.28});
+    add(parkedCars,new THREE.BoxGeometry(2.05,.72,4.25),bodyMat,(o,p)=>{o.position.set(p.x,.72,p.z);o.rotation.y=p.rot;},true);
+    add(parkedCars,new THREE.BoxGeometry(1.62,.68,2.18),darkGlass,(o,p)=>{o.position.set(p.x,1.34,p.z-.12);o.rotation.y=p.rot;});
+    add(parkedCars,new THREE.BoxGeometry(1.92,.16,4.08),trim,(o,p)=>{o.position.set(p.x,1.1,p.z);o.rotation.y=p.rot;});
+    const wheels=[];
+    parkedCars.forEach(p=>{for(const sideSign of [-1,1])for(const end of [-1,1])wheels.push({x:p.x+sideSign*1.02,z:p.z+end*1.38,rot:p.rot});});
+    add(wheels,new THREE.CylinderGeometry(.37,.37,.22,10),trim,(o,p)=>{o.position.set(p.x,.38,p.z);o.rotation.set(0,0,Math.PI/2);});
+    const lamps=[];
+    parkedCars.forEach(p=>{for(const sideSign of [-1,1])lamps.push({x:p.x+sideSign*.62,z:p.z-2.13});});
+    add(lamps,new THREE.BoxGeometry(.34,.18,.06),mat(0xe9e0c3,.3),(o,p)=>o.position.set(p.x,.78,p.z));
+  }
   // Instanced street furniture and road markings keep the streamed city detailed but light.
   const roadPaint=mat(0xe4e1d5,.88),lampMetal=mat(0x343d40,.62,.48),lampGlow=new THREE.MeshStandardMaterial({color:0xffe6ad,emissive:0xffc66b,emissiveIntensity:1.35,roughness:.3});
   add(laneMarks,new THREE.BoxGeometry(.14,.025,3.4),roadPaint,(o,p)=>{o.position.set(p.x,p.y,p.z);o.rotation.y=p.rot;});
