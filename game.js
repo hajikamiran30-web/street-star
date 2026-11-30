@@ -395,6 +395,7 @@ function closePanels() {
   $('garagePanel').style.display = 'none';
   $('characterPanel').style.display = 'none';
   $('jobsPanel').style.display = 'none';
+  $('mapPanel').style.display = 'none';
   if (!inside) $('driveControls').classList.remove('hidden');
 }
 $('propertyClose').onclick = closePanels;
@@ -542,6 +543,16 @@ $('garageHandlingUpgrade').onclick = () => {
   money -= cost; handlingLevel++; save(); updateWallet(); updateGaragePanel(); say('Fahrwerk-Upgrade gekauft. Lenkung und Bremsen verbessert!');
 };
 $('help').onclick = () => say('Steige mit AUSSTEIGEN aus. Gehe mit ▲ ▼ ◀ ▶ zur Haustür und tippe E / INTERAGIEREN. Kaufe dein Haus und betrete es.');
+function mapPoint(value) { return 12 + ((value + 200) / 400) * 296; }
+function updateMap() {
+  const p = onFoot ? avatar.position : car.position;
+  $('playerMap').setAttribute('cx', mapPoint(p.x));
+  $('playerMap').setAttribute('cy', mapPoint(p.z));
+  $('mapPosition').textContent = 'X ' + Math.round(p.x) + ' · Z ' + Math.round(p.z);
+}
+$('map').onclick = () => { updateMap(); $('mapPanel').style.display = 'block'; $('driveControls').classList.add('hidden'); };
+$('mapClose').onclick = () => { $('mapPanel').style.display = 'none'; $('driveControls').classList.remove('hidden'); };
+
 function updateJobsPanel() {
   for (const job of jobs) {
     const button = $('job' + job.id[0].toUpperCase() + job.id.slice(1));
