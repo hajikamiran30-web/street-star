@@ -487,6 +487,53 @@ async function buildWorld() {
   await yieldToBrowser();
   properties.forEach(makeHouse);
   await yieldToBrowser();
+  void loadExternalAssets();
+}
+async function loadExternalAssets() {
+  try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const loader = new GLTFLoader();
+    const base = 'https://cdn.jsdelivr.net/gh/Hidencod/tge-assets@main/';
+    const assets = [
+      { file: 'packs/prototype-kit/vehicle-convertible.glb', height: 1.8, x: -38, z: -165, yaw: Math.PI },
+      { file: 'packs/car-kit/truck.glb', height: 2.8, x: -48, z: -185, yaw: Math.PI },
+      { file: 'packs/nature-kit/tree-palm.glb', height: 10, x: 172, z: -160, yaw: 0 },
+      { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 42, x: 310, z: 310, yaw: 0 }
+    ];
+    await Promise.all(assets.map(asset => new Promise((resolve, reject) => {
+      loader.load(base + asset.file, gltf => {
+        const model = gltf.scene;
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        if (!size.y || !Number.isFinite(size.y)) { resolve(); return; }
+        const scale = asset.height / size.y;
+        model.scale.setScalar(scale);
+        model.rotation.y = asset.yaw;
+        model.updateMatrixWorld(true);
+        const scaledBounds = new THREE.Box3().setFromObject(model);
+        const scaledSize = scaledBounds.getSize(new THREE.Vector3());
+        const center = scaledBounds.getCenter(new THREE.Vector3());
+        model.position.set(asset.x - center.x, -scaledBounds.min.y, asset.z - center.z);
+        model.traverse(object => {
+          if (!object.isMesh) return;
+          object.castShadow = false;
+          object.receiveShadow = true;
+          if (object.material) {
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            for (const material of materials) {
+              if ('roughness' in material) material.roughness = Math.max(.38, material.roughness ?? .7);
+            }
+          }
+        });
+        world.add(model);
+        registerSolidZone({ x: asset.x, z: asset.z, hx: scaledSize.x / 2 + 1, hz: scaledSize.z / 2 + 1, height: scaledSize.y }, false);
+        resolve();
+      }, undefined, reject);
+    })));
+    console.info('STREET STAR: 4 CC0 GLB assets loaded from Kenney packs.');
+  } catch (error) {
+    console.warn('STREET STAR: optional CC0 GLB assets could not be loaded; procedural models remain active.', error);
+  }
 }
 
 // First driving challenge beacon.
