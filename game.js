@@ -16,7 +16,7 @@ try {
   physicsWorld.createCollider(RAPIER.ColliderDesc.cuboid(WORLD_HALF, .25, WORLD_HALF).setTranslation(0, -.25, 0));
   physicsReady = true;
 } catch (error) {
-  console.warn('STREET STAR: Rapier unavailable; using lightweight collision fallback.', error);
+  console.warn('KH-WORLD: Rapier unavailable; using lightweight collision fallback.', error);
   const makeFallbackController = () => {
     let movement = { x: 0, y: 0, z: 0 };
     return {
@@ -2149,9 +2149,9 @@ $('startGame').addEventListener('click', async () => {
     $('startScreen').style.display = 'none';
     $('hud').style.display = 'block';
     frameTimestamp = performance.now();
-    say('Willkommen in STREET STAR. Die Startstadt ist geladen – weitere Stadtteile entstehen beim Fahren.');
+    say('Willkommen in KH-WORLD. Die Startstadt ist geladen – weitere Stadtteile entstehen beim Fahren.');
   } catch (error) {
-    console.error('STREET STAR world startup failed:', error);
+    console.error('KH-WORLD world startup failed:', error);
     startButton.disabled = false;
     startButton.textContent = 'ERNEUT VERSUCHEN';
     startPending = false;
