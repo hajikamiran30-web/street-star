@@ -692,7 +692,7 @@ function buildCityChunk(cx,cz){
   const localZones=[];
   const asphaltMat=mat(0x30363a,.96), pavementMat=mat(0x858b88,.94), curbMat=mat(0xb9b8ad,.9);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(CITY_CHUNK_SIZE,CITY_CHUNK_SIZE),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;group.add(ground);
-  const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[],laneMarks=[],crosswalkMarks=[],lampPosts=[],parkedCars=[],storefronts=[],shopAwnings=[],shopSigns=[];
+  const buildings=[],front=[],side=[],windowFramesFront=[],windowFramesSide=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[],laneMarks=[],crosswalkMarks=[],lampPosts=[],parkedCars=[],storefronts=[],shopAwnings=[],shopSigns=[];
   const pedestrians=[];
   for(let p=-240;p<=240;p+=120){
     box(group,14,.14,CITY_CHUNK_SIZE,asphaltMat,p,.015,0,false);
@@ -747,10 +747,20 @@ function buildCityChunk(cx,cz){
       const rows=Math.max(1,Math.floor((h-4)/4.2));
       for(let y=3.1;y<h-1;y+=4.2){
         for(let xx=-w/2+2;xx<w/2-1;xx+=3.8){
-          front.push({x:lx+xx,y,z:lz+d/2+.065});
-          if(style>1)front.push({x:lx+xx,y,z:lz-d/2-.065});
+          const frontWindow={x:lx+xx,y,z:lz+d/2+.065};
+          front.push(frontWindow);
+          windowFramesFront.push({x:frontWindow.x,y,z:frontWindow.z+.075});
+          if(style>1){
+            const rearWindow={x:lx+xx,y,z:lz-d/2-.065};
+            front.push(rearWindow);
+            windowFramesFront.push({x:rearWindow.x,y,z:rearWindow.z-.075});
+          }
         }
-        for(let zz=-d/2+2;zz<d/2-1;zz+=3.8)side.push({x:lx+w/2+.065,y,z:lz+zz});
+        for(let zz=-d/2+2;zz<d/2-1;zz+=3.8){
+          const sideWindow={x:lx+w/2+.065,y,z:lz+zz};
+          side.push(sideWindow);
+          windowFramesSide.push({x:sideWindow.x+.075,y,z:sideWindow.z});
+        }
       }
       if(style!==0)roofs.push({x:lx,y:h+.55,z:lz,w,d});
       // Layered facade details: slab bands, balcony rails and vertical fins break up the old box-like skyline.
@@ -848,6 +858,12 @@ function buildCityChunk(cx,cz){
   add(buildings,new THREE.BoxGeometry(1,.55,1),mat(0x42494b,.72,.12),(o,p)=>{o.position.set(p.x,p.h+.2,p.z);o.scale.set(p.w+.8,1,p.d+.8);});
   const windowMat=new THREE.MeshPhysicalMaterial({color:0x9ab8c2,roughness:.2,metalness:.22,transparent:true,opacity:.84});
   add(front,new THREE.BoxGeometry(2.2,1.55,.12),windowMat,(o,p)=>o.position.set(p.x,p.y,p.z));
+  // Slim metallic mullions divide broad glass panels into believable individual panes.
+  const windowFrameMat=mat(0x39474b,.42,.58);
+  add(windowFramesFront,new THREE.BoxGeometry(.075,1.58,.16),windowFrameMat,(o,p)=>o.position.set(p.x,p.y,p.z));
+  add(windowFramesFront,new THREE.BoxGeometry(2.18,.065,.16),windowFrameMat,(o,p)=>o.position.set(p.x,p.y,p.z));
+  add(windowFramesSide,new THREE.BoxGeometry(.16,1.58,.075),windowFrameMat,(o,p)=>o.position.set(p.x,p.y,p.z));
+  add(windowFramesSide,new THREE.BoxGeometry(.16,.065,2.18),windowFrameMat,(o,p)=>o.position.set(p.x,p.y,p.z));
   const shopGlass=new THREE.MeshPhysicalMaterial({color:0x263b43,roughness:.16,metalness:.18,transparent:true,opacity:.92});
   add(storefronts,new THREE.BoxGeometry(1,2.25,.16),shopGlass,(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.x=p.w;});
   add(shopAwnings,new THREE.BoxGeometry(1,.22,.85),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72}),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.x=p.w;o.rotation.x=-.08;},true);
