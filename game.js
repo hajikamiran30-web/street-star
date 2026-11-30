@@ -692,7 +692,7 @@ function buildCityChunk(cx,cz){
   const localZones=[];
   const asphaltMat=mat(0x30363a,.96), pavementMat=mat(0x858b88,.94), curbMat=mat(0xb9b8ad,.9);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(CITY_CHUNK_SIZE,CITY_CHUNK_SIZE),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;group.add(ground);
-  const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[],laneMarks=[],crosswalkMarks=[],lampPosts=[],parkedCars=[];
+  const buildings=[],front=[],side=[],roofs=[],trees=[],palms=[],facadeBands=[],balconies=[],verticalFins=[],roofEquipment=[],laneMarks=[],crosswalkMarks=[],lampPosts=[],parkedCars=[],storefronts=[],shopAwnings=[],shopSigns=[];
   for(let p=-240;p<=240;p+=120){
     box(group,14,.14,CITY_CHUNK_SIZE,asphaltMat,p,.015,0,false);
     box(group,CITY_CHUNK_SIZE,.14,14,asphaltMat,0,.015,p,false);
@@ -734,6 +734,13 @@ function buildCityChunk(cx,cz){
       const palette=[0x9b9d98,0xb7b1a4,0x687b82,0x879397,0xc0b8a8,0x737b7d];
       const color=palette[Math.floor(seed*palette.length)];
       buildings.push({x:lx,z:lz,w,d,h,color,style});
+      // Ground-floor shops make the central districts feel like lived-in streets.
+      if(style!==0 && citySeed(wx,wz,21)>.38){
+        const shopWidth=Math.min(w-5,17);
+        storefronts.push({x:lx,y:1.55,z:lz+d/2+.11,w:shopWidth});
+        shopAwnings.push({x:lx,y:3.05,z:lz+d/2+.42,w:shopWidth,color:[0xb34d3d,0x315e70,0xb18a43,0x426b55][Math.floor(citySeed(wx,wz,22)*4)]});
+        shopSigns.push({x:lx,y:4.05,z:lz+d/2+.16,w:shopWidth,color:[0x263a42,0x3c3028,0x253d34][Math.floor(citySeed(wx,wz,23)*3)]});
+      }
       const zone={x:wx,z:wz,hx:w/2+1.3,hz:d/2+1.3,height:h};
       localZones.push(zone);registerSolidZone(zone,false);
       const rows=Math.max(1,Math.floor((h-4)/4.2));
@@ -773,7 +780,7 @@ function buildCityChunk(cx,cz){
   for(let road=-120;road<=120;road+=120){
     for(const sideSign of [-1,1]){
       const along=road===0?78:road+42;
-      const x=road+sideSign*5.05,z=along;
+      const x=road+sideSign*9.05,z=along;
       const gx=cx*CITY_CHUNK_SIZE+x,gz=cz*CITY_CHUNK_SIZE+z;
       if(Math.abs(gx)<42&&Math.abs(gz)<42)continue;
       if(isWaterArea(gx,gz)||isAirportArea(gx,gz))continue;
@@ -813,6 +820,10 @@ function buildCityChunk(cx,cz){
   add(buildings,new THREE.BoxGeometry(1,.55,1),mat(0x42494b,.72,.12),(o,p)=>{o.position.set(p.x,p.h+.2,p.z);o.scale.set(p.w+.8,1,p.d+.8);});
   const windowMat=new THREE.MeshPhysicalMaterial({color:0x9ab8c2,roughness:.2,metalness:.22,transparent:true,opacity:.84});
   add(front,new THREE.BoxGeometry(2.2,1.55,.12),windowMat,(o,p)=>o.position.set(p.x,p.y,p.z));
+  const shopGlass=new THREE.MeshPhysicalMaterial({color:0x263b43,roughness:.16,metalness:.18,transparent:true,opacity:.92});
+  add(storefronts,new THREE.BoxGeometry(1,2.25,.16),shopGlass,(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.x=p.w;});
+  add(shopAwnings,new THREE.BoxGeometry(1,.22,.85),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72}),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.x=p.w;o.rotation.x=-.08;},true);
+  add(shopSigns,new THREE.BoxGeometry(1,.58,.18),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.65}),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.x=p.w;},true);
   add(side,new THREE.BoxGeometry(.12,1.55,2.2),windowMat,(o,p)=>o.position.set(p.x,p.y,p.z));
   add(roofs,new THREE.BoxGeometry(1,1,1),mat(0x626b6d,.78),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.set(3.2,.7,2.5);});
   add(facadeBands,new THREE.BoxGeometry(1,.22,1),mat(0x4c5659,.62,.18),(o,p)=>{o.position.set(p.x,p.y,p.z);o.scale.set(p.w+.35,1,p.d+.35);});
