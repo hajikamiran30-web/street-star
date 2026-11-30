@@ -1,31 +1,50 @@
-STREET STAR — Open World Early Access
+STREET STAR — Open World Prototype
 
-A browser-playable 3D driving and lifestyle prototype built with Three.js.
-
-CURRENT PLAYABLE FEATURES
-- Procedurally generated city district with roads, sidewalks, street lamps, parks and building facades.
-- Detailed fictional performance sedan with follow, close and cockpit-style camera modes.
-- Keyboard controls (WASD / arrow keys) and mobile touch controls.
-- Four purchasable properties: City Loft, Townhouse, Sunset Villa and Skyline Penthouse.
-- Stop near a property marker to inspect it. Buy it with in-game euros, then enter its furnished first-person interior.
-- Property ownership, wallet and first mission completion are saved locally in the browser.
-- First driving mission: +500 in-game euros and +10 credits, awarded once per saved profile.
-- Three separate fictional in-game balances: euros, credits and simulated BitKoin. BitKoin is not real cryptocurrency and has no real-money value.
-
-CONTROLS
-- Drive: W / Arrow Up / on-screen gas.
-- Brake or reverse: S / Arrow Down / on-screen brake.
-- Steering: A/D / arrow keys / on-screen arrows.
-- Interact with a property: E or the on-screen interaction button while stopped nearby.
-- Walk around a purchased home's interior: WASD / arrow keys.
-- Return to the city: use the button in the home panel.
-- Camera: use the camera button.
-
-RUN / PUBLISH
-GitHub Pages should serve index.html from the main branch root:
+Live build:
 https://hajikamiran30-web.github.io/street-star/
 
-TECHNICAL NOTES AND ROADMAP
-This is an evolving prototype, not a finished AAA game. The city and furniture are procedural 3D placeholders; the car and buildings are not photorealistic scanned assets. Save data currently lives in this browser/device only. The next development stages are vehicle selection and garage, deeper vehicle physics, character/avatar movement outside homes, more detailed interiors and furnishing, additional districts, NPC traffic and pedestrians, jobs and activities, aircraft and watercraft, and cloud-backed cross-device saves.
+CURRENT PLAYABLE SYSTEMS
+- Mobile-first analogue steering joystick with pointer capture, separate accelerator and brake pedals, and keyboard support.
+- Drivable fictional performance sedan with follow, close and cockpit-style camera modes.
+- Simple acceleration, braking, reverse, speed-sensitive steering, building collision boundaries and a pause control.
+- Procedural city district with roads, sidewalks, street lamps, parks, building facades and ambient boulevard traffic.
+- Continuous day/evening/night lighting and sky-color cycle.
+- Four purchasable homes: City Loft, Townhouse, Sunset Villa and Skyline Penthouse.
+- Exit the car, walk to a property, inspect and purchase it, then enter a furnished first-person home interior.
+- Local browser save for wallet, property ownership and first mission completion.
+- In-game balances: euros, credits and simulated BitKoin. BitKoin is fictional game currency, not a real crypto asset.
 
-The game uses Three.js from jsDelivr. Performance and visual quality depend on the device and browser.
+CONTROLS
+Mobile:
+- Left analogue stick: steer while driving; turn and walk while on foot.
+- Right GAS pedal: accelerate.
+- Right BREMSE pedal: brake / reverse.
+- AUSSTEIGEN / EINSTEIGEN: switch between car and on-foot mode.
+- E / INTERAGIEREN: inspect or enter a property while nearby.
+- Camera button: switch camera; pause button: pause/resume.
+
+Keyboard:
+- W / Arrow Up: accelerate or walk forward.
+- S / Arrow Down: brake/reverse or walk backward.
+- A/D or Arrow Left/Right: steer or turn.
+- E: interact.
+- Escape: close property panels.
+
+PUBLISHING
+GitHub Pages serves index.html from the main branch root:
+https://hajikamiran30-web.github.io/street-star/
+
+IMPORTANT STATUS
+This is an actively evolving browser prototype, not a finished AAA or photorealistic game. The city, vehicle and interiors are procedural placeholder geometry. Traffic is simple ambient movement, not a full traffic simulation. The current build does not yet include the complete planned vehicle catalogue, advanced vehicle physics, full character creator/clothing, enterable buildings beyond the four properties, furniture placement, a persistent garage inventory, jobs and activity progression, aircraft, boats, full NPC AI, multiplayer, or cloud saves. Those systems need to be built and tested in separate milestones. Visual quality and frame rate depend on the device and browser.
+
+NEXT DEVELOPMENT MILESTONES
+1. Replace placeholder geometry with optimized, licensed high-quality 3D assets and physically based materials.
+2. Build a proper vehicle controller with suspension, wheel contact, drivetrain, traction, collisions and tuned mobile assists.
+3. Build persistent garage, multiple vehicle classes and customization.
+4. Add a complete character controller, avatar customization and NPC/pedestrian systems.
+5. Expand properties into fully enterable homes with furnishing and storage.
+6. Implement jobs, races, delivery/taxi/transport activities, progression and balanced economy.
+7. Add aircraft, helicopters, boats, airport/harbour gameplay and world events.
+8. Add cloud-backed accounts/saves, accessibility, performance profiling and device QA.
+
+Three.js is loaded from jsDelivr. The game is designed mobile-first; the current version has not yet been runtime-tested on every iPhone or Android device.
