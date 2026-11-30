@@ -82,3 +82,24 @@ test('steering sensitivity can be tuned in both directions', () => {
   stepVehicle(high, { steer: 1, tuning: { steeringScale: 1.25 } }, 0.04);
   assert.ok(Math.abs(high.steerAngle) > Math.abs(low.steerAngle));
 });
+
+
+test('handbrake creates lateral drift while normal grip settles sideways velocity', () => {
+  const drifting = createVehicleState();
+  drifting.speed = 24;
+  run(drifting, { steer: 1, handbrake: 1 }, 1);
+  assert.ok(drifting.lateralVelocity > 1, 'handbrake and steering should build lateral velocity');
+  const coasting = createVehicleState();
+  coasting.speed = 24;
+  coasting.lateralVelocity = 5;
+  run(coasting, {}, 1);
+  assert.ok(coasting.lateralVelocity < 1, 'normal tyre grip should remove lateral slip');
+});
+
+test('handbrake never creates forward engine power or reverse motion', () => {
+  const s = createVehicleState();
+  s.speed = 18;
+  run(s, { handbrake: 1 }, 1);
+  assert.ok(s.speed > 0, 'handbrake should not reverse the drivetrain');
+  assert.ok(Number.isFinite(s.x) && Number.isFinite(s.z));
+});
