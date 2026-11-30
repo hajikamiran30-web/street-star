@@ -151,6 +151,16 @@ function nearbySolidZones(x, z) {
   }
   return found;
 }
+
+function resolveSolidMovement(x, z, dx, dz, halfX, halfZ) {
+  const overlaps = (tx, tz) => nearbySolidZones(tx, tz).some(zone =>
+    Math.abs(tx - zone.x) < halfX + zone.hx && Math.abs(tz - zone.z) < halfZ + zone.hz
+  );
+  if (!overlaps(x + dx, z + dz)) return { x: dx, z: dz };
+  if (!overlaps(x + dx, z)) return { x: dx, z: 0 };
+  if (!overlaps(x, z + dz)) return { x: 0, z: dz };
+  return { x: 0, z: 0 };
+}
 function makeRoads() {
   box(world, WORLD_SIZE, .5, WORLD_SIZE, grass, 0, -.5, 0, false);
   const roadLines = [];
@@ -824,8 +834,9 @@ function updateWorld(dt) {
     avatarCollider.setTranslation({ x: avatar.position.x, y: 1, z: avatar.position.z }, true);
     avatarController.computeColliderMovement(avatarCollider, { x: desiredFootX, y: 0, z: desiredFootZ });
     const footMove = avatarController.computedMovement();
-    avatar.position.x = clampToWorld(avatar.position.x + footMove.x);
-    avatar.position.z = clampToWorld(avatar.position.z + footMove.z);
+    const safeFootMove = resolveSolidMovement(avatar.position.x, avatar.position.z, footMove.x, footMove.z, .34, .34);
+    avatar.position.x = clampToWorld(avatar.position.x + safeFootMove.x);
+    avatar.position.z = clampToWorld(avatar.position.z + safeFootMove.z);
     avatarCollider.setTranslation({ x: avatar.position.x, y: 1, z: avatar.position.z }, true);
     const footTarget = avatar.position.clone().add(new THREE.Vector3(0, 1.25, 0));
     const footOffset = new THREE.Vector3(0, 3.5, 6.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
@@ -868,8 +879,9 @@ function updateWorld(dt) {
   carCollider.setRotation({ x: 0, y: Math.sin(heading * .5), z: 0, w: Math.cos(heading * .5) }, true);
   carController.computeColliderMovement(carCollider, { x: desiredCarX, y: 0, z: desiredCarZ });
   const correctedCarMove = carController.computedMovement();
-  car.position.x = clampToWorld(previousX + correctedCarMove.x);
-  car.position.z = clampToWorld(previousZ + correctedCarMove.z);
+  const safeCarMove = resolveSolidMovement(previousX, previousZ, correctedCarMove.x, correctedCarMove.z, 1.12, 2.42);
+  car.position.x = clampToWorld(previousX + safeCarMove.x);
+  car.position.z = clampToWorld(previousZ + safeCarMove.z);
   const blockedDistance = Math.hypot(desiredCarX - correctedCarMove.x, desiredCarZ - correctedCarMove.z);
   if (blockedDistance > .025) {
     const impact = Math.abs(speed);
