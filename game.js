@@ -718,7 +718,7 @@ function updateWorld(dt) {
     $('promptTitle').textContent = 'DEIN FAHRZEUG';
     $('promptText').textContent = 'Zurück ans Steuer';
   }
-  if (activeJobId) {
+  if (activeJobId && !onFoot) {
     const job = jobs.find(j => j.id === activeJobId);
     if (job && car.position.distanceTo(job.target) < 8) {
       completedJobs[job.id] = true; activeJobId = null;
