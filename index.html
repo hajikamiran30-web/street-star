@@ -408,6 +408,54 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.9
  #hud .smallbtn:active,#hud .action:active,#hud .pedal.down{transform:none!important}
 }
 
+/* Landscape cockpit HUD matched to the driving reference. */
+@media (orientation:landscape) and (min-width:600px){
+#hud .reference-map{left:16px!important;top:14px!important;width:144px!important;height:112px!important}
+#hud .reference-map svg{height:70px!important}
+#hud .utility-column{left:166px!important;right:auto!important;top:12px!important;bottom:auto!important;gap:8px!important}
+#hud .utility-column button{width:38px!important;height:38px!important;font-size:19px!important}
+#hud .rpm-panel{left:auto!important;right:16px!important;top:10px!important;width:112px!important;height:112px!important;z-index:18!important}
+#hud .speed{left:50%!important;right:auto!important;top:12px!important;bottom:auto!important;transform:translateX(-50%)!important;padding:7px 13px!important;font-size:24px!important;border-radius:20px!important;background:rgba(5,12,17,.76)!important}
+#hud .mission{left:16px!important;top:138px!important;max-width:160px!important}
+#hud .stats{top:10px!important;right:142px!important;max-width:40vw!important}
+#hud .menu{top:132px!important;right:14px!important;left:auto!important}
+#hud .gear-selector{left:auto!important;right:16px!important;top:148px!important;bottom:auto!important;transform:none!important;min-width:42px!important;padding:7px 5px!important;z-index:20!important}
+#hud .gear-options{flex-direction:column!important;gap:5px!important}
+#hud .gear-option{width:31px!important;height:31px!important;border-radius:50%!important}
+#hud .cockpit-controls{height:178px!important;bottom:8px!important}
+#hud .wheel-wrap{left:24px!important;bottom:2px!important;width:166px!important;height:166px!important}
+#hud .steering-wheel{width:158px!important;height:158px!important;border-width:11px!important}
+#hud .wheel-hub{width:48px!important;height:48px!important}
+#hud .pedals{right:22px!important;bottom:8px!important;gap:10px!important}
+#hud .pedal{width:64px!important;height:100px!important}
+#hud .pedal.gas{width:70px!important;height:132px!important}
+#hud .pedal.handbrake{display:none!important}
+#hud .horn-button{left:50%!important;bottom:calc(118px + env(safe-area-inset-bottom))!important}
+#hud #prompt{bottom:calc(170px + env(safe-area-inset-bottom))!important}
+#hud .bottom .hint{display:none!important}
+}
+@media (orientation:landscape) and (max-width:599px){
+#hud .reference-map{left:7px!important;top:7px!important;width:100px!important;height:78px!important}
+#hud .reference-map svg{height:44px!important}
+#hud .utility-column{left:112px!important;top:8px!important;gap:5px!important}
+#hud .utility-column button{width:30px!important;height:30px!important}
+#hud .rpm-panel{right:7px!important;top:7px!important;width:78px!important;height:78px!important}
+#hud .speed{left:50%!important;right:auto!important;top:8px!important;bottom:auto!important;transform:translateX(-50%)!important;font-size:18px!important}
+#hud .mission{display:none!important}
+#hud .stats{right:92px!important;top:7px!important}
+#hud .menu{right:7px!important;top:92px!important}
+#hud .gear-selector{left:auto!important;right:8px!important;top:100px!important;bottom:auto!important;transform:none!important}
+#hud .gear-options{flex-direction:column!important}
+#hud .cockpit-controls{height:122px!important;bottom:4px!important}
+#hud .wheel-wrap{left:8px!important;width:112px!important;height:112px!important}
+#hud .steering-wheel{width:106px!important;height:106px!important}
+#hud .pedals{right:8px!important;bottom:3px!important;gap:5px!important}
+#hud .pedal{width:43px!important;height:70px!important}
+#hud .pedal.gas{width:48px!important;height:91px!important}
+#hud .pedal.handbrake{display:none!important}
+#hud .horn-button{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+#hud .bottom .hint{display:none!important}
+}
 </style>
 </head>
 <body>
