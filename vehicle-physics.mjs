@@ -42,8 +42,9 @@ export function stepVehicle(state, input, dt) {
   if (Math.abs(state.speed) < 0.025) state.speed = 0;
 
   // Bicycle-model steering: speed-sensitive, stable near top speed, correct reverse yaw.
-  const speedRatio = clamp(Math.abs(state.speed) / 8, 0, 1);
-  const maxRoadWheelAngle = 0.52 * (1 - 0.22 * speedRatio);
+  const speedRatio = clamp(Math.abs(state.speed) / 45, 0, 1);
+  // Large steering lock at parking speeds, progressively smaller lock at road/highway speed.
+  const maxRoadWheelAngle = 0.52 / (1 + 5.2 * speedRatio);
   const wheelbase = 2.72;
   state.steerAngle = steer * maxRoadWheelAngle;
   if (Math.abs(state.speed) > 0.12 && Math.abs(steer) > 0.001) {
