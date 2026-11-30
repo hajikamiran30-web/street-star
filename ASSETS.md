@@ -4,6 +4,7 @@ The game uses original procedural geometry plus optional GLB models loaded throu
 
 ## CC0-1.0 models currently used
 
+- `packs/prototype-kit/vehicle-convertible.glb` — player starter convertible (loaded as the drivable player visual)
 - `packs/car-kit/sedan-sports.glb` — sports sedan props
 - `packs/car-kit/suv-luxury.glb` — luxury SUV props
 - `packs/car-kit/hatchback-sports.glb` — sports hatchback props
