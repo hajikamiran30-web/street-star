@@ -434,7 +434,10 @@ $('homeExit').onclick = () => {
   inside = false; onFoot = false; avatar.visible = false;
   $('vehicleMode').textContent = 'AUSSTEIGEN';
   interior.visible = false; world.visible = true; car.visible = true;
-  car.position.set(activeProperty.x, 0, activeProperty.z + 12); heading = Math.PI;
+  car.position.set(activeProperty.x, 0, activeProperty.z + 12);
+  heading = Math.PI; car.rotation.y = heading; speed = 0;
+  vehicleState.speed = 0; vehicleState.heading = heading;
+  vehicleState.x = car.position.x; vehicleState.z = car.position.z;
   $('homePanel').style.display = 'none';
   $('driveControls').classList.remove('hidden');
   $('hint').textContent = 'Links lenken · rechts GAS, BREMSE oder RÜCKWÄRTS. Vorwärts = Nase nach vorn. PC: W/S, A/D, Leertaste bremst.';
@@ -444,6 +447,9 @@ function interact() {
   if (inside) return;
   if (onFoot && !nearest && avatar.position.distanceTo(car.position) < 4.8) {
     onFoot = false; avatar.visible = false; car.visible = true;
+    car.rotation.y = heading; speed = 0;
+    vehicleState.speed = 0; vehicleState.heading = heading;
+    vehicleState.x = car.position.x; vehicleState.z = car.position.z;
     $('vehicleMode').textContent = 'AUSSTEIGEN';
     $('hint').textContent = 'Links lenken · rechts Gas, Bremse und Rückwärtsgang. PC: WASD, Leertaste bremst.';
     say('Du sitzt wieder im Auto.'); return;
@@ -455,7 +461,8 @@ $('interact').onclick = interact;
 $('vehicleMode').onclick = () => {
   if (inside) return;
   if (!onFoot) {
-    onFoot = true; car.visible = true; avatar.visible = true;
+    onFoot = true; speed = 0; vehicleState.speed = 0;
+    car.visible = true; avatar.visible = true;
     const sideOffset = new THREE.Vector3(-1.8, 0, .2).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
     avatar.position.copy(car.position).add(sideOffset); avatar.rotation.y = heading;
     $('vehicleMode').textContent = 'EINSTEIGEN';
