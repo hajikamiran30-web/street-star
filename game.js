@@ -1219,7 +1219,8 @@ $('bugSubmit').onclick = () => {
 $('hazardToggle').onclick = () => {
   hazardOn = !hazardOn;
   $('hazardToggle').classList.toggle('active',hazardOn);
-  $('hazardToggle').textContent = hazardOn ? '⚠ WARNBLINKER AN' : '⚠ WARNBLINKER';
+  $('hazardToggle').textContent = hazardOn ? '⚠' : '⚠';
+  $('hazardToggle').setAttribute('aria-label', hazardOn ? 'Warnblinker ausschalten' : 'Warnblinker einschalten');
   say(hazardOn ? 'Warnblinker eingeschaltet.' : 'Warnblinker ausgeschaltet.');
 };
 function updateGaragePanel() {
