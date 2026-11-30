@@ -1448,7 +1448,7 @@ function updateMap() {
   const p = onFoot ? avatar.position : car.position;
   $('playerMap').setAttribute('cx', mapPoint(p.x));
   $('playerMap').setAttribute('cy', mapPoint(p.z));
-  const miniArrow=$('miniMapArrow');if(miniArrow){const x=8+((p.x+4000)/8000)*94,y=5+((p.z+4000)/8000)*50;miniArrow.setAttribute('transform','translate('+x+' '+y+') rotate('+(-heading*180/Math.PI)+')');}
+  const miniArrow=$('miniMapArrow');if(miniArrow){const x=worldToMiniMapX(p.x),y=worldToMiniMapY(p.z);miniArrow.setAttribute('transform','translate('+x+' '+y+') rotate('+(-heading*180/Math.PI)+')');}
 
   $('mapPosition').textContent = 'X ' + Math.round(p.x) + ' · Z ' + Math.round(p.z);
 }
