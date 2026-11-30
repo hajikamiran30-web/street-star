@@ -722,11 +722,20 @@ addEventListener('pointerup', endStick, { passive: true });
 addEventListener('pointercancel', endStick, { passive: true });
 function bindPedal(id, key) {
   const button = $(id);
+  let activePointer = null;
   const set = value => { touch[key] = value; button.classList.toggle('down', value); };
   button.addEventListener('pointerdown', e => {
-    e.preventDefault(); button.setPointerCapture(e.pointerId); set(true);
+    e.preventDefault();
+    if (activePointer !== null) return;
+    activePointer = e.pointerId;
+    button.setPointerCapture(e.pointerId);
+    set(true);
   });
-  const release = () => set(false);
+  const release = e => {
+    if (activePointer === null || (e && e.pointerId !== activePointer)) return;
+    activePointer = null;
+    set(false);
+  };
   ['pointerup','pointercancel','lostpointercapture'].forEach(type => button.addEventListener(type, release));
   addEventListener('pointerup', release, { passive: true });
   addEventListener('pointercancel', release, { passive: true });
