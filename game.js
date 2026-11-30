@@ -1548,14 +1548,36 @@ function bindPedal(id, key) {
 bindPedal('gasPedal', 'gas');
 bindPedal('brakePedal', 'brake');
 bindPedal('handbrakePedal', 'handbrake');
+function releaseAllDriveControls() {
+  keys.gas = keys.brake = keys.reverse = keys.left = keys.right = keys.handbrake = false;
+  touch.gas = touch.brake = touch.reverse = touch.handbrake = false;
+  resetStick();
+  wheelPointer = null;
+  ['gasPedal','brakePedal','reversePedal','handbrakePedal'].forEach(id => $(id)?.classList.remove('down'));
+  steeringWheel?.classList.remove('active');
+}
+function syncPauseButton() { $('pause').textContent = paused ? '▶' : 'Ⅱ'; }
 $('pause').onclick = () => {
   paused = !paused;
-  keys.gas = keys.brake = keys.reverse = keys.left = keys.right = keys.handbrake = false;
-  touch.gas = touch.brake = touch.reverse = touch.handbrake = false; resetStick();
-  $('gasPedal').classList.remove('down'); $('brakePedal').classList.remove('down'); $('reversePedal').classList.remove('down'); $('handbrakePedal').classList.remove('down');
-  $('pause').textContent = paused ? '▶' : 'Ⅱ';
+  releaseAllDriveControls();
+  syncPauseButton();
   say(paused ? 'Spiel pausiert' : 'Weiter gehts');
 };
+// Mobile browsers may suspend the tab without firing key/pointer release events.
+// Save immediately and pause safely; require an explicit tap to resume on return.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    save();
+    if (gameStarted) {
+      paused = true;
+      releaseAllDriveControls();
+      syncPauseButton();
+    }
+  }
+});
+addEventListener('pagehide', () => { save(); releaseAllDriveControls(); });
+addEventListener('blur', () => { releaseAllDriveControls(); });
+
 
 addEventListener('keydown', e => {
   if (!gameStarted) return;
