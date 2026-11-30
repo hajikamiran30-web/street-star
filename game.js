@@ -115,6 +115,7 @@ $('startGame').addEventListener('click', async () => {
   try {
     await buildWorld();
     worldBuilt = true;
+    introScene.visible = false;
     gameStarted = true;
     $('startScreen').style.display = 'none';
     $('hud').style.display = 'block';
@@ -1512,6 +1513,26 @@ function setWeather(mode){
 }
 $('weatherButton').addEventListener('click',()=>setWeather(weatherMode==='clear'?'rain':weatherMode==='rain'?'fog':'clear'));
 
+
+/* Always-on 3D title-screen diorama: prevents a blank/black first impression before the full map streams in. */
+const introScene = new THREE.Group(); scene.add(introScene);
+const introMat=(color,roughness=.7,metalness=.1)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const introGround=new THREE.Mesh(new THREE.PlaneGeometry(190,150),introMat(0x263e39,.98));introGround.rotation.x=-Math.PI/2;introGround.position.y=-.12;introScene.add(introGround);
+const introWater=new THREE.Mesh(new THREE.PlaneGeometry(130,150),new THREE.MeshPhysicalMaterial({color:0x087d9a,roughness:.18,metalness:.3,clearcoat:1,transparent:true,opacity:.94}));introWater.rotation.x=-Math.PI/2;introWater.position.set(65,.03,0);introScene.add(introWater);
+const introRoad=new THREE.Mesh(new THREE.PlaneGeometry(46,150),introMat(0x202a32,.94));introRoad.rotation.x=-Math.PI/2;introRoad.position.set(-28,.015,0);introScene.add(introRoad);
+for(let i=0;i<18;i++){
+ const h=14+(i*17%39),w=7+(i*7%8),d=8+(i*11%9),x=-72+(i%6)*14,z=-55+Math.floor(i/6)*48;
+ const building=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),introMat([0x263b4a,0x354858,0x4b5360,0x263b43][i%4],.34,.38));building.position.set(x,h/2,z);introScene.add(building);
+ const windowMat=new THREE.MeshBasicMaterial({color:i%3===0?0xffb66b:0x68dff4});
+ for(let y=4;y<h-2;y+=5){const win=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.55,.09),windowMat);win.position.set(x,y,z+d/2+.06);introScene.add(win);}
+}
+const introCar=new THREE.Group();introScene.add(introCar);
+const introBody=new THREE.Mesh(new THREE.BoxGeometry(4.5,1.05,8.5),new THREE.MeshPhysicalMaterial({color:0x00aebc,metalness:.72,roughness:.2,clearcoat:1}));introBody.position.y=1.05;introCar.add(introBody);
+const introCabin=new THREE.Mesh(new THREE.BoxGeometry(3.55,1.25,3.8),introMat(0x101c28,.16,.5));introCabin.position.set(0,2.0,-.25);introCar.add(introCabin);
+for(const sx of [-1,1])for(const sz of [-1,1]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.42,18),introMat(0x101316,.95));tire.rotation.z=Math.PI/2;tire.position.set(sx*2.15,.72,sz*2.8);introCar.add(tire);}
+introCar.position.set(-27,0,9);introCar.rotation.y=-.28;
+const introLamp=new THREE.PointLight(0x00dfff,35,100);introLamp.position.set(-10,22,18);introScene.add(introLamp);
+
 function animate(now) {function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04); last = now;
@@ -1519,6 +1540,7 @@ function animate(now) {function animate(now) {
   if(rainDrops.visible){const p=rainGeo.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*24;if(p[i+1]<0){p[i+1]=36;p[i]=(Math.random()-.5)*95;p[i+2]=(Math.random()-.5)*95;}}rainGeo.attributes.position.needsUpdate=true;rainDrops.position.set(car.position.x,0,car.position.z);}
   if(typeof headMat!=='undefined'&&headMat)headMat.emissiveIntensity=lightsOn?2.4:.35;
 
+  if(!gameStarted){const a=now*.00012;camera.position.set(12+Math.sin(a)*112,34+Math.sin(a*.7)*4,Math.cos(a)*112);camera.lookAt(-14,4,0);introWater.position.y=.03+Math.sin(now*.0015)*.045;}
   if (gameStarted && !paused) {
     if (inside) updateInterior(dt); else updateWorld(dt);
     updateMap();
