@@ -371,6 +371,7 @@ function openProperty(p) {
 function closePanels() {
   $('propertyPanel').style.display = 'none';
   $('homePanel').style.display = 'none';
+  $('garagePanel').style.display = 'none';
   if (!inside) $('driveControls').classList.remove('hidden');
 }
 $('propertyClose').onclick = closePanels;
