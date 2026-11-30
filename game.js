@@ -249,7 +249,7 @@ const lakeZones = [
 function isWaterArea(x, z) {
   return x > 2940 || lakeZones.some(lake => ((x-lake.x)/lake.rx)**2 + ((z-lake.z)/lake.rz)**2 < 1.16);
 }
-function isAirportArea(x, z) { return Math.abs(x + 1100) < 510 && Math.abs(z + 950) < 560; }
+function isAirportArea(x, z) { return Math.abs(x - 1100) < 510 && Math.abs(z + 1300) < 560; }
 function makeWorldLandmarks() {
   const sand = mat(0xcbb98f, .98), sea = new THREE.MeshPhysicalMaterial({ color:0x176d83, roughness:.19, metalness:.24, transparent:true, opacity:.94, clearcoat:.9 });
   const lakeWater = new THREE.MeshPhysicalMaterial({ color:0x25869a, roughness:.16, metalness:.18, transparent:true, opacity:.91, clearcoat:1 });
@@ -289,7 +289,7 @@ function makeWorldLandmarks() {
   });
   peakMesh.instanceMatrix.needsUpdate=true; capMesh.instanceMatrix.needsUpdate=true; peakMesh.castShadow=false; capMesh.castShadow=false; world.add(peakMesh,capMesh);
   // Large regional airport: runway, taxiways, glass terminal, control tower and aircraft.
-  const airport=new THREE.Group(); airport.position.set(-1100,0,-950); world.add(airport);
+  const airport=new THREE.Group(); airport.position.set(1100,0,-1300); world.add(airport);
   const runway=mat(0x343b40,.96), marking=mat(0xe5e6df,.9), terminalGlass=new THREE.MeshPhysicalMaterial({color:0x8db4c1,roughness:.16,metalness:.28,transparent:true,opacity:.76,transmission:.12});
   box(airport,760,.28,92,runway,0,.12,0,false);
   box(airport,210,.18,58,mat(0x515b60),-260,.1,95,false);
@@ -370,6 +370,23 @@ function makeWorldLandmarks() {
   }
   [[-5,205,Math.PI/2],[35,205,Math.PI/2],[75,205,Math.PI/2],[115,205,Math.PI/2],[155,205,Math.PI/2],[195,205,Math.PI/2],
    [-5,300,-Math.PI/2],[35,300,-Math.PI/2],[75,300,-Math.PI/2],[115,300,-Math.PI/2],[155,300,-Math.PI/2],[195,300,-Math.PI/2]].forEach(p=>addGateAircraft(p[0],p[1],p[2]));
+  // East-coast beachfront hotel strip: resort towers, promenade and a long pool deck.
+  const resort=new THREE.Group();resort.position.set(2820,0,-520);world.add(resort);
+  const resortGlass=new THREE.MeshPhysicalMaterial({color:0x9ac4ce,roughness:.2,metalness:.3,transparent:true,opacity:.82});
+  const resortColors=[0xe7dfce,0xd1d9d4,0xbec9c8,0xe8d6bd];
+  for(let i=0;i<11;i++){
+    const z=-760+i*145,h=38+(i%4)*13,w=34+(i%3)*7;
+    box(resort,w,h,54,mat(resortColors[i%resortColors.length],.7,.08),0,h/2,z);
+    box(resort,w+2,1.4,56,mat(0xf0eee5,.72),0,h+0.7,z);
+    box(resort,w-5,h-5,1.1,resortGlass,0,h/2,z-27.8,false,false);
+    for(let y=6;y<h-3;y+=6) box(resort,w-7,.35,1.3,mat(0xd7e3df,.4,.18),0,y,z-28.5,false,false);
+    box(resort,w+10,1,65,mat(0xd5c8ad),0,.55,z);
+  }
+  box(resort,72,.5,1450,mat(0x2d8190,.18,.24),-75,.16,0,false,false);
+  box(resort,18,.4,1450,mat(0xe4d6bd),-28,.2,0,false);
+  // Downtown canal bridges connect the central skyline blocks.
+  const bridgeMat=mat(0x9ca9a8,.68,.22);
+  for(const z of [430,610,790]){box(world,360,1.2,18,bridgeMat,620,5,z);for(const x of [450,790])box(world,2,2,18,trim,x,6.6,z,false);}
   // Coastal freight port, container stacks and a gantry crane.
   const port=new THREE.Group(); port.position.set(2780,0,520); world.add(port);
   const dock=mat(0x60696b), craneMat=mat(0xd8b34e,.55,.3);
