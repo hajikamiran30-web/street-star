@@ -834,6 +834,18 @@ for (const job of jobs) {
 // More detailed fictional performance sedan.
 const car = new THREE.Group(); world.add(car); car.position.set(0, 0, 15);
 
+// Interactive roadside fuel stop near the starter route.
+const fuelStation=new THREE.Group();fuelStation.position.set(18,0,-115);world.add(fuelStation);
+box(fuelStation,10,.35,12,mat(0x454e50),0,.2,0);
+box(fuelStation,1.2,5.2,1.2,mat(0xe4e9e7),-2.2,2.8,-1.2);
+box(fuelStation,1.2,5.2,1.2,mat(0xe4e9e7),2.2,2.8,-1.2);
+box(fuelStation,6,.35,1.2,mat(0xd9e1df),0,5.4,-1.2);
+box(fuelStation,1.4,2.4,.7,mat(0xe4b84f),0,1.45,3);
+box(fuelStation,.25,1.8,.25,mat(0x171c20),-.8,1.1,3.3);
+box(fuelStation,.18,2,.18,mat(0x171c20),-.9,1.2,3.3);
+box(fuelStation,2.4,.6,.18,mat(0x1d6e4b),0,2.2,2.62);
+
+
 // Scripted roadside police checkpoint: patrol sedan and officer ahead of the player's spawn.
 const policeStop = new THREE.Group(); policeStop.position.set(0,0,-38); world.add(policeStop);
 const policeWhite=mat(0xe8eceb,.38,.28), policeBlue=mat(0x173b62,.32,.45), policeBlack=mat(0x111820,.45,.25);
@@ -958,7 +970,7 @@ const touch = { steer: 0, move: 0, gas: false, brake: false, reverse: false, poi
 let driveGear = 'D';
 const vehicleState = createVehicleState();
 let speed = 0, heading = 0, camMode = 2, activeProperty = null, paused = false;
-let fuelLevel=99, radioOn=false, wipersOn=false, lightsOn=false, cruiseOn=false, handbrakeOn=false;
+let fuelLevel=99, radioOn=false;
 let radioTimer=null, hornAudio=null, radioAudio=null;
 
 let inside = false, onFoot = false, interiorYaw = 0, walkX = 0, walkZ = 3.8;
