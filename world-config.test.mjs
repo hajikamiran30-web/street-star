@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORLD_SIZE, WORLD_HALF, WORLD_MIN, WORLD_MAX, clampToWorld, worldToMap } from './world-config.mjs';
 
-test('world spans 4,000 units on each axis', () => {
-  assert.equal(WORLD_SIZE, 4000);
-  assert.equal(WORLD_HALF, 2000);
+test('world spans 8,000 units on each axis', () => {
+  assert.equal(WORLD_SIZE, 8000);
+  assert.equal(WORLD_HALF, 4000);
 });
 
 test('world bounds keep player two units inside the edge', () => {
