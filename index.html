@@ -326,6 +326,35 @@ body:has(#startScreen:not([style*="display: none"])) canvas{filter:brightness(.9
  .pedals{right:7px;gap:5px}.pedal{width:42px}.pedal.gas{width:46px}
 }
 @media(min-width:800px){.menu{top:16px;right:18px}.menu-drawer{grid-template-columns:repeat(5,42px)}}
+
+/* Clean compact mobile driving controls: separated steering, gear and pedals. */
+@media(max-width:799px){
+  .cockpit-controls{height:142px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important}
+  .wheel-wrap{left:10px!important;bottom:0!important;width:108px!important;height:112px!important}
+  .steering-wheel{width:96px!important;height:96px!important;border-width:8px!important}
+  .steering-wheel:before{height:36px!important;top:10px!important}
+  .steering-wheel:after{width:50px!important;left:calc(50% - 25px)!important;top:42px!important}
+  .wheel-hub{width:27px!important;height:27px!important;font-size:8px!important}
+  .gear-selector{left:50%!important;right:auto!important;bottom:12px!important;transform:translateX(-50%)!important;min-width:0!important;padding:5px!important;gap:4px!important;border-radius:12px!important}
+  .gear-caption{display:none!important}
+  .gear-options{display:flex!important;flex-direction:column!important;gap:4px!important}
+  .gear-option{width:27px!important;height:27px!important;min-width:27px!important;border-radius:8px!important;font-size:10px!important}
+  .smile-control{right:13px!important;bottom:135px!important;width:34px!important;height:34px!important;font-size:18px!important}
+  .smile-control small{font-size:5px!important}
+  .pedals{right:10px!important;bottom:0!important;gap:6px!important}
+  .pedal{width:46px!important;height:82px!important;font-size:8px!important}
+  .pedal.gas{width:50px!important;height:104px!important}
+  .pedal.brake{height:88px!important}
+  .pedal.reverse{display:none!important}
+  .pedal-icon{font-size:19px!important}
+  .speed{right:10px!important;top:70px!important;width:56px!important;height:56px!important;font-size:17px!important}
+}
+@media(min-width:430px) and (max-width:799px){
+  .wheel-wrap{left:18px!important}
+  .pedals{right:18px!important}
+  .gear-selector{left:50%!important}
+}
+
 </style>
 </head>
 <body>
