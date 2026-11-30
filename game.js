@@ -1549,19 +1549,52 @@ const stickBase = $('stickBase'), stickThumb = $('stickThumb');
 const steeringWheel = $('steeringWheel');
 let wheelPointer = null;
 function resetStick() { touch.steer=0; touch.move=0; touch.pointer=null; if(steeringWheel) steeringWheel.style.transform='rotate(0deg)'; }
-function updateWheel(e) {
-  if(wheelPointer!==e.pointerId)return;
-  const rect=steeringWheel.getBoundingClientRect(),radius=rect.width*.42;
-  const dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
+function updateWheelPoint(clientX,clientY) {
+  const rect=steeringWheel.getBoundingClientRect(),radius=Math.max(24,rect.width*.42);
+  const dx=clientX-(rect.left+rect.width/2),dy=clientY-(rect.top+rect.height/2);
   touch.steer=THREE.MathUtils.clamp(dx/radius,-1,1);
   touch.move=THREE.MathUtils.clamp(-dy/radius,-1,1);
   steeringWheel.style.transform='rotate('+(touch.steer*145)+'deg)';
 }
-steeringWheel.addEventListener('pointerdown',e=>{e.preventDefault();if(wheelPointer!==null)return;wheelPointer=e.pointerId;steeringWheel.setPointerCapture(e.pointerId);updateWheel(e);});
+function updateWheel(e) {
+  if(wheelPointer!==e.pointerId)return;
+  updateWheelPoint(e.clientX,e.clientY);
+}
+steeringWheel.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(wheelPointer!==null)return;
+  // Record the input before pointer capture; Safari may reject capture after a layout change.
+  wheelPointer=e.pointerId;
+  updateWheel(e);
+  try { steeringWheel.setPointerCapture(e.pointerId); } catch {}
+});
 steeringWheel.addEventListener('pointermove',updateWheel);
-const releaseWheel=e=>{if(wheelPointer===null||(e&&e.pointerId!==wheelPointer))return;wheelPointer=null;touch.steer=0;touch.move=0;steeringWheel.style.transform='rotate(0deg)';};
+const releaseWheel=e=>{
+  if(wheelPointer===null||(e&&e.pointerId!==wheelPointer))return;
+  wheelPointer=null;touch.steer=0;touch.move=0;
+  steeringWheel.style.transform='rotate(0deg)';
+};
 ['pointerup','pointercancel','lostpointercapture'].forEach(type=>steeringWheel.addEventListener(type,releaseWheel));
 addEventListener('pointerup',releaseWheel,{passive:true});addEventListener('pointercancel',releaseWheel,{passive:true});
+// Older iOS/Safari fallback for devices where Pointer Events or pointer capture are interrupted.
+steeringWheel.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(wheelPointer!==null)return;
+  const p=e.changedTouches[0];if(!p)return;
+  wheelPointer='touch:'+p.identifier;updateWheelPoint(p.clientX,p.clientY);
+},{passive:false});
+steeringWheel.addEventListener('touchmove',e=>{
+  if(typeof wheelPointer!=='string'||!wheelPointer.startsWith('touch:'))return;
+  const id=Number(wheelPointer.slice(6)),p=[...e.changedTouches].find(t=>t.identifier===id);
+  if(p){e.preventDefault();updateWheelPoint(p.clientX,p.clientY);}
+},{passive:false});
+const releaseWheelTouch=e=>{
+  if(typeof wheelPointer!=='string'||!wheelPointer.startsWith('touch:'))return;
+  const id=Number(wheelPointer.slice(6));
+  if(e&&e.changedTouches&&!([...e.changedTouches].some(t=>t.identifier===id)))return;
+  releaseWheel();
+};
+['touchend','touchcancel'].forEach(type=>steeringWheel.addEventListener(type,releaseWheelTouch,{passive:true}));
 document.querySelectorAll('.gear-option').forEach(button=>button.addEventListener('click',()=>{
   driveGear=button.dataset.gear;
   document.querySelectorAll('.gear-option').forEach(b=>b.classList.toggle('active',b===button));
