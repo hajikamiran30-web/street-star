@@ -11,7 +11,7 @@ export function approach(value, target, amount) {
 }
 
 export function createVehicleState() {
-  return { speed: 0, heading: 0, x: 0, z: 0, steerAngle: 0 };
+  return { speed: 0, heading: 0, x: 0, z: 0, steerAngle: 0, lateralVelocity: 0 };
 }
 
 export function stepVehicle(state, input, dt) {
@@ -19,6 +19,7 @@ export function stepVehicle(state, input, dt) {
   const throttle = clamp(input.throttle || 0, 0, 1);
   const brake = clamp(input.brake || 0, 0, 1);
   const reverse = clamp(input.reverse || 0, 0, 1);
+  const handbrake = clamp(input.handbrake || 0, 0, 1);
   const steer = clamp(input.steer || 0, -1, 1);
   const tuning = input.tuning || {};
   const maxSpeed = clamp(Number.isFinite(tuning.maxSpeed) ? tuning.maxSpeed : 46, 20, 90);
@@ -26,6 +27,7 @@ export function stepVehicle(state, input, dt) {
   const brakePower = clamp(Number.isFinite(tuning.brakePower) ? tuning.brakePower : 30, 10, 55);
   const reverseSpeed = clamp(Number.isFinite(tuning.reverseSpeed) ? tuning.reverseSpeed : 7.5, 3, 18);
   const steeringScale = clamp(Number.isFinite(tuning.steeringScale) ? tuning.steeringScale : 1, 0.75, 1.5);
+  const grip = clamp(Number.isFinite(tuning.grip) ? tuning.grip : 8.5, 2.2, 14);
 
   // Pedal priority: brake stops only; reverse is a separate gear request.
   if (brake > 0) {
@@ -47,6 +49,14 @@ export function stepVehicle(state, input, dt) {
 
   if (Math.abs(state.speed) < 0.025) state.speed = 0;
 
+  // Lateral tyre force: handbrake lowers rear grip and allows a controllable drift.
+  const lateralTarget = handbrake > 0 && Math.abs(state.speed) > 2
+    ? steer * Math.abs(state.speed) * 0.42 * handbrake * Math.sign(state.speed || 1)
+    : 0;
+  const lateralResponse = (handbrake > 0 ? 2.8 : grip) * step;
+  state.lateralVelocity = approach(state.lateralVelocity || 0, lateralTarget, lateralResponse * Math.max(1, Math.abs(state.speed) * .22));
+  if (Math.abs(state.speed) < .4 && handbrake === 0) state.lateralVelocity = approach(state.lateralVelocity, 0, 12 * step);
+
   // Bicycle-model steering: speed-sensitive, stable near top speed, correct reverse yaw.
   const speedRatio = clamp(Math.abs(state.speed) / maxSpeed, 0, 1);
   // Large steering lock at parking speeds, progressively smaller lock at road/highway speed.
@@ -60,5 +70,7 @@ export function stepVehicle(state, input, dt) {
   // Vehicle's visual nose is -Z. Positive speed therefore travels toward -Z.
   state.x -= Math.sin(state.heading) * state.speed * step;
   state.z -= Math.cos(state.heading) * state.speed * step;
+  state.x += Math.cos(state.heading) * state.lateralVelocity * step;
+  state.z -= Math.sin(state.heading) * state.lateralVelocity * step;
   return state;
 }
