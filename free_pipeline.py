@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, os, random, subprocess, time
+import json, os, random, shutil, subprocess, time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
@@ -124,16 +124,40 @@ def run_ffmpeg(args):
 
 def render(title: str, scenes: list[str], work: Path) -> Path:
     clips=[]; cues=[]; cursor=0.0
+    blender = shutil.which("blender")
+    require_3d = os.getenv("REQUIRE_3D", "").lower() in {"1", "true", "yes"}
+    if require_3d and not blender:
+        raise RuntimeError("REQUIRE_3D is enabled but Blender is not installed.")
+    mode = "BLENDER_VOXEL_3D" if blender else "STATIC_FALLBACK"
+    print("RENDER_MODE:", mode, flush=True)
     for i, narration in enumerate(scenes):
         image=work/f"scene_{i}.jpg"; audio=work/f"voice_{i}.wav"; clip=work/f"clip_{i}.mp4"
-        make_scene(image, i, abs(hash(title)) % 100000, title)
         subprocess.run(["espeak-ng","-v","en-us+f3","-s","148","-p","42","-a","175","-w",str(audio),narration],check=True)
         probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(audio)],check=True,capture_output=True,text=True)
         duration=max(2.0,float(probe.stdout.strip()))
-        run_ffmpeg(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),
-          "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
-          "-t",f"{duration:.3f}","-r","25","-c:v","libx264","-preset","ultrafast","-crf","28",
-          "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
+        if blender:
+            script=Path(__file__).with_name("voxel_render.py")
+            cmd=[blender,"-b","--python",str(script),"--","--output",str(clip),
+                 "--duration",f"{duration:.3f}","--scene-index",str(i),
+                 "--seed",str(abs(hash(title)) % 100000),"--title",title]
+            result=subprocess.run(cmd,check=True,capture_output=True,text=True)
+            if result.stdout:
+                print(result.stdout[-1200:],flush=True)
+            if not clip.exists() or clip.stat().st_size == 0:
+                raise RuntimeError(f"Blender did not produce scene clip {i}.")
+            with_audio=work/f"clip_{i}_audio.mp4"
+            run_ffmpeg(["ffmpeg","-y","-i",str(clip),"-i",str(audio),"-map","0:v:0","-map","1:a:0",
+                "-t",f"{duration:.3f}","-c:v","copy","-c:a","aac","-b:a","128k",
+                "-shortest","-movflags","+faststart",str(with_audio)])
+            clip=with_audio
+        else:
+            if require_3d:
+                raise RuntimeError("A static image fallback is not permitted when REQUIRE_3D is enabled.")
+            make_scene(image, i, abs(hash(title)) % 100000, title)
+            run_ffmpeg(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),
+              "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
+              "-t",f"{duration:.3f}","-r","25","-c:v","libx264","-preset","ultrafast","-crf","28",
+              "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
         clips.append(clip); cues.append((cursor,cursor+duration,narration)); cursor+=duration
     concat=work/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in clips))
@@ -142,8 +166,8 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
     srt=work/"captions.srt"
     srt.write_text("\n".join(f"{i+1}\n{stamp(a)} --> {stamp(b)}\n{txt}\n" for i,(a,b,txt) in enumerate(cues)),encoding="utf-8")
     final=work/"video.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
-    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=17,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=150'",
-      "-c:v","libx264","-preset","ultrafast","-crf","28","-c:a","copy","-movflags","+faststart",str(final)])
+    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=17,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=150'",
+      "-c:v","libx264","-preset","ultrafast","-crf","25","-c:a","copy","-movflags","+faststart",str(final)])
     return final
 
 def buffer_graphql(query: str, variables=None):
