@@ -1,0 +1,212 @@
+from __future__ import annotations
+import json, os, random, subprocess, time
+from datetime import datetime, timezone
+from pathlib import Path
+import requests
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+ROOT = Path("output")
+BUFFER_URL = "https://api.buffer.com"
+
+# Original, reusable story frameworks. No paid text/image/voice API is called.
+STORIES = [
+("The Town That Forgot Tuesday", "Nobody in Bellweather remembers what happened on Tuesdays. Until one Tuesday, the town clock began counting backwards.",
+ ["In Bellweather, every calendar skips Tuesday. Ask anyone why, and they look frightened.",
+  "At 2:17 on Monday night, every clock in town suddenly jumped forward by twenty-four hours.",
+  "Mara found a fresh entry in her diary, written in her own handwriting: 'Tomorrow, do not open the cellar.'",
+  "The next morning, the mayor announced that Tuesday had never existed. Behind him, the town clock struck thirteen.",
+  "Mara heard three knocks from beneath her kitchen floor. Then a voice whispered the date she had been trying to remember.",
+  "It was Tuesday. And something below the town had finally learned her name."]),
+("The Street With One Extra House", "A new house appears on Maple Street every winter. This year, someone is waiting inside.",
+ ["Every winter, Maple Street gains one extra house. By spring, it disappears without a trace.",
+  "This year, Noah noticed the new house had his family name carved above the door.",
+  "Inside, the furniture was covered in dust, except for one warm cup of tea on the table.",
+  "A photograph showed Noah standing in the garden. The picture was dated tomorrow.",
+  "Upstairs, someone was humming the lullaby his mother used to sing. His mother had been gone for ten years.",
+  "When he reached the bedroom, the door opened by itself. The person inside looked exactly like him."]),
+("The Last Train to Hollow Creek", "The last train arrives at a station that was removed from every map decades ago.",
+ ["At 11:59, the last train passes through Hollow Creek. It never appears on the timetable.",
+  "Lena boarded by mistake after the station lights flickered and every exit locked.",
+  "The passengers sat perfectly still, holding old paper tickets with tomorrow's date.",
+  "The conductor checked her ticket and went pale. 'You are not supposed to be on this train yet.'",
+  "Through the window, Lena saw her own town, but every building was dark and abandoned.",
+  "The train slowed beside a platform sign that read: 'Hollow Creek — Final Stop for the Living.'"]),
+("The Bell Beneath the Lake", "A bell rings under the frozen lake, and each ring makes one missing person return.",
+ ["In winter, a bell rings beneath the ice at Lake Orin. The town has learned never to count the chimes.",
+  "When the first bell rang, a fisherman who vanished twenty years ago walked home.",
+  "The second chime brought back a little girl whose portrait hung in the school hallway.",
+  "By the third ring, the mayor ordered everyone indoors and locked the roads.",
+  "Eli went to the lake because his sister had disappeared last winter. He heard the bell calling her nickname.",
+  "The ice cracked. A hand reached up — wearing Eli's watch, though he was still wearing it too."]),
+("The Lights on Briar Hill", "Every night, six lights appear on the hill. Tonight there are seven.",
+ ["The people of Briar Hill count six lights every night. Nobody knows who turns them on.",
+  "One evening, a seventh light appeared beside the old water tower.",
+  "The town's oldest resident saw it and immediately boarded up every window in her house.",
+  "At midnight, all seven lights began moving downhill, one street at a time.",
+  "A note slipped beneath every door: 'Do not answer when your own light reaches you.'",
+  "At 3:06, a light stopped outside Jamie's bedroom. Then someone knocked from inside the closet."]),
+("The Room Behind the Library", "A library wall opens only when the building is empty. The book inside is still being written.",
+ ["The old library has one rule: never stay after the final bell.",
+  "When Iris missed the closing announcement, she heard pages turning behind the history shelves.",
+  "A narrow door had appeared in the wall. Beyond it sat a desk and a book with her name on the cover.",
+  "The first pages described her walk to the library that evening, including the thought she had not told anyone.",
+  "The final page was blank except for a sentence appearing letter by letter: 'Do not turn around.'",
+  "Iris heard the librarian whisper from behind her: 'You found the room. Now the room has found you.'"]),
+("The Town Where Shadows Arrive First", "In one quiet town, shadows move a few seconds before the people casting them.",
+ ["In Ashford, shadows move before the people do. Locals pretend not to notice.",
+  "One morning, Ben's shadow waved at him before he lifted his hand.",
+  "At lunch, every shadow in the diner stood up and walked toward the door.",
+  "The town went dark at noon, but the shadows remained, pointing toward the abandoned church.",
+  "Ben's shadow stayed behind when he ran. It wrote a message on the pavement: 'You are late.'",
+  "Inside the church, Ben found hundreds of shadows waiting — including one shaped exactly like his future self."]),
+("The Post Office at Midnight", "Letters arrive from people who have not been born yet. One is addressed to the town itself.",
+ ["At midnight, the post office in Greyford receives letters with no stamps and no return address.",
+  "The night clerk found one addressed to a child who would not be born for another decade.",
+  "Inside was a drawing of the town square, with every building crossed out except the post office.",
+  "A second letter arrived, addressed simply to 'Everyone who is still here.'",
+  "It contained one sentence: 'When the siren sounds, do not look at the sky.'",
+  "The siren began. Every person outside looked up — except the clerk, who saw something looking down through the mail slot."])
+]
+
+def font(size: int):
+    for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+              "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"):
+        if Path(p).exists(): return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+def make_scene(path: Path, index: int, seed: int, title: str):
+    rng = random.Random(seed + index * 97)
+    w, h = 720, 1280
+    im = Image.new("RGB", (w, h))
+    pix = im.load()
+    top = (8, 13, 30); bottom = (35, 38, 58)
+    for y in range(h):
+        t = y / h
+        c = tuple(int(top[k] * (1-t) + bottom[k] * t) for k in range(3))
+        for x in range(w): pix[x, y] = c
+    d = ImageDraw.Draw(im, "RGBA")
+    # Moon, stars, fog and a small-town silhouette create original visuals locally.
+    for _ in range(85):
+        x, y = rng.randrange(w), rng.randrange(20, 760)
+        r = rng.choice([1, 2, 3])
+        d.ellipse((x-r, y-r, x+r, y+r), fill=(210, 220, 245, rng.randrange(90, 210)))
+    mx, my = rng.randrange(430, 600), rng.randrange(180, 340)
+    d.ellipse((mx-70, my-70, mx+70, my+70), fill=(220, 224, 214, 235))
+    d.ellipse((mx-48, my-82, mx+85, my+55), fill=(12, 19, 38, 255))
+    # Layered hills
+    d.polygon([(0,760),(130,650),(280,770),(450,630),(720,760),(720,1280),(0,1280)], fill=(16,25,38,255))
+    d.polygon([(0,850),(180,740),(360,860),(540,720),(720,850),(720,1280),(0,1280)], fill=(11,18,29,255))
+    # Houses
+    for hx in range(-30, 760, 125):
+        bw = rng.randrange(70, 105); bh = rng.randrange(120, 250); by = 920-rng.randrange(0,100)
+        d.rectangle((hx,by-bh,hx+bw,by), fill=(8,12,21,255))
+        d.polygon([(hx-12,by-bh),(hx+bw//2,by-bh-55),(hx+bw+12,by-bh)], fill=(6,10,18,255))
+        for wy in range(by-bh+35, by-25, 55):
+            for wx in (hx+18,hx+52):
+                if wx < hx+bw-8 and rng.random() < .42:
+                    d.rectangle((wx,wy,wx+13,wy+22), fill=(255,190,95,210))
+    # Atmospheric fog bands
+    for y in (790, 890, 1000):
+        d.rectangle((0,y,w,y+35), fill=(170,185,205,18))
+    # Scene title card, safely inside TikTok UI margins
+    d.rounded_rectangle((38,70,682,190), radius=24, fill=(4,8,18,150), outline=(210,220,240,70), width=2)
+    d.text((62,102), "IN THIS TOWN...", font=font(34), fill=(242,238,226,255))
+    d.text((42,1110), f"FILE {index+1:02d}", font=font(25), fill=(220,225,235,220))
+    im = im.filter(ImageFilter.GaussianBlur(0.35))
+    im.save(path, quality=90)
+
+def stamp(t: float) -> str:
+    ms=int(t*1000); h,rem=divmod(ms,3600000); m,rem=divmod(rem,60000); s,ms=divmod(rem,1000)
+    return f"{h:02}:{m:02}:{s:02},{ms:03}"
+
+def run_ffmpeg(args):
+    subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+
+def render(title: str, scenes: list[str], work: Path) -> Path:
+    clips=[]; cues=[]; cursor=0.0
+    for i, narration in enumerate(scenes):
+        image=work/f"scene_{i}.jpg"; audio=work/f"voice_{i}.wav"; clip=work/f"clip_{i}.mp4"
+        make_scene(image, i, abs(hash(title)) % 100000, title)
+        subprocess.run(["espeak-ng","-v","en-us+f3","-s","148","-p","42","-a","175","-w",str(audio),narration],check=True)
+        probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(audio)],check=True,capture_output=True,text=True)
+        duration=max(2.0,float(probe.stdout.strip()))
+        run_ffmpeg(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),
+          "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
+          "-t",f"{duration:.3f}","-r","25","-c:v","libx264","-preset","ultrafast","-crf","28",
+          "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
+        clips.append(clip); cues.append((cursor,cursor+duration,narration)); cursor+=duration
+    concat=work/"concat.txt"
+    concat.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in clips))
+    raw=work/"raw.mp4"
+    run_ffmpeg(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-c","copy","-movflags","+faststart",str(raw)])
+    srt=work/"captions.srt"
+    srt.write_text("\n".join(f"{i+1}\n{stamp(a)} --> {stamp(b)}\n{txt}\n" for i,(a,b,txt) in enumerate(cues)),encoding="utf-8")
+    final=work/"video.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
+    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=17,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=150'",
+      "-c:v","libx264","-preset","ultrafast","-crf","28","-c:a","copy","-movflags","+faststart",str(final)])
+    return final
+
+def buffer_graphql(query: str, variables=None):
+    key=os.environ["BUFFER_API_KEY"]
+    r=requests.post(BUFFER_URL,headers={"Authorization":f"Bearer {key}","Content-Type":"application/json"},
+      json={"query":query,"variables":variables or {}},timeout=45)
+    r.raise_for_status(); data=r.json()
+    if data.get("errors"): raise RuntimeError("Buffer API: "+json.dumps(data["errors"]))
+    return data.get("data") or {}
+
+def buffer_channel():
+    data=buffer_graphql("query { account { organizations { id name } } }")
+    orgs=data.get("account",{}).get("organizations",[])
+    org_id=os.getenv("BUFFER_ORGANIZATION_ID","").strip()
+    if org_id: org=next((x for x in orgs if x["id"]==org_id),None)
+    elif len(orgs)==1: org=orgs[0]
+    else: raise RuntimeError("Buffer: Set BUFFER_ORGANIZATION_ID when multiple organizations exist.")
+    if not org: raise RuntimeError("Buffer organization not found.")
+    channels=buffer_graphql("query GetChannels($organizationId: OrganizationId!) { channels(input: { organizationId: $organizationId }) { id name service } }",{"organizationId":org["id"]}).get("channels",[])
+    tiktok=[c for c in channels if "tiktok" in str(c.get("service","")).lower()]
+    wanted=os.getenv("BUFFER_TIKTOK_CHANNEL_ID","").strip()
+    if wanted: ch=next((c for c in tiktok if c["id"]==wanted),None)
+    elif len(tiktok)==1: ch=tiktok[0]
+    else: ch=None
+    if not ch: raise RuntimeError("Buffer TikTok channel missing or ambiguous. Set BUFFER_TIKTOK_CHANNEL_ID.")
+    return ch["id"]
+
+def publish(video: Path, caption: str):
+    repo=os.environ["GITHUB_REPOSITORY"]
+    token=os.environ["GH_TOKEN"]
+    tag="tiktok-"+datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    env=os.environ.copy(); env["GH_TOKEN"]=token
+    subprocess.run(["gh","release","create",tag,str(video),"--repo",repo,"--title",tag,
+      "--notes","Automatically generated original short video."],check=True,env=env,capture_output=True,text=True)
+    media_url=f"https://github.com/{repo}/releases/download/{tag}/{video.name}"
+    channel=buffer_channel()
+    query="""mutation QueueVideo($input: CreatePostInput!) {
+      createPost(input:$input) {
+        ... on PostActionSuccess { post { id text dueAt } }
+        ... on MutationError { message }
+      }
+    }"""
+    data=buffer_graphql(query,{"input":{"text":caption,"channelId":channel,
+      "schedulingType":os.getenv("BUFFER_SCHEDULING_TYPE","automatic"),"mode":"addToQueue",
+      "assets":[{"video":{"url":media_url,"metadata":{"thumbnailOffset":1500}}}],"aiAssisted":False}})
+    result=data.get("createPost") or {}
+    if result.get("message"): raise RuntimeError("Buffer rejected post: "+result["message"])
+    post=result.get("post")
+    if not post or not post.get("id"): raise RuntimeError("Buffer did not confirm the post.")
+    print(f"QUEUED: {post['id']} dueAt={post.get('dueAt')} media={media_url}")
+
+def main():
+    if not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
+    title,caption,scenes=random.choice(STORIES)
+    work=ROOT/datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    work.mkdir(parents=True,exist_ok=True)
+    print("Creating a free, locally rendered story:",title)
+    video=render(title,scenes,work)
+    print("Video created:",video,video.stat().st_size,"bytes")
+    publish(video,caption)
+
+if __name__=="__main__":
+    try: main()
+    except Exception as e:
+        print("ERROR:",e,flush=True)
+        raise
