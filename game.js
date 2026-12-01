@@ -1503,6 +1503,70 @@ const mirrorGlass=new THREE.Mesh(new THREE.BoxGeometry(.25,.065,.012),new THREE.
 mirrorGlass.position.set(0,1.92,-.415);cockpit.add(mirrorGlass);
 
 
+
+/* High-detail cockpit display surfaces: rendered as small local canvas textures. */
+function makeCockpitDisplay(width,height,draw){
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');draw(ctx,width,height);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const material=new THREE.MeshBasicMaterial({map:texture,roughness:.28});
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material);
+  return mesh;
+}
+const gaugeDisplay=makeCockpitDisplay(512,256,(ctx,w,h)=>{
+  ctx.fillStyle='#06121b';ctx.fillRect(0,0,w,h);
+  const glow=ctx.createLinearGradient(0,0,0,h);glow.addColorStop(0,'#102b39');glow.addColorStop(1,'#07131d');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#20d7ed';ctx.lineWidth=5;ctx.strokeRect(8,8,w-16,h-16);
+  ctx.fillStyle='#f0fbff';ctx.font='bold 92px Arial';ctx.fillText('0',30,145);
+  ctx.font='bold 25px Arial';ctx.fillStyle='#8de9f2';ctx.fillText('KM/H',145,140);
+  ctx.font='20px Arial';ctx.fillStyle='#b8d5dc';ctx.fillText('D   99% FUEL',30,205);
+  ctx.strokeStyle='#ffb34e';ctx.lineWidth=7;ctx.beginPath();ctx.arc(390,125,72,Math.PI*.78,Math.PI*2.22);ctx.stroke();
+  for(let i=0;i<6;i++){const a=Math.PI*.82+i*.27;ctx.beginPath();ctx.moveTo(390+Math.cos(a)*57,125+Math.sin(a)*57);ctx.lineTo(390+Math.cos(a)*69,125+Math.sin(a)*69);ctx.strokeStyle='#d9f6fa';ctx.lineWidth=3;ctx.stroke();}
+});
+gaugeDisplay.scale.set(.55,.245,1);gaugeDisplay.position.set(-.48,1.39,-1.218);cockpit.add(gaugeDisplay);
+const infotainment=makeCockpitDisplay(512,320,(ctx,w,h)=>{
+  ctx.fillStyle='#06131e';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#102d3a';ctx.fillRect(0,0,w,48);
+  ctx.fillStyle='#e7fbff';ctx.font='bold 23px Arial';ctx.fillText('KH CONNECT',18,32);
+  ctx.fillStyle='#28c7dd';ctx.fillRect(18,68,218,150);
+  ctx.strokeStyle='#9cecf1';ctx.lineWidth=3;
+  for(let x=28;x<230;x+=48){ctx.beginPath();ctx.moveTo(x,70);ctx.lineTo(x,216);ctx.stroke();}
+  for(let y=78;y<215;y+=38){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(232,y);ctx.stroke();}
+  ctx.strokeStyle='#ffd16a';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(30,194);ctx.lineTo(90,145);ctx.lineTo(140,160);ctx.lineTo(210,92);ctx.stroke();
+  const apps=[['NAV','#39c6e8'],['MUSIC','#f0b64e'],['PHONE','#5ed49a'],['CAR','#c0a3f4']];
+  apps.forEach((a,i)=>{const x=270+(i%2)*112,y=84+Math.floor(i/2)*94;ctx.fillStyle=a[1];ctx.beginPath();ctx.roundRect(x,y,78,65,14);ctx.fill();ctx.fillStyle='#07131b';ctx.font='bold 14px Arial';ctx.fillText(a[0],x+13,y+39);});
+  ctx.fillStyle='#8daab5';ctx.font='16px Arial';ctx.fillText('CONNECTED  •  READY',18,286);
+});
+infotainment.scale.set(.34,.205,1);infotainment.position.set(.42,1.22,-.805);infotainment.rotation.x=-.12;cockpit.add(infotainment);
+const phoneFrame=new THREE.Mesh(new THREE.BoxGeometry(.205,.39,.035),new THREE.MeshPhysicalMaterial({color:0x080d12,metalness:.8,roughness:.22,clearcoat:1}));
+phoneFrame.position.set(.08,1.19,-.48);phoneFrame.rotation.x=-.08;cockpit.add(phoneFrame);
+const phoneScreen=makeCockpitDisplay(256,512,(ctx,w,h)=>{
+  const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'#132f52');g.addColorStop(1,'#111a35');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#f5fbff';ctx.font='bold 32px Arial';ctx.fillText('09:41',18,45);
+  const colors=['#36b7f4','#5ad18b','#f4bd4e','#e66b8c','#9a8af2','#45c8c0'];
+  for(let i=0;i<12;i++){const x=22+(i%3)*75,y=100+Math.floor(i/3)*86;ctx.fillStyle=colors[i%colors.length];ctx.beginPath();ctx.roundRect(x,y,54,54,13);ctx.fill();}
+  ctx.fillStyle='#dcecff';ctx.font='18px Arial';ctx.fillText('KH PHONE',18,470);
+});
+phoneScreen.scale.set(.165,.325,1);phoneScreen.position.set(.08,1.19,-.501);phoneScreen.rotation.x=-.08;cockpit.add(phoneScreen);
+const phoneSpeaker=new THREE.Mesh(new THREE.BoxGeometry(.045,.006,.003),cabinSilver);phoneSpeaker.position.set(.08,1.365,-.503);cockpit.add(phoneSpeaker);
+// Fine leather grain, dashboard seams and metallic switchgear.
+const seamMat=new THREE.MeshBasicMaterial({color:0x53616a});
+for(let i=0;i<7;i++){
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.008,.42),seamMat);
+  seam.position.set(-.82+i*.27,1.326,-.89);cockpit.add(seam);
+}
+for(let i=0;i<5;i++){
+  const button=new THREE.Mesh(new THREE.BoxGeometry(.055,.025,.018),cabinSilver);
+  button.position.set(.19+i*.105,1.08,-.51);cockpit.add(button);
+}
+const wheelBadge=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.012,24),new THREE.MeshStandardMaterial({color:0x9aaab0,metalness:.85,roughness:.24}));
+wheelBadge.rotation.x=Math.PI/2;wheelBadge.position.set(-.48,1.27,-.805);cockpit.add(wheelBadge);
+const handFingers=[];
+for(const [x,y,z,side] of [[-.73,1.16,-.64,-1],[-.64,1.15,-.65,-1],[-.55,1.14,-.63,-1],[-.34,1.15,-.65,1],[-.25,1.15,-.64,1],[-.16,1.16,-.61,1]]){
+  const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.022,.075,3,6),skinMat);
+  finger.position.set(x,y,z);finger.rotation.z=side*.28;cockpit.add(finger);handFingers.push(finger);
+}
+
 // KH-WORLD: player-only adaptive headlights (NPC clones are created before these lights).
 let automaticHeadlights = false;
 const playerHeadlights = [];
