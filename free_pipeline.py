@@ -140,7 +140,12 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
             cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
                  "--duration",f"{duration:.3f}","--scene-index",str(i),
                  "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title]
-            result=subprocess.run(cmd,check=True,capture_output=True,text=True)
+            try:
+                result=subprocess.run(cmd,check=True,capture_output=True,text=True)
+            except subprocess.CalledProcessError as exc:
+                print("BLENDER_STDOUT:", (exc.stdout or "")[-4000:], flush=True)
+                print("BLENDER_STDERR:", (exc.stderr or "")[-8000:], flush=True)
+                raise
             if result.stdout:
                 print(result.stdout[-1200:],flush=True)
             if not clip.exists() or clip.stat().st_size == 0:
