@@ -24,7 +24,5 @@ jobs:
       - name: Render a free sample video (no API calls)
         env:
           DRY_RUN: "1"
-        env:
-          DRY_RUN: "1"
           REQUIRE_3D: "1"
         run: python free_pipeline.py
