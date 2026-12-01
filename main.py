@@ -49,6 +49,40 @@ def check_buffer() -> None:
     print(f"Buffer OK. Organization ID: {org_id}")
     print(f"TikTok channel ID: {channel_id}")
 
+def openai_post(url: str, **kwargs: Any) -> requests.Response:
+    """Retry temporary OpenAI throttling and expose actionable API error details."""
+    for attempt in range(4):
+        response = requests.post(url, **kwargs)
+        if response.status_code != 429:
+            response.raise_for_status()
+            return response
+        try:
+            error = response.json().get("error", {})
+        except ValueError:
+            error = {}
+        code = error.get("code") or error.get("type") or "unknown_429"
+        message = error.get("message") or response.text[:1000]
+        if code in {
+            "insufficient_quota", "credit_balance_exhausted",
+            "organization_spend_limit_exceeded", "project_spend_limit_exceeded",
+            "organization_usage_limit_exceeded",
+        }:
+            raise RuntimeError(
+                f"OpenAI API 429 ({code}): {message}. "
+                "Check API billing, prepaid credits, and organization/project usage limits."
+            )
+        if attempt == 3:
+            raise RuntimeError(f"OpenAI API 429 ({code}) after 4 attempts: {message}")
+        retry_after = response.headers.get("Retry-After")
+        try:
+            delay = max(1.0, float(retry_after)) if retry_after else float(2 ** (attempt + 1))
+        except ValueError:
+            delay = float(2 ** (attempt + 1))
+        print(f"OpenAI temporary 429 ({code}); retrying in {delay:.0f}s...")
+        time.sleep(min(delay, 60))
+    raise RuntimeError("OpenAI request failed after retries.")
+
+
 def create_story() -> dict[str, Any]:
     prompt = """Write an original English-language mystery story for TikTok channel 'In This Town...'.
 Aim for 55-75 seconds spoken narration. Fictional American town, hook in first sentence,
@@ -57,7 +91,7 @@ claims, copyrighted characters, and claims that it is true. Return ONLY JSON wit
 title, caption, scenes. Each scene has narration (1-2 short sentences) and image_prompt
 (detailed cinematic vertical 9:16 image prompt, no text/letters/logos). Caption under 180
 characters with 3-5 relevant hashtags."""
-    response = requests.post("https://api.openai.com/v1/chat/completions",
+    response = openai_post("https://api.openai.com/v1/chat/completions",
       headers={"Authorization": f"Bearer {required('OPENAI_API_KEY')}", "Content-Type": "application/json"},
       json={"model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"), "temperature": 0.9,
         "response_format": {"type": "json_object"},
