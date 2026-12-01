@@ -1,10 +1,10 @@
 {
-  "name": "kh-world",
-  "version": "0.2.0",
+  "name": "street-star",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check game.js && node --check traffic-physics.mjs && node --check traffic-ai.mjs && node --check traffic-rules.mjs && node --check vehicle-physics.mjs && node --check world-config.mjs && node --check vehicle-catalog.mjs",
-    "test": "node --test *.test.mjs"
+    "check": "node --check game.js",
+    "test": "node --test"
   }
 }
