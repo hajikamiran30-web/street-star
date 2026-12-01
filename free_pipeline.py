@@ -196,13 +196,17 @@ def publish(video: Path, caption: str):
     print(f"QUEUED: {post['id']} dueAt={post.get('dueAt')} media={media_url}")
 
 def main():
-    if not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
+    dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"}
+    if not dry_run and not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
     title,caption,scenes=random.choice(STORIES)
     work=ROOT/datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     work.mkdir(parents=True,exist_ok=True)
     print("Creating a free, locally rendered story:",title)
     video=render(title,scenes,work)
     print("Video created:",video,video.stat().st_size,"bytes")
+    if dry_run:
+        print("DRY RUN OK: video rendered locally; Buffer was not contacted.")
+        return
     publish(video,caption)
 
 if __name__=="__main__":
