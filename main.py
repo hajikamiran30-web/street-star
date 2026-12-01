@@ -37,14 +37,16 @@ def check_buffer() -> None:
     data = buffer_graphql(
         """
         query AutomationPreflight {
-          organizations {
-            id
-            name
+          account {
+            organizations {
+              id
+              name
+            }
           }
         }
         """
     )
-    organizations = data.get("organizations") or []
+    organizations = (data.get("account") or {}).get("organizations") or []
     if not organizations:
         raise RuntimeError("Buffer API connected, but no organizations were returned.")
 
@@ -64,15 +66,15 @@ def check_buffer() -> None:
     org_id = organization["id"]
     channel_data = buffer_graphql(
         """
-        query AutomationChannels($organizationId: String!) {
+        query AutomationChannels($organizationId: OrganizationId!) {
           channels(input: { organizationId: $organizationId }) {
             id
             name
             service
-            type
+            displayName
           }
         }
-        """.replace("$organizationId: String!", "$organizationId: OrganizationId!")
+        """
     )
     channels = channel_data.get("channels") or []
     print(f"Buffer connection: OK — organization {organization.get('name')} ({org_id})")
@@ -83,7 +85,7 @@ def check_buffer() -> None:
     for channel in channels:
         print(
             f"- {channel.get('name')} | service={channel.get('service')} "
-            f"| type={channel.get('type')} | id={channel.get('id')}"
+            f"| display={channel.get('displayName')} | id={channel.get('id')}"
         )
 
     tiktok = [c for c in channels if str(c.get("service", "")).lower() in {"tiktok", "tiktok_business"}]
