@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, os, random, shutil, subprocess, time
+import hashlib, json, os, random, shutil, subprocess, time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
@@ -137,9 +137,9 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
         duration=max(2.0,float(probe.stdout.strip()))
         if blender:
             script=Path(__file__).with_name("voxel_render.py")
-            cmd=[blender,"-b","--python",str(script),"--","--output",str(clip),
+            cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
                  "--duration",f"{duration:.3f}","--scene-index",str(i),
-                 "--seed",str(abs(hash(title)) % 100000),"--title",title]
+                 "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title]
             result=subprocess.run(cmd,check=True,capture_output=True,text=True)
             if result.stdout:
                 print(result.stdout[-1200:],flush=True)
