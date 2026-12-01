@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "project": "In This Town — Voxel Video Studio",
+  "execution_model": "single-coordinator, sequential stage agents; parallelism only for isolated asset renders",
+  "default_policy": {
+    "free_first": true,
+    "paid_apis_required": false,
+    "publish_requires_explicit_enable": true,
+    "dry_run_default": true,
+    "never_claim_virality": true
+  },
+  "style": {
+    "aspect_ratio": "9:16",
+    "target_resolution": "1080x1920",
+    "visual_language": "cinematic voxel/block-world 3D",
+    "caption_style": "bold yellow with heavy black outline"
+  },
+  "stages": [
+    {
+      "id": "story",
+      "skill": "story-architect",
+      "input": [
+        "channel_brief"
+      ],
+      "output": [
+        "story.json"
+      ]
+    },
+    {
+      "id": "storyboard",
+      "skill": "voxel-storyboard",
+      "input": [
+        "story.json"
+      ],
+      "output": [
+        "storyboard.json"
+      ]
+    },
+    {
+      "id": "scene_assets",
+      "skill": "voxel-scene-builder",
+      "input": [
+        "storyboard.json"
+      ],
+      "output": [
+        "assets/",
+        "scene_manifest.json"
+      ]
+    },
+    {
+      "id": "animation",
+      "skill": "motion-director",
+      "input": [
+        "assets/",
+        "storyboard.json"
+      ],
+      "output": [
+        "shots/",
+        "motion_manifest.json"
+      ]
+    },
+    {
+      "id": "audio",
+      "skill": "voice-and-sound",
+      "input": [
+        "story.json",
+        "storyboard.json"
+      ],
+      "output": [
+        "audio/",
+        "audio_manifest.json"
+      ]
+    },
+    {
+      "id": "captions",
+      "skill": "caption-timing",
+      "input": [
+        "audio/",
+        "story.json"
+      ],
+      "output": [
+        "captions.srt"
+      ]
+    },
+    {
+      "id": "edit",
+      "skill": "shorts-editor",
+      "input": [
+        "shots/",
+        "audio/",
+        "captions.srt"
+      ],
+      "output": [
+        "render/final.mp4",
+        "render/contact-sheet.jpg"
+      ]
+    },
+    {
+      "id": "qa",
+      "skill": "video-qa",
+      "input": [
+        "render/final.mp4",
+        "storyboard.json",
+        "captions.srt"
+      ],
+      "output": [
+        "qa/report.json"
+      ]
+    },
+    {
+      "id": "publish",
+      "skill": "buffer-publisher",
+      "input": [
+        "render/final.mp4",
+        "qa/report.json"
+      ],
+      "output": [
+        "publish/receipt.json"
+      ],
+      "optional": true
+    }
+  ]
+}
