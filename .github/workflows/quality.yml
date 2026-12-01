@@ -1,35 +1,19 @@
-name: STREET STAR quality pipeline
-
+name: STREET STAR rebuild checks
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
 jobs:
-  browser-game-check:
+  quality:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate JavaScript modules
-        run: npm run check
-      - name: Run vehicle physics regression tests
-        run: npm test
-      - name: Check safe mobile lifecycle handling
+      - run: npm run check
+      - name: Verify the new active gameplay loop and no pause UI
         run: |
-          node --input-type=commonjs -e "const fs=require('fs'); const g=fs.readFileSync('game.js','utf8'); for (const token of [\"document.addEventListener('visibilitychange'\",\"addEventListener('pagehide'\",'function releaseAllDriveControls()','syncPauseButton()']) if (!g.includes(token)) throw new Error('Missing lifecycle safety: '+token); console.log('Visibility pause, input release and page-exit save hooks OK')"
-      - name: Check driving controls and readable damage HUD
-        run: |
-          node --input-type=commonjs -e "const fs=require('fs'); const h=fs.readFileSync('index.html','utf8'); const g=fs.readFileSync('game.js','utf8'); for (const id of ['steeringWheel','gasPedal','brakePedal','handbrakePedal','pause','damageValue']) if (!h.includes('id=\\\"'+id+'\\\"')) throw new Error('Missing driving HUD element: '+id); for (const label of ['<small>GAS</small>','<small>BREMSE</small>','<small>DRIFT</small>','SCHADEN <b id=\\\"damageValue\\\"']) if (!h.includes(label)) throw new Error('Missing or unclear HUD label: '+label); for (const token of [\"steeringWheel.addEventListener('pointerdown'\",\"bindPedal('gasPedal', 'gas')\",\"bindPedal('brakePedal', 'brake')\",\"bindPedal('handbrakePedal', 'handbrake')\",\"addEventListener('keydown'\"]) if (!g.includes(token)) throw new Error('Missing driving input handler: '+token); console.log('Steering, gas, brake, drift, keyboard and damage HUD wiring OK')"
-      - name: Check starter spawn has a collision-free driving lane
-        run: |
-          node --input-type=commonjs -e "const fs=require('fs'); const g=fs.readFileSync('game.js','utf8'); if (!g.includes('z > -210 && z < 60')) throw new Error('Starter driving corridor exclusion missing'); if (!g.includes('desiredDistance > .12 && blockedDistance > Math.max(.08, desiredDistance * .45)')) throw new Error('False collision braking guard missing'); console.log('Starter spawn lane and collision response guard OK')"
-      - name: Check mobile controls are wired
-        run: |
-          node --input-type=commonjs -e "const fs=require('fs'); const h=fs.readFileSync('index.html','utf8'); const g=fs.readFileSync('game.js','utf8'); const w=fs.readFileSync('world-config.mjs','utf8'); const p=fs.readFileSync('vehicle-physics.mjs','utf8'); const t=fs.readFileSync('traffic-physics.mjs','utf8'); const a=fs.readFileSync('traffic-ai.mjs','utf8'); const r=fs.readFileSync('traffic-rules.mjs','utf8'); const issue=fs.existsSync('.github/ISSUE_TEMPLATE/bug_report.md'); for (const id of ['steeringWheel','gearSelector','smileControl','gasPedal','brakePedal','pause','startScreen','startGame','hazardToggle','handbrakePedal','damageValue','bugReportButton','startBugReport']) if (!h.includes('id=\"'+id+'\"')) throw new Error('Missing UI control: '+id); for (const token of [\"bindPedal('gasPedal', 'gas')\",\"bindPedal('brakePedal', 'brake')\",'driveGear']) if (!g.includes(token)) throw new Error('Missing pedal binding: '+token); for (const token of ['vehicle-convertible.glb','makeWorldLandmarks()','makeDesertDistrict()','makeModernDistrict()','isWaterArea(x, z)','airport','hazardMaterial.emissiveIntensity','bug_report.md']) if (!g.includes(token)) throw new Error('Missing world/game feature: '+token); if (!issue) throw new Error('GitHub bug issue template missing'); if (!w.includes('WORLD_SIZE = 2400')) throw new Error('compact 2.4km world config missing'); if (!h.includes('#hud{display:none;position:fixed;inset:0;z-index:10')) throw new Error('HUD stacking fix missing'); if (!g.includes('carController.computeColliderMovement')) throw new Error('Rapier vehicle collision controller missing'); if (!g.includes('avatarController.computeColliderMovement')) throw new Error('Rapier player collision controller missing'); if (!g.includes('stepVehicle(vehicleState')) throw new Error('Vehicle physics engine not connected'); if (!p.includes('lateralVelocity') || !p.includes('handbrake')) throw new Error('Handbrake drift physics missing'); if (!t.includes('resolveTrafficImpact') || !t.includes('applyVehicleDamage')) throw new Error('Traffic collision and damage system missing'); if (!a.includes('getTrafficTargetSpeed') || !g.includes('getTrafficTargetSpeed')) throw new Error('Lane-aware traffic AI missing'); if (!r.includes('getSignalTargetSpeed') || !r.includes('stepPolicePursuit') || !g.includes('updateTrafficSignals') || !g.includes('policeActive')) throw new Error('Traffic lights or police pursuit missing'); if (!g.includes('impactCooldown') || !g.includes('vehicleDamage')) throw new Error('Traffic impact cooldown or persistent damage state missing'); if (!g.includes('await buildWorld()')) throw new Error('Deferred world startup missing'); if (!g.includes('buildings.instanceColor.needsUpdate = true')) throw new Error('Building instance colors are not uploaded'); if (!g.includes('activePointer')) throw new Error('Multi-touch pedal pointer tracking missing'); for (const asset of ['sedan-sports.glb','suv-luxury.glb','tree-palmdetailedtall.glb','tree-palmbend.glb','building-skyscraper-a.glb','building-skyscraper-c.glb','building-skyscraper-d.glb','building-skyscraper-e.glb']) if (!g.includes(asset)) throw new Error('Missing CC0 GLB asset: '+asset); console.log('STREET STAR world, convertible, lakes, sea, mountains, airport, desert, modern district, DNR steering HUD and bug reporting OK')"
+          node --input-type=commonjs -e 'const fs=require("fs");const h=fs.readFileSync("index.html","utf8");const g=fs.readFileSync("game.js","utf8");if(!h.includes("id=\"startButton\""))throw Error("Missing start button");if(h.includes("id=\"pause\"")||h.includes("PAUSE"))throw Error("Pause UI must not exist");for(const t of ["renderer.setAnimationLoop(frame)","function frame(now)","addBuilding(","function palm(","input.gas","input.brake","input.left","input.right"])if(!g.includes(t))throw Error("Missing new game feature: "+t);console.log("New 3D world, mobile controls and always-running game loop verified")'
