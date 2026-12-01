@@ -153,7 +153,7 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
         else:
             if require_3d:
                 raise RuntimeError("A static image fallback is not permitted when REQUIRE_3D is enabled.")
-            make_scene(image, i, abs(hash(title)) % 100000, title)
+            make_scene(image, i, int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16), title)
             run_ffmpeg(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),
               "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
               "-t",f"{duration:.3f}","-r","25","-c:v","libx264","-preset","ultrafast","-crf","28",
