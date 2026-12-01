@@ -1567,6 +1567,79 @@ for(const [x,y,z,side] of [[-.73,1.16,-.64,-1],[-.64,1.15,-.65,-1],[-.55,1.14,-.
   finger.position.set(x,y,z);finger.rotation.z=side*.28;cockpit.add(finger);handFingers.push(finger);
 }
 
+
+/* Cabin realism pass: stitched leather, door cards, vents, switches and gear selector. */
+const softLeather = new THREE.MeshPhysicalMaterial({color:0x171d22,roughness:.72,metalness:.08,clearcoat:.22,clearcoatRoughness:.65});
+const perforatedLeather = new THREE.MeshStandardMaterial({color:0x20272c,roughness:.94});
+const satinMetal = new THREE.MeshStandardMaterial({color:0x9aa5aa,roughness:.26,metalness:.88});
+const glossBlack = new THREE.MeshPhysicalMaterial({color:0x05090c,roughness:.16,metalness:.35,clearcoat:1});
+const rubberTrim = new THREE.MeshStandardMaterial({color:0x080b0d,roughness:.98});
+const addCabinBox=(w,h,d,material,x,y,z,rz=0)=>{
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  mesh.position.set(x,y,z);mesh.rotation.z=rz;mesh.castShadow=true;mesh.receiveShadow=true;cockpit.add(mesh);return mesh;
+};
+// Deep dashboard brow and stitched soft-touch upper surface.
+addCabinBox(1.86,.11,.58,softLeather,0,1.405,-.87);
+addCabinBox(1.82,.025,.5,perforatedLeather,0,1.466,-.88);
+for(let i=0;i<18;i++){
+  const stitch=addCabinBox(.012,.008,.012,satinMetal,-.82+i*.096,1.48,-1.03);
+  stitch.material=new THREE.MeshBasicMaterial({color:0x8c7770});
+}
+// Driver and passenger door armrests, inset trim and metallic door pulls.
+for(const side of [-1,1]){
+  const panel=addCabinBox(.13,.56,1.32,softLeather,side*.96,1.12,-.1,side*-.08);
+  const armrest=addCabinBox(.16,.12,.76,perforatedLeather,side*.9,1.03,-.12,side*-.08);
+  addCabinBox(.018,.035,.23,satinMetal,side*.88,1.2,-.37,side*-.08);
+  addCabinBox(.025,.025,.18,glossBlack,side*.88,1.19,-.4,side*-.08);
+  for(let n=0;n<4;n++)addCabinBox(.018,.018,.1,satinMetal,side*.88,1.08+n*.035,.2);
+}
+// Four individually framed air vents with fine horizontal vanes.
+for(const [x,y,z,w] of [[-.48,1.34,-1.238,.28],[.43,1.34,-1.238,.25],[.82,1.24,-1.17,.2]]){
+  addCabinBox(w,.105,.025,glossBlack,x,y,z);
+  for(let j=0;j<4;j++)addCabinBox(w*.84,.009,.012,satinMetal,x,y-.032+j*.021,z-.018);
+  addCabinBox(.025,.07,.012,satinMetal,x+w*.39,y,z-.024);
+}
+// Centre console with piano-black surround, gear lever and rotary controls.
+addCabinBox(.46,.055,.78,glossBlack,.42,.89,-.06);
+addCabinBox(.2,.07,.23,softLeather,.42,.94,.13);
+const shifterStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.2,12),satinMetal);
+shifterStem.position.set(.42,1.045,.13);shifterStem.rotation.x=-.18;cockpit.add(shifterStem);
+const shifterKnob=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),glossBlack);
+shifterKnob.position.set(.42,1.15,.11);shifterKnob.scale.set(1,.78,1);cockpit.add(shifterKnob);
+for(let i=0;i<3;i++){
+  const dial=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.018,20),satinMetal);
+  dial.rotation.x=Math.PI/2;dial.position.set(.23+i*.19,.98,-.34);cockpit.add(dial);
+  const center=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.02,16),glossBlack);
+  center.rotation.x=Math.PI/2;center.position.set(.23+i*.19,.98,-.355);cockpit.add(center);
+}
+// Sculpted seat bolsters and headrests, with subtle contrast stitching.
+for(const side of [-1,1]){
+  addCabinBox(.12,.72,.26,softLeather,-.48+side*.31,.88,.58,side*-.1);
+  addCabinBox(.1,.54,.22,perforatedLeather,-.48+side*.31,.87,.42,side*-.1);
+  addCabinBox(.12,.14,.12,softLeather,-.48+side*.31,1.31,.59);
+}
+addCabinBox(.55,.18,.2,softLeather,-.48,1.49,.62);
+addCabinBox(.52,.06,.12,perforatedLeather,-.48,1.52,.62);
+// Windshield lower trim and two visible wiper arms.
+addCabinBox(1.82,.055,.08,rubberTrim,0,1.47,-1.36);
+for(const side of [-1,1]){
+  const wiper=addCabinBox(.66,.018,.025,glossBlack,side*.36,1.49,-1.31,side*-.12);
+  wiper.rotation.x=-.08;
+}
+// Steering wheel thumb grips and lower metallic spoke accents.
+for(const side of [-1,1]){
+  const grip=new THREE.Mesh(new THREE.TorusGeometry(.31,.052,8,18,Math.PI*.52),rubberTrim);
+  grip.position.set(-.48,1.27,-.77);grip.rotation.z=side*.0;cockpit.add(grip);
+  addCabinBox(.11,.035,.025,satinMetal,-.48+side*.17,1.12,-.795,side*.35);
+}
+// Small illuminated start button and ambient cabin lighting.
+const startRing=new THREE.Mesh(new THREE.TorusGeometry(.047,.009,6,20),accent);
+startRing.position.set(.76,1.08,-.51);cockpit.add(startRing);
+const startCore=new THREE.Mesh(new THREE.CircleGeometry(.039,20),glossBlack);
+startCore.position.set(.76,1.08,-.515);cockpit.add(startCore);
+const ambientStrip=addCabinBox(1.38,.012,.014,accent,0,1.0,-1.205);
+ambientStrip.material=accent;
+
 // KH-WORLD: player-only adaptive headlights (NPC clones are created before these lights).
 let automaticHeadlights = false;
 const playerHeadlights = [];
