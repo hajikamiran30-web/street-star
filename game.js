@@ -1093,7 +1093,13 @@ async function loadExternalAssets() {
       { file: 'packs/car-kit/sedan-sports.glb', height: 1.85, catalogVehicleId: 'sport-coupe', placements: [{x:-18,z:-125,yaw:Math.PI/2},{x:18,z:-245,yaw:-Math.PI/2}] },
       { file: 'packs/car-kit/suv-luxury.glb', height: 2.05, catalogVehicleId: 'luxury-suv', placements: [{x:-18,z:125,yaw:Math.PI/2}] },
       { file: 'packs/nature-kit/tree-palmdetailedtall.glb', height: 12, placements: [{x:155,z:-160},{x:178,z:-150},{x:198,z:-170},{x:218,z:-150}] },
-      { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 48, placements: [{...landmarkBuildingSites[0],yaw:0}] }
+      // A second palm silhouette adds visual variety along the seafront without replacing the lightweight mobile palm instances.
+      { file: 'packs/nature-kit/tree-palmbend.glb', height: 10, placements: [{x:910,z:-760,yaw:-.15},{x:910,z:-380,yaw:.08},{x:910,z:0,yaw:-.1},{x:910,z:380,yaw:.12},{x:910,z:760,yaw:-.12}] },
+      // Four reserved skyline sites use distinct licensed landmark models instead of identical procedural towers.
+      { file: 'packs/city-kit-commercial/building-skyscraper-a.glb', height: 48, placements: [{...landmarkBuildingSites[0],yaw:0}] },
+      { file: 'packs/city-kit-commercial/building-skyscraper-c.glb', height: 54, placements: [{...landmarkBuildingSites[1],yaw:Math.PI/2}] },
+      { file: 'packs/city-kit-commercial/building-skyscraper-d.glb', height: 62, placements: [{...landmarkBuildingSites[2],yaw:Math.PI}] },
+      { file: 'packs/city-kit-commercial/building-skyscraper-e.glb', height: 46, placements: [{...landmarkBuildingSites[3],yaw:-Math.PI/2}] }
     ];
     await Promise.all(assets.map(asset => new Promise((resolve, reject) => {
       loader.load(base + asset.file, gltf => {
@@ -1177,7 +1183,7 @@ async function loadExternalAssets() {
         resolve();
       }, undefined, reject);
     })));
-    console.info('STREET STAR: 11 CC0 GLB model types loaded; 20+ 3D placements created.');
+    console.info('STREET STAR: 9 CC0 GLB asset types loaded; detailed coastal palms and a four-model skyline installed.');
   } catch (error) {
     console.warn('STREET STAR: optional CC0 GLB assets could not be loaded; procedural models remain active.', error);
   }
