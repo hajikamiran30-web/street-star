@@ -11,13 +11,13 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install free local tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends blender ffmpeg espeak-ng fonts-dejavu-core
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -34,6 +34,7 @@ jobs:
           BUFFER_ORGANIZATION_ID: ${{ secrets.BUFFER_ORGANIZATION_ID }}
           BUFFER_TIKTOK_CHANNEL_ID: ${{ secrets.BUFFER_TIKTOK_CHANNEL_ID }}
           BUFFER_SCHEDULING_TYPE: automatic
+          REQUIRE_3D: "1"
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python free_pipeline.py
