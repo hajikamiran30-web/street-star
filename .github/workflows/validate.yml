@@ -1,4 +1,4 @@
-name: Validate automation
+name: Validate free video pipeline
 on:
   push:
     branches: [main]
@@ -7,10 +7,21 @@ on:
 jobs:
   python-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Install free local tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements.txt
-      - run: python -m compileall -q .
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip requests pillow
+      - name: Check Python syntax
+        run: python -m compileall -q .
+      - name: Render a free sample video (no API calls)
+        env:
+          DRY_RUN: "1"
+        run: python free_pipeline.py
