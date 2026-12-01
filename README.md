@@ -21,7 +21,7 @@ Das Startmenü ist vom eigentlichen Spiel getrennt. HUD, Touch-Steuerung und Spi
 - 2.400 × 2.400 Spieleinheiten große Spielwelt mit durchgehendem Straßengitter und dynamisch geladenen Stadtvierteln für mobile Performance.
 - Erweiterter 3D-Flughafen mit langer Startbahn, Taxiwegen, Glas-Terminal, Tower und Flugzeug; Küstenhafen mit Containerstapeln und Kran.
 - Küstenmeer, zwei Seen, Sandstrand, 3D-Gebirgskette und Palmenküste.
-- CC0-3D-Cabrio als Spieler-Startfahrzeug; nur wenige ausgewählte Sportwagen-, SUV-, Palmen- und Hochhausmodelle werden über GLTFLoader nachgeladen, um mobile Downloads zu begrenzen. Quellen und Lizenzen: [ASSETS.md](./ASSETS.md).
+- CC0-3D-Cabrio als Spieler-Startfahrzeug; zusätzlich werden ausgewählte Sportwagen-, SUV- und Palmenmodelle sowie vier unterschiedliche Skyline-Türme über GLTFLoader nachgeladen. Eine zweite Palmenform ergänzt die Küstenpromenade; prozedurale Ersatzmodelle bleiben bei CDN-Ausfall aktiv. Quellen und Lizenzen: [ASSETS.md](./ASSETS.md).
 - Fahrbares Fahrzeug mit Verfolger-, Nah- und Cockpitkamera.
 - Mobile Touch-Steuerung mit Lenk-Joystick, Gas, Bremse und Rückwärtsgang; Tastatursteuerung am PC.
 - Aussteigen, zu Fuß laufen und acht kaufbare Immobilien mit betretbaren Innenräumen.
