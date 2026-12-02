@@ -241,7 +241,8 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
         raise RuntimeError("REQUIRE_3D is enabled but Blender is not installed.")
     mode = "BLENDER_VOXEL_3D" if blender else "STATIC_FALLBACK"
     print("RENDER_MODE:", mode, flush=True)
-    for i, narration in enumerate(scenes):
+    for i, scene in enumerate(scenes):
+        narration = scene["narration"]
         image=work/f"scene_{i}.jpg"; audio=audio_dir/f"voice_{i}.wav"; clip=shots_dir/f"clip_{i}.mp4"
         subprocess.run(["espeak-ng","-v","en-us+f3","-s","128","-p","42","-a","175","-w",str(audio),narration],check=True)
         probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(audio)],check=True,capture_output=True,text=True)
@@ -407,23 +408,72 @@ def validate_video(video: Path):
     print("VIDEO_QA_PASS:", json.dumps(checks), flush=True)
 
 
+
+def visual_prompt_for(beat: str, index: int):
+    lower = beat.lower()
+    visible = [f"{name}: {description}" for name, description in CHARACTERS.items() if name.lower() in lower]
+    if not visible:
+        visible = [f"Sami: {CHARACTERS['Sami']}"]
+    shot = SHOT_TYPES[index % len(SHOT_TYPES)]
+    move = CAMERA_MOVES[index % len(CAMERA_MOVES)]
+    prompt = (
+        f"{shot}, vertical 9:16 cinematic frame. Action: {beat} "
+        f"Character continuity: {'; '.join(visible)}. "
+        f"Visual style: {STYLE_BIBLE} No captions, letters, logos, or watermarks."
+    )
+    motion = f"Camera: {move}. Subject action: {beat}"
+    negative = "readable text, subtitles, logos, watermarks, modern objects, copyrighted characters, inconsistent clothing, duplicate faces, flat 2D art, static slideshow"
+    return prompt, motion, negative
+
+
 def main():
     dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"}
     if not dry_run and not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
-    title,caption,scenes=random.choice(EGYPT_STORIES)
+    selected=random.choice(EGYPT_STORIES)
+    title=selected["title"]
+    caption=selected["logline"] + " #EgyptianMystery #3DAnimation #StoryTime"
+    scene_lines=selected["scenes"]
+    if len(scene_lines) != 24:
+        raise RuntimeError("Story contract requires exactly 24 five-second scene beats.")
+    story_text=" ".join(scene_lines)
+    word_count=len(story_text.split())
+    if not 300 <= word_count <= 350:
+        raise RuntimeError(f"Story contract requires 300-350 words; got {word_count}.")
     work=ROOT/datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     work.mkdir(parents=True,exist_ok=True)
-    scene_names=["desert-reveal","torch-corridor","treasure-chamber","guardian-hall","pharaoh-throne","portal-reveal"]
-    story={"title":title,"hook":caption,"language":"en","world":"Egyptian voxel mystery","scenes":scenes}
+    scene_objects=[]
+    storyboard_shots=[]
+    for i, beat in enumerate(scene_lines):
+        prompt, motion, negative = visual_prompt_for(beat, i)
+        scene_objects.append({"start_sec":i*5,"end_sec":(i+1)*5,"narration":beat,"narration_beat":beat,
+                              "prompt":prompt,"motion_prompt":motion,"negative_prompt":negative})
+        storyboard_shots.append({"scene_index":i,"start_sec":i*5,"end_sec":(i+1)*5,
+                                 "set":SET_NAMES[i%len(SET_NAMES)],"narration_beat":beat,
+                                 "image_prompt":prompt,"motion_prompt":motion,"negative_prompt":negative,
+                                 "camera_move":CAMERA_MOVES[i%len(CAMERA_MOVES)],
+                                 "transition":"hard cut, continuing leftward camera current"})
+    story={"title":title,"logline":selected["logline"],"target_seconds":120,"word_count":word_count,
+           "story":story_text,"language":"en","characters":CHARACTERS,"style_bible":STYLE_BIBLE,
+           "scenes":scene_objects}
     (work/"story.json").write_text(json.dumps(story,indent=2)+"\n",encoding="utf-8")
-    storyboard={"aspect_ratio":"9:16","shots":[{"scene_index":i,"set":scene_names[i%6],"narration":line,"camera_preset":i%6,"transition":"hard cut with consistent leftward camera current"} for i,line in enumerate(scenes)]}
+    storyboard={"aspect_ratio":"9:16","target_seconds":120,"shots":storyboard_shots}
     (work/"storyboard.json").write_text(json.dumps(storyboard,indent=2)+"\n",encoding="utf-8")
-    scene_manifest={"renderer":"Blender Eevee","assets":"procedural voxel geometry","sets":scene_names,"shots":len(scenes)}
+    scene_manifest={"renderer":"Blender Eevee","assets":"procedural voxel geometry","sets":SET_NAMES,
+                    "shots":len(scene_objects),"characters":list(CHARACTERS.keys()),"style_bible":STYLE_BIBLE}
     (work/"scene_manifest.json").write_text(json.dumps(scene_manifest,indent=2)+"\n",encoding="utf-8")
-    motion_manifest={"dominant_camera_vector":"leftward","fps_master":24,"camera_motion":"three-keyframe dolly/pan per shot","idle_wobble":False}
+    motion_manifest={"dominant_camera_vector":"leftward","fps_master":24,"camera_motion":CAMERA_MOVES,
+                     "shot_count":len(scene_objects),"idle_wobble":False}
     (work/"motion_manifest.json").write_text(json.dumps(motion_manifest,indent=2)+"\n",encoding="utf-8")
-    print("Creating a free, locally rendered story:",title)
-    video=render(title,scenes,work)
+    print(f"Creating a free 24-shot Egyptian mystery ({word_count} words):",title)
+    video=render(title,scene_objects,work)
+    audio_data=json.loads((work/"audio_manifest.json").read_text(encoding="utf-8"))
+    actual_cursor=0.0
+    for shot, audio in zip(storyboard["shots"],audio_data["scenes"]):
+        shot["actual_start_sec"]=round(actual_cursor,3)
+        actual_cursor += audio["duration_seconds"]
+        shot["actual_end_sec"]=round(actual_cursor,3)
+    storyboard["actual_duration_seconds"]=round(actual_cursor,3)
+    (work/"storyboard.json").write_text(json.dumps(storyboard,indent=2)+"\n",encoding="utf-8")
     validate_video(video)
     print("Video created:",video,video.stat().st_size,"bytes")
     if dry_run:
