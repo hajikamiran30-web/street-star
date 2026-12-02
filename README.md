@@ -7,8 +7,8 @@ Automated English-language Egyptian mythology/mystery short videos for the TikTo
 The free-first GitHub Actions worker now uses Blender for real voxel/block-world 3D scenes:
 1. Story framework selects an original six-beat mystery.
 2. Scene renderer builds block characters, Egyptian temple/city geometry, statues, props, materials, lights, and a cinematic camera in Blender.
-3. Blender creates six distinct shot framings with camera moves, character blocking, Egyptian set dressing, and animated effects. It renders 480×854 source frames; FFmpeg interpolates to 24 fps and creates a 1080×1920 vertical master.
-4. espeak-ng creates slower local narration; FFmpeg mixes audio, assembles scenes, and burns in timed one-word yellow captions with a heavy black outline.
+3. Blender creates 24 distinct shot beats with camera moves, consistent character models, and four Egyptian environment cycles. It renders 360×640 source frames at 4 fps; FFmpeg interpolates to 24 fps and creates a 1080×1920 vertical master.
+4. Piper creates local neural narration with the public-domain en_US-john-medium voice; Faster-Whisper aligns each spoken word for timed yellow captions with a heavy black outline.
 5. The video is uploaded as a GitHub Release asset and queued to the configured TikTok channel through Buffer.
 
 The 3D render is local and does not require OpenAI, fal.ai, ElevenLabs, or Cloudinary. Blender, FFmpeg, and espeak-ng are open-source tools. GitHub-hosted Actions usage may still be subject to GitHub account limits.
@@ -74,3 +74,7 @@ The project also includes 15 MIT-licensed portable skill prompts and three read-
 ## Additional imported skills
 
 The project also vendors video-motion and editing guidance from [HyperFrames](vendor/hyperframes/README.md), design-review guidance from [Impeccable](vendor/impeccable/README.md), and planning/review guidance from [Claudex Loop](vendor/claudex-loop/README.md). Their skill prompts are under `skills/hyperframes-*`, `skills/impeccable/`, and `skills/claudex-*`. Original licenses are retained. The imports are prompt-level only; external renderers and cross-provider CLI runtimes are not installed. See [the package scope note](vendor/ADDITIONAL_SKILL_PACKAGES.md).
+
+## Story format
+
+The channel follows the uploaded `story_gen` and `visual_prompts` contracts: 300–350 spoken words, 24 five-second storyboard beats, consistent character sheets, vertical 9:16 shot prompts, and an emotional payoff. The actual narration duration is measured after TTS and written back into the storyboard.
