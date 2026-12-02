@@ -272,6 +272,26 @@ def main():
     rng = build_environment(args.seed, args.scene_index)
     # Add a different story location/prop silhouette to each beat.
     shot_id = args.scene_index % 6
+    cycle = args.scene_index // 6
+    if cycle == 1:  # Nile bank and river reflections
+        river = material("nile_water", (0.025, 0.22, 0.34, 1), metallic=0.25, roughness=0.18)
+        cube("nile_river", (0, 6.0, -0.02), (24, 4.5, 0.18), river, 0)
+        for x in (-7.0, 7.0):
+            cube("river_bank_stone", (x, 6.0, 0.2), (1.1, 6.0, 0.5), MATS["stone"])
+    elif cycle == 2:  # buried tomb walls and sarcophagus details
+        for x in (-5.0, 5.0):
+            cube("tomb_wall", (x, 3.5, 2.2), (0.5, 12.0, 4.4), MATS["stone_dark"], 0)
+            for z in (1.0, 2.0, 3.0):
+                cube("tomb_glyph_panel", (x * 0.88, 2.0 + z, z), (0.18, 0.9, 0.65), MATS["gold"], 0)
+        cube("sarcophagus", (0, 6.0, 0.65), (2.2, 4.0, 1.3), MATS["gold"])
+    elif cycle == 3:  # night market and star lanterns
+        for x in (-4.0, 0.0, 4.0):
+            cube("market_stall", (x, 3.0, 1.1), (2.2, 1.2, 2.2), MATS["red"])
+            cube("market_canopy", (x, 3.0, 2.45), (2.8, 1.7, 0.25), MATS["gold"])
+            bpy.ops.object.light_add(type="POINT", location=(x, 2.7, 3.0))
+            lantern = bpy.context.object
+            lantern.data.energy = 120
+            lantern.data.color = (0.12, 0.45, 1.0)
     if shot_id == 1:  # torch-lit corridor
         for x in (-3.6, 3.6):
             cube("corridor_wall", (x, 1.8, 2.0), (0.35, 9.0, 4.0), MATS["stone_dark"], 0)
