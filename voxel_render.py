@@ -60,7 +60,6 @@ def cube(name, location, scale, mat, bevel=0.035, parent=None):
         mod = obj.modifiers.new("Soft voxel edges", "BEVEL")
         mod.width = bevel
         mod.segments = 1
-        obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     if parent:
         obj.parent = parent
         obj.matrix_parent_inverse = parent.matrix_world.inverted()
@@ -172,9 +171,8 @@ def setup_camera(scene, frame_end, scene_index):
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
     cam.data.lens = 42
-    cam.data.dof.use_dof = True
-    cam.data.dof.focus_distance = 13
-    cam.data.dof.aperture_fstop = 8
+    # Depth of field is disabled for faster, stable headless rendering.
+    cam.data.dof.use_dof = False
     animate(cam, 1, (0, -13.8, 5.4), frame_end, (0.8 if scene_index % 2 else -0.8, -10.8, 4.9))
     return cam
 
@@ -226,11 +224,12 @@ def main():
     else:
         raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 16
-    scene.render.resolution_x = 540
-    scene.render.resolution_y = 960
+        scene.eevee.taa_render_samples = 8
+    # Fast vertical preview settings; preserve the 9:16 composition.
+    scene.render.resolution_x = 360
+    scene.render.resolution_y = 640
     scene.render.resolution_percentage = 100
-    scene.render.fps = 25
+    scene.render.fps = 12
     frame_end = max(50, int(args.duration * scene.render.fps))
     scene.frame_start = 1
     scene.frame_end = frame_end
