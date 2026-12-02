@@ -11,7 +11,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install free local tools
@@ -22,7 +22,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Python dependencies
-        run: python -m pip install --upgrade pip requests pillow
+        run: python -m pip install --upgrade pip -r requirements.txt
+      - name: Download free neural narration voice
+        run: python -m piper.download_voices en_US-sam-medium --data-dir "$RUNNER_TEMP/piper"
       - name: Check required configuration
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
@@ -35,6 +37,9 @@ jobs:
           BUFFER_TIKTOK_CHANNEL_ID: ${{ secrets.BUFFER_TIKTOK_CHANNEL_ID }}
           BUFFER_SCHEDULING_TYPE: automatic
           REQUIRE_3D: "1"
+          PIPER_MODEL: en_US-sam-medium
+          PIPER_DATA_DIR: ${{ runner.temp }}/piper
+          WHISPER_MODEL: small.en
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python free_pipeline.py
