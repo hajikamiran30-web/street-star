@@ -25,9 +25,10 @@ jobs:
       - name: Install local story model
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
-          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
-            ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
-          fi
+          sudo systemctl stop ollama 2>/dev/null || true
+          export OLLAMA_MODELS="$HOME/.ollama/models"
+          mkdir -p "$OLLAMA_MODELS"
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
           for i in {1..30}; do
             curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break
             sleep 2
