@@ -84,10 +84,8 @@ def animate(obj, frame_a, loc_a, frame_b, loc_b, rot_a=None, rot_b=None):
         obj.keyframe_insert(data_path="rotation_euler", frame=frame_a)
         obj.rotation_euler = rot_b
         obj.keyframe_insert(data_path="rotation_euler", frame=frame_b)
-    if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
-            for key in fc.keyframe_points:
-                key.interpolation = "BEZIER"
+    # Blender 5.x stores action curves in layered channel bags rather than
+    # exposing Action.fcurves. Keyframes already default to Bezier interpolation.
 
 
 def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
