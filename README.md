@@ -7,7 +7,7 @@ Automated English-language Egyptian mythology/mystery short videos for the TikTo
 The free-first GitHub Actions worker now uses Blender for real voxel/block-world 3D scenes:
 1. Story framework selects an original six-beat mystery.
 2. Scene renderer builds block characters, Egyptian temple/city geometry, statues, props, materials, lights, and a cinematic camera in Blender.
-3. Blender creates 24 distinct shot beats with camera moves, consistent character models, and four Egyptian environment cycles. It renders 360×640 source frames at 4 fps; FFmpeg interpolates to 24 fps and creates a 1080×1920 vertical master.
+3. Blender creates 24 distinct shot beats with camera moves, consistent character models, and four Egyptian environment cycles. It renders 480×854 source frames at 4 fps; FFmpeg interpolates to 24 fps and creates a 1080×1920 vertical master.
 4. Piper creates local neural narration with the public-domain en_US-john-medium voice; Faster-Whisper aligns each spoken word for timed yellow captions with a heavy black outline.
 5. The video is uploaded as a GitHub Release asset and queued to the configured TikTok channel through Buffer.
 
