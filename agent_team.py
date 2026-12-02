@@ -71,6 +71,9 @@ def _parse_json(raw: str) -> dict:
 
 
 def _review(role: str, spec: dict, inputs: dict, model: str, url: str) -> dict:
+    missing = [name for name, value in inputs.items() if isinstance(value, dict) and (value.get("missing") or value.get("parse_error"))]
+    if missing:
+        return {"agent": role, "status": "blocked", "critical_issues": [f"Required evidence unavailable: {name}" for name in missing], "warnings": [], "strengths": [], "scene_notes": [], "evidence_files": spec["files"]}
     prompt = (
         "You are an independent specialist reviewer in a professional short-video studio. "
         "Review only the supplied evidence. Do not invent observations or claim to inspect pixels/audio. "
@@ -104,6 +107,46 @@ def _review(role: str, spec: dict, inputs: dict, model: str, url: str) -> dict:
     report.setdefault("warnings", [])
     report.setdefault("strengths", [])
     report.setdefault("scene_notes", [])
+    return report
+
+
+
+def _vision_review(work: Path, model: str, url: str) -> dict:
+    """Inspect the rendered contact sheet with a real Ollama vision request."""
+    contact = work / "render" / "contact-sheet.jpg"
+    if not contact.is_file() or contact.stat().st_size == 0:
+        return {"agent": "rendered_visual_inspector", "status": "blocked",
+                "critical_issues": ["Rendered contact sheet is missing or empty."],
+                "warnings": [], "strengths": [], "scene_notes": []}
+    import base64
+    image_data = base64.b64encode(contact.read_bytes()).decode("ascii")
+    prompt = (
+        "You are the independent visual quality inspector for a polished vertical 3D voxel story video. "
+        "Actually inspect the attached contact sheet image. Evaluate image quality, character consistency, "
+        "scene variety, composition, lighting, visible rendering defects, clipping, duplicated/malformed "
+        "characters, and whether scenes look like a coherent animated film rather than a slideshow. "
+        "Be strict. Do not infer motion from still frames. Return JSON only: "
+        '{"status":"pass|needs_work|blocked","critical_issues":["..."],"warnings":["..."],'
+        '"strengths":["..."],"scene_notes":[{"scene":0,"issue":"...","fix":"..."}]}. '
+        "Use blocked for visible severe defects, needs_work for material quality weaknesses, pass only "
+        "when the visible evidence is genuinely production-ready."
+    )
+    response = requests.post(
+        url.rstrip("/") + "/api/generate",
+        json={"model": model, "prompt": prompt, "images": [image_data],
+              "format": "json", "stream": False,
+              "options": {"temperature": 0.1, "num_ctx": 8192, "num_predict": 1400}},
+        timeout=(10, 300),
+    )
+    response.raise_for_status()
+    report = _parse_json(response.json().get("response", ""))
+    if report.get("status") not in {"pass", "needs_work", "blocked"}:
+        raise ValueError("vision reviewer returned an invalid status")
+    report.update({"agent": "rendered_visual_inspector", "model": model,
+                   "evidence_files": ["render/contact-sheet.jpg"],
+                   "pixel_inspection": True})
+    for key in ("critical_issues", "warnings", "strengths", "scene_notes"):
+        report.setdefault(key, [])
     return report
 
 
@@ -184,6 +227,24 @@ def run_agent_team(work: Path, video: Path) -> dict:
                 reports[role] = report
 
     reports["technical_render_qa"] = _technical_report(video, work)
+    vision_model = os.getenv("OLLAMA_VISION_MODEL", "").strip()
+    if vision_model:
+        try:
+            reports["rendered_visual_inspector"] = _vision_review(work, vision_model, url)
+        except Exception as exc:
+            reports["rendered_visual_inspector"] = {
+                "agent": "rendered_visual_inspector", "status": "skipped",
+                "critical_issues": [],
+                "warnings": [f"Vision inspection failed: {type(exc).__name__}: {exc}"],
+                "pixel_inspection": False,
+            }
+    else:
+        reports["rendered_visual_inspector"] = {
+            "agent": "rendered_visual_inspector", "status": "skipped",
+            "critical_issues": [],
+            "warnings": ["OLLAMA_VISION_MODEL is not configured; rendered frames were not visually inspected."],
+            "pixel_inspection": False,
+        }
     for role, report in reports.items():
         (reports_dir / f"{role}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -191,12 +252,11 @@ def run_agent_team(work: Path, video: Path) -> dict:
     skipped = []
     for role, report in reports.items():
         critical.extend(f"{role}: {item}" for item in report.get("critical_issues", []))
-        if report.get("status") in {"blocked", "skipped"}:
+        if report.get("status") in {"blocked", "skipped", "needs_work"}:
             skipped.append(role)
-    required_roles = set(ROLES) | {"technical_render_qa"}
+    required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
     complete = required_roles.issubset(reports.keys())
-    # No automatic publish until a genuine image-capable review is available.
-    visual_review_available = os.getenv("OLLAMA_VISION_MODEL", "").strip() != ""
+    visual_review_available = reports.get("rendered_visual_inspector", {}).get("pixel_inspection") is True and reports.get("rendered_visual_inspector", {}).get("status") == "pass"
     release_allowed = complete and not critical and not skipped and visual_review_available
     gate = {
         "status": "pass" if release_allowed else "blocked",
@@ -207,9 +267,9 @@ def run_agent_team(work: Path, video: Path) -> dict:
         "skipped_reviewers": skipped,
         "manual_visual_review_required": not visual_review_available,
         "reason": (
-            "All reviewers passed and image-capable visual review is configured."
+            "All specialist reviewers and the actual rendered-image inspection passed."
             if release_allowed else
-            "Publishing blocked: one or more reviews failed/were skipped, or no image-capable visual reviewer is configured."
+            "Publishing blocked: a reviewer failed, needs work, was skipped, or rendered-image inspection did not pass."
         ),
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
