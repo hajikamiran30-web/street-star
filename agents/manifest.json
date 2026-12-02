@@ -51,7 +51,6 @@
         "storyboard.json"
       ],
       "output": [
-        "assets/",
         "scene_manifest.json"
       ]
     },
