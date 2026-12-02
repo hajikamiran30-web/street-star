@@ -19,3 +19,7 @@ For the current TikTok workflow:
 - Use Impeccable's selected references for visual review and polish guidance.
 - Use Claudex Loop as a review protocol only; no second model/CLI handoff is available in this repository's GitHub Actions pipeline.
 - The Blender/FFmpeg pipeline remains the actual renderer and publisher.
+
+| User-provided YouTube agent pack | story_gen, visual_prompts, optimizer | User upload / license not specified | 24-beat story writing, consistent visual prompts, evidence-based TikTok optimization |
+
+The user-provided YouTube pack is installed under `skills/story_gen/`, `skills/visual_prompts/`, and `skills/optimizer/`. Its story contract drives the current 300–350 word, 24-beat format. The analytics optimizer is only used after five comparable videos have real metrics.
