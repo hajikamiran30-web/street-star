@@ -38,3 +38,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python free_pipeline.py
+
+      - name: Archive production run for QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-production-${{ github.run_id }}
+          path: output/**/*
+          if-no-files-found: warn
+          retention-days: 7
