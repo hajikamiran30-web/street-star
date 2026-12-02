@@ -70,37 +70,110 @@ STORIES = [
 
 
 # The 3D channel's story bank is deliberately matched to the Egyptian voxel world.
+CHARACTERS = {
+  "Sami": "13-year-old blocky Egyptian boy, warm brown skin, short curly black hair, turquoise-blue tunic, gold sash, brown sandals, small bronze scarab necklace",
+  "Layla": "15-year-old blocky Egyptian girl, warm brown skin, long dark braids, crimson-red scarf, cream tunic, gold wrist cuffs, small brass lantern",
+  "Pharaoh": "tall blocky Egyptian ruler, bronze skin, black-and-gold nemes headdress, white-and-gold royal robe, broad gold collar, glowing amber eyes",
+  "Father": "middle-aged blocky Egyptian man, warm brown skin, close-cropped dark hair, sandstone work tunic, bronze tool belt",
+  "Mother": "adult blocky Egyptian woman, warm brown skin, long dark braided hair, ivory robe, turquoise necklace, gentle amber eyes",
+  "High Priest": "elderly blocky Egyptian priest, deep brown skin, shaved head, dark red ceremonial robe, tall gold collar, carved staff"
+}
+STYLE_BIBLE = "Original polished 3D voxel sandbox-game animation; expressive blocky characters; detailed Egyptian desert city, pyramids, temple, Nile and ancient stonework; cinematic volumetric lighting; saturated sandstone, teal, gold and deep navy palette; readable silhouettes; vertical 9:16; consistent character models, outfits and props; no logos or readable text."
+SHOT_TYPES = ["wide establishing shot","medium two-character tracking shot","tight facial close-up","low-angle hero shot","high overhead reveal","over-the-shoulder clue shot","extreme close-up of a hand and artifact","side-profile tracking shot","crane-down into a hidden passage","wide silhouette against glowing architecture","slow dolly-in on a frightened face","three-quarter orbit around the characters","POV looking through an ancient doorway","Dutch-angle suspense shot","close-up reaction shot","low tracking shot along the floor","top-down view of a puzzle or symbol","long-lens shot through temple columns","wide environmental reveal","medium shot with strong foreground framing","close-up of a decisive hand movement","high-angle pullback over the Nile","heroic low-angle final reveal","still symmetrical closing composition"]
+CAMERA_MOVES = ["slow leftward dolly with a gentle push-in","leftward side-track while the two characters hurry forward","measured leftward push toward the eyes","leftward crane rise toward the temple roof","leftward overhead drift revealing the courtyard","leftward over-shoulder slide toward the clue","short leftward macro slide across the artifact","leftward lateral track matching the character's step","leftward crane descent into the passage","slow leftward drift across the silhouette","leftward dolly-in with a restrained focus pull","leftward orbit arc that keeps the characters centered","leftward POV glide through the doorway","leftward diagonal track with a subtle tilt","leftward push-in on the reaction","leftward floor-level tracking move","leftward top-down drift across the puzzle","leftward telephoto slide between columns","leftward wide dolly revealing the full environment","leftward parallax move past a foreground pillar","leftward close tracking move toward the hand","leftward aerial drift above the river","leftward rising reveal toward the hero","slow leftward pullback into a composed final frame"]
+SET_NAMES = ["desert-reveal","torch-corridor","mirror-temple","guardian-hall","treasure-chamber","throne-portal"]
+
 EGYPT_STORIES = [
-    ("The Pharaoh's Missing Shadow",
-     "A young temple guard discovers that the Pharaoh's shadow has escaped its tomb — and is searching for a new king.",
-     [
-      "At sunset, every statue in the desert temple cast a shadow. Every statue except the Pharaoh.",
-      "Sami, the youngest guard, saw a dark figure slip between the golden columns. It moved without a body.",
-      "The figure led him beneath the pyramid, where a sealed stone door opened at the sound of his name.",
-      "Inside, the Pharaoh's statue turned its head. A crown floated above an empty throne, glowing like a second sun.",
-      "The shadow reached for Sami. Then he understood: it was not hunting him. It was trying to warn him.",
-      "The crown belonged to no living king. When Sami touched it, the Pharaoh's eyes opened — and his shadow smiled."
-     ]),
-    ("The Door Beneath the Sphinx",
-     "A hidden door beneath the Sphinx opens once every thousand years, and this time it knows Sami's name.",
-     [
-      "For a thousand years, no one could move the smallest stone beneath the Sphinx.",
-      "Then Sami heard a heartbeat coming from inside the statue — slow, deep, and impossibly close.",
-      "A golden crack appeared between the paws. Behind it, stairs descended into a chamber filled with blue fire.",
-      "On the wall, Sami found six carvings. Each showed the same city, but one building disappeared in every picture.",
-      "The final carving showed Sami standing before the Sphinx. Behind him, the desert sky was completely black.",
-      "The stone door slammed shut. A voice from the darkness whispered: 'You opened it from the wrong side.'"
-     ]),
-    ("The Last Lantern of the Nile",
-     "When the sacred lantern goes dark, the river begins flowing backwards and an ancient army wakes beneath the sand.",
-     [
-      "Every night, one lantern burns beside the Nile. The old priests say it keeps the desert asleep.",
-      "On the night Sami was chosen as its keeper, the flame turned blue and the river stopped moving.",
-      "Across the water, buried statues began rising from the sand, one by one, facing the temple.",
-      "Sami carried the lantern through the market as every doorway locked and every bell rang by itself.",
-      "At the river gate, a stone warrior reached for the flame. Sami saw his own face carved into its shield.",
-      "He raised the lantern. The army bowed — not to the light, but to the name written inside its glass: Sami."
-     ])
+  {
+    "title": "The Pharaoh's Mirror",
+    "logline": "A forbidden mirror shows tomorrow's betrayal — and the only way to save Layla may erase Sami's future.",
+    "scenes": [
+      "In this town, nobody is allowed to look into the Pharaoh's mirror after sunset.",
+      "The last person who did disappeared, and every memory of him vanished before sunrise.",
+      "Sami guarded the temple gate, but his little sister Layla never followed rules.",
+      "One evening, she found a bronze handprint glowing beneath the mirror's dusty frame.",
+      "At midnight, the mirror showed the palace courtyard exactly as it looked tomorrow.",
+      "Layla leaned closer, and a second Sami appeared behind her, older and terrified.",
+      "He mouthed three words: Do not trust me, then vanished in blue fire.",
+      "Sami pulled her away, but the mirror swallowed their reflections instead of their bodies.",
+      "By morning, Layla remembered everything, while the entire town forgot Sami existed.",
+      "Only the Pharaoh's blind stone guardian still bowed when Sami walked past.",
+      "It led him beneath the pyramid, through a corridor filled with frozen shadows.",
+      "Each shadow belonged to someone erased from the town's memory beneath the city.",
+      "At the end, Sami found Layla standing beside a golden throne, perfectly still.",
+      "The Pharaoh stepped from the mirror, wearing Sami's face and Layla's voice.",
+      "He explained the mirror did not steal people; it stole their possible futures.",
+      "Tomorrow's Sami had escaped, but every stolen future kept the Pharaoh alive.",
+      "Sami could shatter the mirror, but then Layla's future would disappear forever.",
+      "Layla touched his scarab necklace and whispered their mother's forgotten lullaby.",
+      "The mirror cracked, showing a thousand versions of Sami choosing to leave her.",
+      "He finally understood: the Pharaoh was made from every promise broken.",
+      "Sami offered his own future, not Layla's, and stepped into the glass.",
+      "The mirror burst into sunlight, and the forgotten shadows returned to their owners.",
+      "Layla woke beside the temple gate, remembering her brother and hearing his laughter.",
+      "At sunset, the mirror reflected only empty sand — until Sami blinked."
+    ]
+  },
+  {
+    "title": "The Door Beneath the Sphinx",
+    "logline": "Three knocks open a hidden city beneath the Nile, where Sami discovers the truth about his missing father.",
+    "scenes": [
+      "In this town, nobody is allowed to knock on the Sphinx after dark.",
+      "Three knocks wake something beneath the sand, and the river runs backward.",
+      "Sami heard the first knock coming from inside his father's empty workshop.",
+      "His sister Layla found a stone key warm enough to melt ice.",
+      "At midnight, the Sphinx opened one eye and whispered Sami's childhood nickname.",
+      "The statue's paw lifted, revealing narrow stairs descending beneath the river.",
+      "Every step showed a carving of the town, with one house missing.",
+      "Sami recognized his own home, then watched its carved windows turn black from the inside.",
+      "Layla begged him to turn back, but the river had stopped flowing without warning.",
+      "Below the riverbed, they found an underground city lit by blue lanterns.",
+      "Its people wore their faces, but none of them cast shadows.",
+      "An old guard called Sami the keeper who had abandoned them a thousand years ago.",
+      "He showed Sami a crown sealed inside a glass sarcophagus, pulsing like a heartbeat.",
+      "The crown belonged to the first child who ever asked the Sphinx a question.",
+      "Sami remembered his father saying the Sphinx only answered honest questions.",
+      "He asked why the town had forgotten the people below.",
+      "The guard said the surface was built to hide one terrible answer.",
+      "Layla touched the glass, and the sarcophagus showed their father alive inside.",
+      "The Sphinx had not trapped the city; it had been holding back the desert.",
+      "If Sami freed his father, the river would flood every street above.",
+      "Layla found a second key hidden in the crown's hollow center.",
+      "Together they opened the gate, releasing the river into its ancient channel.",
+      "Their father returned, but the Sphinx closed its eye forever, sealing the underground city.",
+      "That night, three knocks came from beneath Sami's bed, and the floor answered."
+    ]
+  },
+  {
+    "title": "The Last Lantern of the Nile",
+    "logline": "When a sacred flame reveals a city beneath the river, Sami must choose between his town and his missing mother.",
+    "scenes": [
+      "In this town, nobody is allowed to let the sacred lantern go dark.",
+      "If its flame dies, the Nile forgets its path and the desert wakes.",
+      "Sami was chosen as keeper, though he had never lit a single candle.",
+      "His sister Layla laughed, until the lantern whispered her name in their mother's voice.",
+      "A blue flame appeared, and every shadow in the market faced east.",
+      "Across the river, buried statues began rising from the sand.",
+      "Their stone eyes followed the lantern, not the people carrying it.",
+      "The high priest ordered Sami to lock the flame inside the temple.",
+      "But the lantern showed him a second river flowing beneath the first.",
+      "In its water, he saw a city where the dead were still awake beneath blue stars.",
+      "One figure looked exactly like their mother, who had vanished years before.",
+      "Layla reached for the image, and the water turned to glass.",
+      "Their mother tapped twice, then pointed toward the western obelisk beyond the market.",
+      "Beneath it, Sami found an ancient map carved into black stone at the edge.",
+      "The map showed the lantern was not protecting the town from the desert.",
+      "It was keeping the river's true guardian asleep beneath the temple.",
+      "The priest confessed he had stolen the flame to keep the guardian dreaming.",
+      "Without the flame, the guardian would wake and reclaim the river.",
+      "Sami had to choose: save the town or bring his mother home.",
+      "Layla placed her hand beside his, and the lantern burned white.",
+      "The guardian rose, but bowed when it saw the scarab on Sami's chest.",
+      "Their mother stepped from the water, carrying the missing half of the scarab.",
+      "The river changed course, circling the town instead of swallowing it, for the first time.",
+      "And every night since, the lantern burns brighter when someone remembers her."
+    ]
+  }
 ]
 
 def font(size: int):
