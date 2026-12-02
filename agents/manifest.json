@@ -13,7 +13,15 @@
     "aspect_ratio": "9:16",
     "target_resolution": "1080x1920",
     "visual_language": "cinematic voxel/block-world 3D",
-    "caption_style": "bold yellow with heavy black outline"
+    "caption_style": "bold yellow with heavy black outline",
+    "story_world": "Egyptian temple, desert city, pyramids, Nile mythology and ancient mystery",
+    "master_video": {
+      "resolution": "1080x1920",
+      "fps": 24,
+      "render_strategy": "Blender 480x854 at 8fps with FFmpeg motion interpolation and Lanczos upscale"
+    },
+    "captions": "single-word timed captions, bold yellow with heavy black outline",
+    "narration": "English, slower local espeak-ng rate 128; quality must be reviewed before claiming natural human-like speech"
   },
   "stages": [
     {
