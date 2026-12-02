@@ -255,8 +255,8 @@ def main():
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = 8
     # Render a lightweight 3D source; FFmpeg interpolates to 24 fps and upscales the master.
-    scene.render.resolution_x = 360
-    scene.render.resolution_y = 640
+    scene.render.resolution_x = 480
+    scene.render.resolution_y = 854
     scene.render.resolution_percentage = 100
     scene.render.fps = 4
     frame_end = max(12, int(args.duration * scene.render.fps))
