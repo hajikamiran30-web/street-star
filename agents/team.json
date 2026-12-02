@@ -8,20 +8,145 @@
   "quality_first": true,
   "publish_requires_release_gate": true,
   "agents": [
-    {"id":"story-editor","input":["story.json"],"output":"agent_reviews/story.json","parallel_group":"creative-review","checks":["hook","clarity","causality","originality","emotional-payoff","24-beat-contract"]},
-    {"id":"visual-director","input":["storyboard.json","scene_manifest.json"],"output":"agent_reviews/visual.json","parallel_group":"creative-review","checks":["character-continuity","shot-variety","composition","set-progression","camera-movement","prompt-conflicts"],"pixel_inspection":false},
-    {"id":"motion-continuity-reviewer","input":["storyboard.json","motion_manifest.json"],"output":"agent_reviews/motion.json","parallel_group":"creative-review","checks":["motion-variety","static-beats","continuity","transitions"],"pixel_inspection":false},
-    {"id":"audio-caption-reviewer","input":["audio_manifest.json","captions.srt"],"output":"agent_reviews/audio.json","depends_on":["audio","captions"],"checks":["speech-pacing","caption-coverage","timestamp-order","duration","safe-area-policy"]},
-    {"id":"technical-render-qa","input":["render/final.mp4","render/contact-sheet.jpg"],"output":"agent_reviews/technical.json","depends_on":["render"],"checks":["ffprobe","decode","resolution","aspect-ratio","fps","audio-stream","frame-samples","renderer-mode"]},
-    {"id":"independent-release-gate","input":["agent_reviews/*.json"],"output":"agent_reviews/release_gate.json","depends_on":["story-editor","visual-director","motion-continuity-reviewer","audio-caption-reviewer","technical-render-qa"],"checks":["all-required-reviews-complete","critical-failure-blocks-publish","manual-visual-review-gap-recorded"]}
+    {
+      "id": "story-editor",
+      "input": [
+        "story.json"
+      ],
+      "output": "agent_reviews/story_editor.json",
+      "parallel_group": "creative-review",
+      "checks": [
+        "hook",
+        "clarity",
+        "causality",
+        "originality",
+        "emotional-payoff",
+        "24-beat-contract"
+      ]
+    },
+    {
+      "id": "visual-director",
+      "input": [
+        "storyboard.json",
+        "scene_manifest.json"
+      ],
+      "output": "agent_reviews/visual_director.json",
+      "parallel_group": "creative-review",
+      "checks": [
+        "character-continuity",
+        "shot-variety",
+        "composition",
+        "set-progression",
+        "camera-movement",
+        "prompt-conflicts"
+      ],
+      "pixel_inspection": false
+    },
+    {
+      "id": "motion-continuity-reviewer",
+      "input": [
+        "storyboard.json",
+        "motion_manifest.json"
+      ],
+      "output": "agent_reviews/motion_reviewer.json",
+      "parallel_group": "creative-review",
+      "checks": [
+        "motion-variety",
+        "static-beats",
+        "continuity",
+        "transitions"
+      ],
+      "pixel_inspection": false
+    },
+    {
+      "id": "audio-caption-reviewer",
+      "input": [
+        "audio_manifest.json",
+        "captions.srt"
+      ],
+      "output": "agent_reviews/audio_caption_reviewer.json",
+      "depends_on": [
+        "audio",
+        "captions"
+      ],
+      "checks": [
+        "speech-pacing-metadata",
+        "caption-coverage",
+        "timestamp-order",
+        "duration",
+        "readability-risk"
+      ],
+      "cannot_claim_audio_listening": true
+    },
+    {
+      "id": "technical-render-qa",
+      "input": [
+        "render/final.mp4",
+        "render/contact-sheet.jpg"
+      ],
+      "output": "agent_reviews/technical_render_qa.json",
+      "depends_on": [
+        "render"
+      ],
+      "checks": [
+        "ffprobe",
+        "full-decode",
+        "resolution",
+        "fps",
+        "duration",
+        "audio-stream",
+        "contact-sheet",
+        "captions",
+        "audio-manifest"
+      ]
+    },
+    {
+      "id": "rendered-visual-inspector",
+      "input": [
+        "render/contact-sheet.jpg"
+      ],
+      "output": "agent_reviews/rendered_visual_inspector.json",
+      "depends_on": [
+        "render"
+      ],
+      "runtime": "ollama-vision",
+      "checks": [
+        "actual-image-inspection",
+        "character-consistency",
+        "composition",
+        "lighting",
+        "render-defects",
+        "scene-variety"
+      ],
+      "pixel_inspection": true
+    },
+    {
+      "id": "independent-release-gate",
+      "input": [
+        "agent_reviews/*.json"
+      ],
+      "output": "agent_reviews/release_gate.json",
+      "depends_on": [
+        "all-reviewers"
+      ],
+      "checks": [
+        "all-required-reviews-complete",
+        "needs-work-blocks-publish",
+        "critical-failure-blocks-publish",
+        "actual-vision-pass-required"
+      ]
+    }
   ],
   "rules": {
     "reviewers_may_not_publish": true,
-    "missing_model_means_skipped_not_passed": true,
+    "missing_model_or_evidence_means_skipped_or_blocked_not_passed": true,
     "text_only_visual_review_never_counts_as_pixel_approval": true,
+    "rendered_image_review_must_actually_run_and_pass": true,
+    "needs_work_blocks_publish": true,
     "preserve_master_quality": true,
     "never_claim_virality": true,
     "buffer_queued_is_not_published": true
   },
-  "status": "specification-only-until-executable-orchestrator-is-implemented"
+  "status": "partially-implemented; real image review wired; end-to-end validation pending",
+  "vision_model_env": "OLLAMA_VISION_MODEL"
 }
