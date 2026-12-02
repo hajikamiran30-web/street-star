@@ -343,6 +343,8 @@ def main():
         pharaoh = block_character("Pharaoh", (0, 5.2, 0), MATS["red"], MATS["skin"], MATS["gold"], True)
     if "father" in beat:
         block_character("Father", (2.0, 2.2, 0), MATS["stone_dark"], MATS["skin"], MATS["black"])
+    if "guard" in beat:
+        block_character("Temple_Guard", (-2.0, 2.2, 0), MATS["blue"], MATS["skin"], MATS["black"])
     if "mother" in beat:
         mother = block_character("Mother", (-2.0, 2.2, 0), MATS["stone"], MATS["skin"], MATS["gold"])
         cube("Mother_turquoise_necklace", (0, -0.30, 1.82), (0.42, 0.08, 0.13), MATS["blue"], parent=mother)
