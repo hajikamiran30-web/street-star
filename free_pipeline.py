@@ -468,7 +468,7 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
     last_error="unknown model response"
     for attempt in range(2):
         try:
-            request_prompt=prompt if attempt==0 else prompt+f"\\nYour previous answer failed validation: {last_error}. Return a corrected complete JSON object now."
+            request_prompt=prompt if attempt==0 else prompt+f"\nYour previous answer failed validation: {last_error}. Return a corrected complete JSON object now."
             response=requests.post(
                 url+"/api/generate",
                 json={"model":model,"prompt":request_prompt,"format":"json","stream":False,
@@ -490,7 +490,7 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
                     raise ValueError(f"scene {i} has no narration_beat")
                 lines.append(beat)
             story_text=" ".join(lines)
-            word_count=len(re.findall(r"\\b[\\w'-]+\\b",story_text))
+            word_count=len(re.findall(r"\b[\w'-]+\b",story_text))
             if not 300<=word_count<=350:
                 raise ValueError(f"joined narration has {word_count} words, expected 300-350")
             if not str(data.get("title","")).strip() or not str(data.get("logline","")).strip():
