@@ -306,7 +306,8 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
 
     (work/"audio_manifest.json").write_text(json.dumps({"voice":os.getenv("PIPER_MODEL","en_US-john-medium"),"speech_rate":"0.95x","word_alignment_model":os.getenv("WHISPER_MODEL","small.en"),"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
     audio_concat=work/"audio_concat.txt"
-    audio_concat.write_text("".join(f"file '{(audio_dir/f'voice_{i}.wav').resolve().as_posix()}'\\n" for i in range(len(scenes))),encoding="utf-8")
+    audio_files=[audio_dir/f"voice_{i}.wav" for i in range(len(scenes))]
+    audio_concat.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in audio_files),encoding="utf-8")
     narration_audio=audio_dir/"narration.wav"
     run_ffmpeg(["ffmpeg","-y","-f","concat","-safe","0","-i",str(audio_concat),"-c:a","pcm_s16le",str(narration_audio)])
     cues=generate_word_cues(narration_audio)
