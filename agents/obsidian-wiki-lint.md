@@ -1,5 +1,5 @@
 ---
-name: wiki-lint
+name: obsidian-wiki-lint
 description: >
   Read-only interpreter for the deterministic portable vault linter. Runs the
   linter against an explicitly selected vault or scope, validates surprising
