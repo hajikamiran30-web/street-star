@@ -269,6 +269,59 @@ def publish(video: Path, caption: str):
     if not post or not post.get("id"): raise RuntimeError("Buffer did not confirm the post.")
     print(f"QUEUED: {post['id']} dueAt={post.get('dueAt')} media={media_url}")
 
+
+def validate_video(video: Path):
+    probe = subprocess.run([
+        "ffprobe", "-v", "error", "-show_entries",
+        "stream=codec_type,width,height,avg_frame_rate",
+        "-show_entries", "format=duration,size", "-of", "json", str(video)
+    ], check=True, capture_output=True, text=True)
+    metadata = json.loads(probe.stdout)
+    streams = metadata.get("streams", [])
+    video_stream = next((x for x in streams if x.get("codec_type") == "video"), None)
+    audio_stream = next((x for x in streams if x.get("codec_type") == "audio"), None)
+    if not video_stream or not audio_stream:
+        raise RuntimeError("Video QA failed: both video and audio streams are required.")
+    rate = video_stream.get("avg_frame_rate", "0/1").split("/")
+    fps = float(rate[0]) / max(1.0, float(rate[1]))
+    duration = float(metadata.get("format", {}).get("duration", 0))
+    size = int(metadata.get("format", {}).get("size", 0))
+    srt = video.parent / "captions.srt"
+    if not srt.is_file():
+        raise RuntimeError("Video QA failed: timed captions file is missing.")
+    blocks = [block for block in srt.read_text(encoding="utf-8").strip().split("\\n\\n") if block.strip()]
+    one_word = 0
+    for block in blocks:
+        lines = block.splitlines()
+        if len(lines) >= 3 and len(" ".join(lines[2:]).split()) == 1:
+            one_word += 1
+    checks = {
+        "resolution": f'{video_stream.get("width")}x{video_stream.get("height")}',
+        "fps": round(fps, 3),
+        "duration_seconds": round(duration, 2),
+        "size_bytes": size,
+        "audio_present": True,
+        "caption_events": len(blocks),
+        "one_word_caption_events": one_word,
+    }
+    failures = []
+    if video_stream.get("width") != 1080 or video_stream.get("height") != 1920:
+        failures.append("master video must be 1080x1920")
+    if abs(fps - 24.0) > 0.1:
+        failures.append("master video must be 24 fps")
+    if duration < 15 or duration > 180:
+        failures.append("duration must be between 15 and 180 seconds")
+    if size < 300_000:
+        failures.append("video file is unexpectedly small")
+    if len(blocks) < 20 or one_word != len(blocks):
+        failures.append("timed one-word captions are missing or malformed")
+    report = {"status": "pass" if not failures else "fail", "checks": checks, "failures": failures}
+    (video.parent / "qa.json").write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    if failures:
+        raise RuntimeError("Video QA failed: " + "; ".join(failures))
+    print("VIDEO_QA_PASS:", json.dumps(checks), flush=True)
+
+
 def main():
     dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"}
     if not dry_run and not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
@@ -277,6 +330,7 @@ def main():
     work.mkdir(parents=True,exist_ok=True)
     print("Creating a free, locally rendered story:",title)
     video=render(title,scenes,work)
+    validate_video(video)
     print("Video created:",video,video.stat().st_size,"bytes")
     if dry_run:
         print("DRY RUN OK: video rendered locally; Buffer was not contacted.")
