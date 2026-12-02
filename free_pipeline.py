@@ -278,7 +278,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
             script=Path(__file__).with_name("voxel_render.py")
             cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
                  "--duration",f"{duration:.3f}","--scene-index",str(i),
-                 "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title]
+                 "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title,"--narration",narration]
             try:
                 result=subprocess.run(cmd,check=True,capture_output=True,text=True)
             except subprocess.CalledProcessError as exc:
