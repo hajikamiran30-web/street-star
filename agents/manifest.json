@@ -18,10 +18,12 @@
     "master_video": {
       "resolution": "1080x1920",
       "fps": 24,
-      "render_strategy": "Blender 480x854 at 8fps with FFmpeg motion interpolation and Lanczos upscale"
+      "render_strategy": "Blender 360x640 at 4fps per shot, FFmpeg motion interpolation to 24fps and Lanczos upscale",
+      "target_duration_seconds": 120,
+      "scene_count": 24
     },
-    "captions": "single-word timed captions, bold yellow with heavy black outline",
-    "narration": "English, slower local espeak-ng rate 128; quality must be reviewed before claiming natural human-like speech"
+    "captions": "Whisper small.en word timestamps, one word at a time, bold yellow with heavy black outline",
+    "narration": "Local Piper en_US-john-medium, slowed to 0.95x; no paid speech API"
   },
   "stages": [
     {
@@ -228,5 +230,12 @@
       "estimated_rewards_usd"
     ],
     "policy": "Never invent missing metrics; change only one or two creative variables per experiment; preserve a control."
+  },
+  "story_contract": {
+    "spoken_words_min": 300,
+    "spoken_words_max": 350,
+    "scene_beats": 24,
+    "target_seconds": 120,
+    "language": "en-US"
   }
 }
