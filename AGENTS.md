@@ -25,3 +25,10 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 - Use only the skills that fit the current task (for example, `think` for structured reasoning, `autoresearch` for bounded source research, and `wiki-lint`/the verifier for review).
 - This is a prompt-and-agent import only. Do not claim the upstream Obsidian CLI, vault runtime, or missing reference corpus is installed. Do not run upstream CLI commands unless the required runtime is separately present.
 - These knowledge skills do not replace the project's voxel-video production stages and do not generate or render video.
+
+## Video craft and design guidance
+
+- Before changing shot motion or scene transitions, consult `skills/hyperframes-motion-doctrine/SKILL.md` and `skills/hyperframes-cut-the-curve/SKILL.md`; use `captions-overlay` for caption placement and `seam-craft` for compositing safety.
+- Use `skills/impeccable/SKILL.md` plus its selected `reference/` pages for typography, animation, critique, and polish. Keep captions as overlays; do not reserve a dead bottom band.
+- Use the imported `claudex-loop` and `codex-review` prompts as review checklists only. Do not claim a second-provider inspection unless another authenticated CLI actually ran.
+- These packages are imported as prompt guidance. The Blender/FFmpeg pipeline is still the executable renderer; HyperFrames, Impeccable's full command engine, and Claudex's cross-provider CLI runtime are not installed.
