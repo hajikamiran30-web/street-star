@@ -119,5 +119,37 @@
       ],
       "optional": true
     }
+  ],
+  "external_skill_packages": [
+    {
+      "name": "claude-obsidian",
+      "version": "3.0.1",
+      "source": "https://github.com/AgriciDaniel/claude-obsidian",
+      "license": "MIT",
+      "installation_mode": "vendored skill prompts and agent definitions",
+      "skills": [
+        "autoresearch",
+        "canvas",
+        "defuddle",
+        "obsidian-bases",
+        "obsidian-markdown",
+        "save",
+        "think",
+        "wiki-cli",
+        "wiki-fold",
+        "wiki-ingest",
+        "wiki-lint",
+        "wiki-mode",
+        "wiki-query",
+        "wiki-retrieve",
+        "wiki"
+      ],
+      "agents": [
+        "obsidian-verifier",
+        "obsidian-wiki-ingest",
+        "obsidian-wiki-lint"
+      ],
+      "runtime_note": "These imported instructions are available to repository agents. The separate Obsidian vault CLI/runtime and its reference corpus are not installed by this prompt-only import."
+    }
   ]
 }
