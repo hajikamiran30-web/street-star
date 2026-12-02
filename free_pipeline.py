@@ -294,9 +294,11 @@ def publish(video: Path, caption: str, work: Path):
     repo=os.environ["GITHUB_REPOSITORY"]
     token=os.environ["GH_TOKEN"]
     tag="tiktok-"+datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    story_data=json.loads((work/"story.json").read_text(encoding="utf-8"))
+    story_title=story_data.get("title",tag)
     env=os.environ.copy(); env["GH_TOKEN"]=token
-    subprocess.run(["gh","release","create",tag,str(video),"--repo",repo,"--title",tag,
-      "--notes","Automatically generated original short video."],check=True,env=env,capture_output=True,text=True)
+    subprocess.run(["gh","release","create",tag,str(video),"--repo",repo,"--title",story_title,
+      "--notes",f"Automatically generated original short video: {story_title}."],check=True,env=env,capture_output=True,text=True)
     media_url=f"https://github.com/{repo}/releases/download/{tag}/{video.name}"
     channel=buffer_channel()
     query="""mutation QueueVideo($input: CreatePostInput!) {
