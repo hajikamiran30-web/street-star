@@ -76,7 +76,9 @@ CHARACTERS = {
   "Pharaoh": "tall blocky Egyptian ruler, bronze skin, black-and-gold nemes headdress, white-and-gold royal robe, broad gold collar, glowing amber eyes",
   "Father": "middle-aged blocky Egyptian man, warm brown skin, close-cropped dark hair, sandstone work tunic, bronze tool belt",
   "Mother": "adult blocky Egyptian woman, warm brown skin, long dark braided hair, ivory robe, turquoise necklace, gentle amber eyes",
-  "High Priest": "elderly blocky Egyptian priest, deep brown skin, shaved head, dark red ceremonial robe, tall gold collar, carved staff"
+  "High Priest": "elderly blocky Egyptian priest, deep brown skin, shaved head, dark red ceremonial robe, tall gold collar, carved staff",
+ "Guardian": "towering sandstone sphinx guardian statue with worn hieroglyphs, broad stone paws, and dim amber eyes",
+ "Guard": "weathered blocky Egyptian temple guard, dark bronze skin, linen armor, blue shoulder wrap, bronze spear"
 }
 STYLE_BIBLE = "Original polished 3D voxel sandbox-game animation; expressive blocky characters; detailed Egyptian desert city, pyramids, temple, Nile and ancient stonework; cinematic volumetric lighting; saturated sandstone, teal, gold and deep navy palette; readable silhouettes; vertical 9:16; consistent character models, outfits and props; no logos or readable text."
 SHOT_TYPES = ["wide establishing shot","medium two-character tracking shot","tight facial close-up","low-angle hero shot","high overhead reveal","over-the-shoulder clue shot","extreme close-up of a hand and artifact","side-profile tracking shot","crane-down into a hidden passage","wide silhouette against glowing architecture","slow dolly-in on a frightened face","three-quarter orbit around the characters","POV looking through an ancient doorway","Dutch-angle suspense shot","close-up reaction shot","low tracking shot along the floor","top-down view of a puzzle or symbol","long-lens shot through temple columns","wide environmental reveal","medium shot with strong foreground framing","close-up of a decisive hand movement","high-angle pullback over the Nile","heroic low-angle final reveal","still symmetrical closing composition"]
@@ -447,6 +449,14 @@ def validate_video(video: Path):
 def visual_prompt_for(beat: str, index: int):
     lower = beat.lower()
     visible = [f"{name}: {description}" for name, description in CHARACTERS.items() if name.lower() in lower]
+    if "priest" in lower and not any("High Priest:" in item for item in visible):
+        visible.append(f"High Priest: {CHARACTERS['High Priest']}")
+    if "mirror" in lower and not any("Pharaoh:" in item for item in visible):
+        visible.append(f"Pharaoh: {CHARACTERS['Pharaoh']}")
+    if "guard" in lower and not any("Guard:" in item for item in visible):
+        visible.append(f"Guard: {CHARACTERS['Guard']}")
+    if "guardian" in lower and not any("Guardian:" in item for item in visible):
+        visible.append(f"Guardian: {CHARACTERS['Guardian']}")
     if not visible:
         visible = [f"Sami: {CHARACTERS['Sami']}"]
     shot = SHOT_TYPES[index % len(SHOT_TYPES)]
