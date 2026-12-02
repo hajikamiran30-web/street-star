@@ -42,9 +42,9 @@ class AgentPipelineContractTests(unittest.TestCase):
         packages = manifest["external_skill_packages"]
         self.assertEqual(
             {package["name"] for package in packages},
-            {"claude-obsidian", "hyperframes", "claudex-loop", "impeccable"},
+            {"claude-obsidian", "hyperframes", "claudex-loop", "impeccable", "youtube-agent-skill-pack"},
         )
-        self.assertEqual(sum(len(package["skills"]) for package in packages), 26)
+        self.assertEqual(sum(len(package["skills"]) for package in packages), 29)
         for package in packages:
             with self.subTest(package=package["name"]):
                 for name in package["skills"]:
@@ -59,15 +59,17 @@ class AgentPipelineContractTests(unittest.TestCase):
         source = (ROOT / "voxel_render.py").read_text()
         self.assertIn('"target_start"', source)
         self.assertIn('"lens": 58', source)
-        self.assertIn('scene.render.resolution_x = 480', source)
-        self.assertIn('scene.render.fps = 8', source)
+        self.assertIn('scene.render.resolution_x = 360', source)
+        self.assertIn('scene.render.fps = 4', source)
         self.assertIn('minterpolate=fps=24', source)
         self.assertIn('scale=1080:1920', source)
 
     def test_pipeline_builds_word_level_captions_and_slower_voice(self):
         source = (ROOT / "free_pipeline.py").read_text()
-        self.assertIn('"-s","128"', source)
-        self.assertIn('for word, weight in zip(words, weights)', source)
+        self.assertIn('PIPER_MODEL', source)
+        self.assertIn('atempo=0.95', source)
+        self.assertIn('word_timestamps=True', source)
+        self.assertIn('def generate_word_cues', source)
         self.assertIn('FontSize=50', source)
         self.assertIn('Outline=5', source)
 
@@ -84,6 +86,8 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("def validate_video(video: Path)", source)
         self.assertIn("master video must be 1080x1920", source)
         self.assertIn("master video must be 24 fps", source)
+        self.assertIn("story must contain 300-350 spoken words", source)
+        self.assertIn("storyboard must contain exactly 24 scene beats", source)
         self.assertIn("one_word_caption_events", source)
         self.assertIn("validate_video(video)", source)
     def test_pipeline_can_require_real_3d_without_static_fallback(self):
