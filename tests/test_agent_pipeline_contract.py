@@ -66,6 +66,14 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('FontSize=50', source)
         self.assertIn('Outline=5', source)
 
+    def test_story_bank_matches_egyptian_visual_world(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        self.assertIn("EGYPT_STORIES = [", source)
+        self.assertIn("random.choice(EGYPT_STORIES)", source)
+        self.assertGreaterEqual(source.count("The Pharaoh's Missing Shadow"), 1)
+        self.assertIn("The Door Beneath the Sphinx", source)
+        self.assertIn("The Last Lantern of the Nile", source)
+
     def test_pipeline_can_require_real_3d_without_static_fallback(self):
         source = (ROOT / "free_pipeline.py").read_text()
         compile(source, "free_pipeline.py", "exec")
