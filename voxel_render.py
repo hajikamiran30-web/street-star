@@ -329,7 +329,26 @@ def main():
         cube("portal_lintel", (0, 4.0, 4.8), (4.1, 0.5, 0.45), glow_gate)
     # Each shot gives Sami a different blocking and acting beat.
     protagonist = block_character("Sami", (0, -1.0, 0), MATS["blue"], MATS["skin"], MATS["black"])
-    pharaoh = block_character("Pharaoh", (0, 5.2, 0), MATS["red"], MATS["skin"], MATS["gold"], True)
+    beat = args.narration.lower()
+    layla = None
+    if "layla" in beat:
+        layla = block_character("Layla", (1.7, -0.5, 0), MATS["stone"], MATS["skin"], MATS["black"])
+        cube("Layla_crimson_scarf", (0, -0.29, 1.75), (0.74, 0.10, 0.2), MATS["red"], parent=layla)
+        for side in (-1, 1):
+            cube("Layla_braid", (side * 0.31, 0.18, 1.95), (0.14, 0.18, 0.72), MATS["black"], parent=layla)
+            cube("Layla_gold_cuff", (side * 0.58, -0.02, 1.0), (0.27, 0.34, 0.12), MATS["gold"], parent=layla)
+        cube("Layla_lantern", (0.68, -0.28, 0.92), (0.25, 0.25, 0.3), MATS["gold"], parent=layla)
+    pharaoh = None
+    if any(word in beat for word in ("pharaoh", "king", "crown", "mirror")):
+        pharaoh = block_character("Pharaoh", (0, 5.2, 0), MATS["red"], MATS["skin"], MATS["gold"], True)
+    if "father" in beat:
+        block_character("Father", (2.0, 2.2, 0), MATS["stone_dark"], MATS["skin"], MATS["black"])
+    if "mother" in beat:
+        mother = block_character("Mother", (-2.0, 2.2, 0), MATS["stone"], MATS["skin"], MATS["gold"])
+        cube("Mother_turquoise_necklace", (0, -0.30, 1.82), (0.42, 0.08, 0.13), MATS["blue"], parent=mother)
+    if "priest" in beat:
+        priest = block_character("High_Priest", (-2.0, 2.2, 0), MATS["red"], MATS["skin"], MATS["gold"])
+        cube("High_Priest_staff", (-0.62, -0.02, 1.4), (0.12, 0.12, 2.3), MATS["gold"], parent=priest)
     hero_moves = [
         ((-1.6, -1.2, 0), (0.0, -0.2, 0), -8, 5),
         ((1.4, -0.5, 0), (0.6, -0.3, 0), 18, -8),
