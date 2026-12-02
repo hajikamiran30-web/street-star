@@ -1,14 +1,14 @@
 # In This Town — Free Voxel Video Agent Studio
 
-Automated English-language mystery/fantasy short videos for the TikTok channel “In This Town...”.
+Automated English-language Egyptian mythology/mystery short videos for the TikTok channel “In This Town...”.
 
 ## Production pipeline
 
 The free-first GitHub Actions worker now uses Blender for real voxel/block-world 3D scenes:
 1. Story framework selects an original six-beat mystery.
 2. Scene renderer builds block characters, Egyptian temple/city geometry, statues, props, materials, lights, and a cinematic camera in Blender.
-3. Blender animates character poses, guardian statues, floating effects, and camera movement and renders H.264 scene clips.
-4. espeak-ng creates local narration; FFmpeg mixes audio, assembles scenes, and burns in yellow, black-outlined captions.
+3. Blender creates six distinct shot framings with camera moves, character blocking, Egyptian set dressing, and animated effects. It renders 480×854 source frames; FFmpeg interpolates to 24 fps and creates a 1080×1920 vertical master.
+4. espeak-ng creates slower local narration; FFmpeg mixes audio, assembles scenes, and burns in timed one-word yellow captions with a heavy black outline.
 5. The video is uploaded as a GitHub Release asset and queued to the configured TikTok channel through Buffer.
 
 The 3D render is local and does not require OpenAI, fal.ai, ElevenLabs, or Cloudinary. Blender, FFmpeg, and espeak-ng are open-source tools. GitHub-hosted Actions usage may still be subject to GitHub account limits.
@@ -64,7 +64,7 @@ The free GitHub Actions workflow is configured for 09:00 and 17:00 UTC. This cor
 - Specialist agent skill contracts and coordinator manifest: present.
 - Blender-based 3D scene renderer: present.
 - Free pipeline integration with a strict 3D requirement in GitHub Actions: present.
-- Visual quality and render performance: require inspection of the first real CI-generated video.
+- First 3D test render: successful, but visually repetitive; the current branch contains shot, story, resolution, and caption improvements that still require a fresh rendered preview.
 - Buffer/TikTok publication: separate from rendering and must be verified in Buffer.
 
 ## Imported knowledge-management skills
