@@ -70,3 +70,7 @@ The free GitHub Actions workflow is configured for 09:00 and 17:00 UTC. This cor
 ## Imported knowledge-management skills
 
 The project also includes 15 MIT-licensed portable skill prompts and three read-only agent definitions from [claude-obsidian v3.0.1](vendor/claude-obsidian/README.md). They support bounded research, evidence handling, knowledge capture, and review. This is a prompt-only import; the upstream Obsidian CLI/runtime is not installed and is not required by the TikTok video pipeline. See [the installation note](vendor/claude-obsidian/INSTALLATION.md).
+
+## Additional imported skills
+
+The project also vendors video-motion and editing guidance from [HyperFrames](vendor/hyperframes/README.md), design-review guidance from [Impeccable](vendor/impeccable/README.md), and planning/review guidance from [Claudex Loop](vendor/claudex-loop/README.md). Their skill prompts are under `skills/hyperframes-*`, `skills/impeccable/`, and `skills/claudex-*`. Original licenses are retained. The imports are prompt-level only; external renderers and cross-provider CLI runtimes are not installed. See [the package scope note](vendor/ADDITIONAL_SKILL_PACKAGES.md).
