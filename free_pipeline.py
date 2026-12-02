@@ -230,8 +230,28 @@ def stamp(t: float) -> str:
 def run_ffmpeg(args):
     subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
-def render(title: str, scenes: list[str], work: Path) -> Path:
-    clips=[]; cues=[]; cursor=0.0; audio_entries=[]
+
+def generate_word_cues(audio: Path):
+    from faster_whisper import WhisperModel
+    model_name=os.getenv("WHISPER_MODEL","small.en")
+    model=WhisperModel(model_name,device="cpu",compute_type="int8")
+    segments,_=model.transcribe(str(audio),language="en",word_timestamps=True,vad_filter=True,beam_size=5)
+    cues=[]
+    for segment in segments:
+        for word in segment.words or []:
+            token=word.word.strip()
+            if not token:
+                continue
+            start=max(0.0,float(word.start))
+            end=max(start+0.08,float(word.end))
+            cues.append((start,end,token))
+    if len(cues)<250:
+        raise RuntimeError(f"Whisper produced only {len(cues)} word timestamps; expected at least 250.")
+    return cues
+
+
+def render(title: str, scenes: list[dict], work: Path) -> Path:
+    clips=[]; audio_entries=[]
     audio_dir=work/"audio"; audio_dir.mkdir(parents=True,exist_ok=True)
     shots_dir=work/"shots"; shots_dir.mkdir(parents=True,exist_ok=True)
     render_dir=work/"render"; render_dir.mkdir(parents=True,exist_ok=True)
@@ -244,10 +264,16 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
     for i, scene in enumerate(scenes):
         narration = scene["narration"]
         image=work/f"scene_{i}.jpg"; audio=audio_dir/f"voice_{i}.wav"; clip=shots_dir/f"clip_{i}.mp4"
-        subprocess.run(["espeak-ng","-v","en-us+f3","-s","128","-p","42","-a","175","-w",str(audio),narration],check=True)
+        raw_audio=audio_dir/f"voice_{i}_raw.wav"
+        piper_model=os.getenv("PIPER_MODEL","en_US-john-medium")
+        piper_data=os.getenv("PIPER_DATA_DIR",str(ROOT/".piper"))
+        subprocess.run(["python","-m","piper","-m",piper_model,"--data-dir",piper_data,
+                        "--sentence-silence","0.12","-f",str(raw_audio),"--",narration],check=True)
+        run_ffmpeg(["ffmpeg","-y","-i",str(raw_audio),"-af","atempo=0.95,apad=pad_dur=0.10",str(audio)])
+        raw_audio.unlink(missing_ok=True)
         probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(audio)],check=True,capture_output=True,text=True)
         duration=max(2.0,float(probe.stdout.strip()))
-        audio_entries.append({"scene_index":i,"path":f"audio/voice_{i}.wav","duration_seconds":round(duration,3),"voice":"espeak-ng en-us+f3 rate 128"})
+        audio_entries.append({"scene_index":i,"path":f"audio/voice_{i}.wav","duration_seconds":round(duration,3),"voice":f"Piper {piper_model}","speech_rate":"0.95x"})
         if blender:
             script=Path(__file__).with_name("voxel_render.py")
             cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
@@ -277,17 +303,13 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
               "-t",f"{duration:.3f}","-r","24","-c:v","libx264","-preset","ultrafast","-crf","28",
               "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
         clips.append(clip)
-        # Karaoke-style one-word captions use the measured narration duration.
-        words = narration.split()
-        weights = [max(2, len(word.strip(".,!?;:\"")) + 1) for word in words]
-        total_weight = max(1, sum(weights))
-        word_cursor = cursor
-        for word, weight in zip(words, weights):
-            word_duration = duration * weight / total_weight
-            cues.append((word_cursor, word_cursor + word_duration, word))
-            word_cursor += word_duration
-        cursor += duration
-    (work/"audio_manifest.json").write_text(json.dumps({"voice":"espeak-ng en-us+f3","rate":128,"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
+
+    (work/"audio_manifest.json").write_text(json.dumps({"voice":os.getenv("PIPER_MODEL","en_US-john-medium"),"speech_rate":"0.95x","word_alignment_model":os.getenv("WHISPER_MODEL","small.en"),"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
+    audio_concat=work/"audio_concat.txt"
+    audio_concat.write_text("".join(f"file '{(audio_dir/f'voice_{i}.wav').resolve().as_posix()}'\\n" for i in range(len(scenes))),encoding="utf-8")
+    narration_audio=audio_dir/"narration.wav"
+    run_ffmpeg(["ffmpeg","-y","-f","concat","-safe","0","-i",str(audio_concat),"-c:a","pcm_s16le",str(narration_audio)])
+    cues=generate_word_cues(narration_audio)
     concat=work/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in clips))
     raw=render_dir/"raw.mp4"
