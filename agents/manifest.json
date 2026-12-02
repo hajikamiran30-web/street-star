@@ -245,5 +245,21 @@
     "fallback": "three curated Egyptian stories",
     "deduplication": "exclude recent GitHub Release titles",
     "validation": "24 contiguous five-second beats and 300-350 joined narration words"
+  },
+  "agent_team": {
+    "runtime": "agent_team.py",
+    "execution": "parallel local Ollama specialist reviews plus deterministic technical QA",
+    "reviewers": [
+      "story_editor",
+      "visual_director",
+      "motion_reviewer",
+      "audio_caption_reviewer",
+      "technical_render_qa"
+    ],
+    "release_gate": "agent_reviews/release_gate.json",
+    "publish_requires_all_reviews": true,
+    "requires_image_capable_review_for_automatic_release": true,
+    "report_directory": "agent_reviews/",
+    "preserve_master_quality": true
   }
 }
