@@ -58,7 +58,7 @@
       "id": "animation",
       "skill": "motion-director",
       "input": [
-        "assets/",
+        "scene_manifest.json",
         "storyboard.json"
       ],
       "output": [
