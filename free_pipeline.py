@@ -316,7 +316,9 @@ def validate_video(video: Path):
     if len(blocks) < 20 or one_word != len(blocks):
         failures.append("timed one-word captions are missing or malformed")
     report = {"status": "pass" if not failures else "fail", "checks": checks, "failures": failures}
-    (video.parent / "qa.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    qa_dir = video.parent / "qa"
+    qa_dir.mkdir(parents=True, exist_ok=True)
+    (qa_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if failures:
         raise RuntimeError("Video QA failed: " + "; ".join(failures))
     print("VIDEO_QA_PASS:", json.dumps(checks), flush=True)
