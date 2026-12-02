@@ -23,7 +23,7 @@
       "scene_count": 24
     },
     "captions": "Whisper small.en word timestamps, one word at a time, bold yellow with heavy black outline",
-    "narration": "Local Piper en_US-john-medium, slowed to 0.95x; no paid speech API"
+    "narration": "Local Piper en_US-john-medium slowed to 0.95x; Faster-Whisper small.en word timestamps; no paid speech API"
   },
   "stages": [
     {
@@ -237,5 +237,13 @@
     "scene_beats": 24,
     "target_seconds": 120,
     "language": "en-US"
+  },
+  "story_engine": {
+    "runtime": "Ollama local",
+    "model": "qwen2.5:1.5b",
+    "license": "Apache-2.0",
+    "fallback": "three curated Egyptian stories",
+    "deduplication": "exclude recent GitHub Release titles",
+    "validation": "24 contiguous five-second beats and 300-350 joined narration words"
   }
 }
