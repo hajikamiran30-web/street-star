@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import math
 import random
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import bpy
@@ -234,12 +236,9 @@ def main():
     frame_end = max(50, int(args.duration * scene.render.fps))
     scene.frame_start = 1
     scene.frame_end = frame_end
-    scene.render.image_settings.file_format = "FFMPEG"
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
-    scene.render.ffmpeg.ffmpeg_preset = "REALTIME"
-    scene.render.filepath = str(Path(args.output).resolve())
+    # Render PNG frames first; Blender 5.x removed the legacy FFMPEG image format.
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGB"
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.color_mode = "RGB"
@@ -274,9 +273,19 @@ def main():
     setup_lighting(scene)
     setup_camera(scene, frame_end, args.scene_index)
     scene.frame_set(1)
-    scene.render.filepath = str(Path(args.output).resolve())
-    bpy.ops.render.render(animation=True)
-    print("VOXEL_RENDER_OK", args.output, "frames", frame_end, "title", args.title)
+    output_path = Path(args.output).resolve()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="voxel_frames_") as frame_dir:
+        scene.render.filepath = str(Path(frame_dir) / "frame_")
+        bpy.ops.render.render(animation=True)
+        subprocess.run([
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-framerate", str(scene.render.fps),
+            "-i", str(Path(frame_dir) / "frame_%04d.png"),
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-pix_fmt", "yuv420p", str(output_path),
+        ], check=True)
+    print("VOXEL_RENDER_OK", str(output_path), "frames", frame_end, "title", args.title)
 
 
 if __name__ == "__main__":
