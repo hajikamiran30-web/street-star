@@ -249,17 +249,14 @@
   "agent_team": {
     "runtime": "agent_team.py",
     "execution": "parallel local Ollama specialist reviews plus deterministic technical QA",
-    "reviewers": [
-      "story_editor",
-      "visual_director",
-      "motion_reviewer",
-      "audio_caption_reviewer",
-      "technical_render_qa"
-    ],
+    "reviewers": "four parallel text reviewers, technical media QA, and actual rendered-contact-sheet vision review",
     "release_gate": "agent_reviews/release_gate.json",
     "publish_requires_all_reviews": true,
     "requires_image_capable_review_for_automatic_release": true,
     "report_directory": "agent_reviews/",
-    "preserve_master_quality": true
+    "preserve_master_quality": true,
+    "status": "partially-implemented; CI validation pending",
+    "vision_model_env": "OLLAMA_VISION_MODEL",
+    "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing"
   }
 }
