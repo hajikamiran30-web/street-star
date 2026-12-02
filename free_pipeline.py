@@ -323,7 +323,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
     run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=50,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=5,Shadow=2,Alignment=2,MarginV=130'",
       "-r","24","-c:v","libx264","-preset","veryfast","-crf","20","-c:a","copy","-movflags","+faststart",str(final)])
     contact=render_dir/"contact-sheet.jpg"
-    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/5,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x2","-frames:v","1",str(contact)])
+    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/20,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x2","-frames:v","1",str(contact)])
     return final
 
 def buffer_graphql(query: str, variables=None):
