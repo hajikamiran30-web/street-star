@@ -1,5 +1,5 @@
 ---
-name: wiki-ingest
+name: obsidian-wiki-ingest
 description: >
   Read-only ingestion worker for one already-captured source. Reads the
   assigned source and relevant vault context, then returns evidence-grounded
