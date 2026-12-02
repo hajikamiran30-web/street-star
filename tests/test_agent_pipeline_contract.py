@@ -37,19 +37,24 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("bpy.ops.render.render(animation=True)", source)
         self.assertIn('"BLENDER_EEVEE_NEXT"', source)
 
-    def test_claude_obsidian_skills_and_agents_are_registered(self):
+    def test_external_skill_packages_and_agents_are_registered(self):
         manifest = json.loads((ROOT / "agents" / "manifest.json").read_text())
-        package = manifest["external_skill_packages"][0]
-        self.assertEqual(package["version"], "3.0.1")
-        self.assertEqual(len(package["skills"]), 15)
-        self.assertEqual(len(package["agents"]), 3)
-        for name in package["skills"]:
-            with self.subTest(skill=name):
-                self.assertTrue((ROOT / "skills" / name / "SKILL.md").is_file())
-        for name in package["agents"]:
+        packages = manifest["external_skill_packages"]
+        self.assertEqual(
+            {package["name"] for package in packages},
+            {"claude-obsidian", "hyperframes", "claudex-loop", "impeccable"},
+        )
+        self.assertEqual(sum(len(package["skills"]) for package in packages), 26)
+        for package in packages:
+            with self.subTest(package=package["name"]):
+                for name in package["skills"]:
+                    skill_file = ROOT / "skills" / name / "SKILL.md"
+                    self.assertTrue(skill_file.is_file(), name)
+        obsidian = next(p for p in packages if p["name"] == "claude-obsidian")
+        self.assertEqual(len(obsidian["agents"]), 3)
+        for name in obsidian["agents"]:
             with self.subTest(agent=name):
-                self.assertTrue((ROOT / "agents" / f"{name}.md").is_file())
-
+                self.assertTrue((ROOT / "agents" / (name + ".md")).is_file())
     def test_renderer_has_distinct_shots_and_vertical_master_output(self):
         source = (ROOT / "voxel_render.py").read_text()
         self.assertIn('"target_start"', source)
