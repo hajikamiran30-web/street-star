@@ -37,6 +37,35 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("bpy.ops.render.render(animation=True)", source)
         self.assertIn('"BLENDER_EEVEE_NEXT"', source)
 
+    def test_claude_obsidian_skills_and_agents_are_registered(self):
+        manifest = json.loads((ROOT / "agents" / "manifest.json").read_text())
+        package = manifest["external_skill_packages"][0]
+        self.assertEqual(package["version"], "3.0.1")
+        self.assertEqual(len(package["skills"]), 15)
+        self.assertEqual(len(package["agents"]), 3)
+        for name in package["skills"]:
+            with self.subTest(skill=name):
+                self.assertTrue((ROOT / "skills" / name / "SKILL.md").is_file())
+        for name in package["agents"]:
+            with self.subTest(agent=name):
+                self.assertTrue((ROOT / "agents" / f"{name}.md").is_file())
+
+    def test_renderer_has_distinct_shots_and_vertical_master_output(self):
+        source = (ROOT / "voxel_render.py").read_text()
+        self.assertIn('"target_start"', source)
+        self.assertIn('"lens": 58', source)
+        self.assertIn('scene.render.resolution_x = 480', source)
+        self.assertIn('scene.render.fps = 8', source)
+        self.assertIn('minterpolate=fps=24', source)
+        self.assertIn('scale=1080:1920', source)
+
+    def test_pipeline_builds_word_level_captions_and_slower_voice(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        self.assertIn('"-s","128"', source)
+        self.assertIn('for word, weight in zip(words, weights)', source)
+        self.assertIn('FontSize=50', source)
+        self.assertIn('Outline=5', source)
+
     def test_pipeline_can_require_real_3d_without_static_fallback(self):
         source = (ROOT / "free_pipeline.py").read_text()
         compile(source, "free_pipeline.py", "exec")
