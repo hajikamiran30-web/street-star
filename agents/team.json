@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "name": "voxel-video-agent-team",
+  "coordinator": "executive-producer",
+  "runtime": "local-ollama",
+  "model_env": "OLLAMA_MODEL",
+  "free_first": true,
+  "quality_first": true,
+  "publish_requires_release_gate": true,
+  "agents": [
+    {"id":"story-editor","input":["story.json"],"output":"agent_reviews/story.json","parallel_group":"creative-review","checks":["hook","clarity","causality","originality","emotional-payoff","24-beat-contract"]},
+    {"id":"visual-director","input":["storyboard.json","scene_manifest.json"],"output":"agent_reviews/visual.json","parallel_group":"creative-review","checks":["character-continuity","shot-variety","composition","set-progression","camera-movement","prompt-conflicts"],"pixel_inspection":false},
+    {"id":"motion-continuity-reviewer","input":["storyboard.json","motion_manifest.json"],"output":"agent_reviews/motion.json","parallel_group":"creative-review","checks":["motion-variety","static-beats","continuity","transitions"],"pixel_inspection":false},
+    {"id":"audio-caption-reviewer","input":["audio_manifest.json","captions.srt"],"output":"agent_reviews/audio.json","depends_on":["audio","captions"],"checks":["speech-pacing","caption-coverage","timestamp-order","duration","safe-area-policy"]},
+    {"id":"technical-render-qa","input":["render/final.mp4","render/contact-sheet.jpg"],"output":"agent_reviews/technical.json","depends_on":["render"],"checks":["ffprobe","decode","resolution","aspect-ratio","fps","audio-stream","frame-samples","renderer-mode"]},
+    {"id":"independent-release-gate","input":["agent_reviews/*.json"],"output":"agent_reviews/release_gate.json","depends_on":["story-editor","visual-director","motion-continuity-reviewer","audio-caption-reviewer","technical-render-qa"],"checks":["all-required-reviews-complete","critical-failure-blocks-publish","manual-visual-review-gap-recorded"]}
+  ],
+  "rules": {
+    "reviewers_may_not_publish": true,
+    "missing_model_means_skipped_not_passed": true,
+    "text_only_visual_review_never_counts_as_pixel_approval": true,
+    "preserve_master_quality": true,
+    "never_claim_virality": true,
+    "buffer_queued_is_not_published": true
+  },
+  "status": "specification-only-until-executable-orchestrator-is-implemented"
+}
