@@ -360,16 +360,22 @@ def main():
     start_pos, end_pos, start_yaw, end_yaw = hero_moves[shot_id]
     animate(protagonist, 1, start_pos, frame_end, end_pos,
             (0, 0, math.radians(start_yaw)), (0, 0, math.radians(end_yaw)))
-    pharaoh.scale = (1.25, 1.25, 1.25)
-    pharaoh.keyframe_insert(data_path="scale", frame=1)
-    pharaoh.scale = (1.25, 1.25, 1.25)
-    pharaoh.keyframe_insert(data_path="scale", frame=frame_end)
+    if layla:
+        layla_start = (1.7, -0.5, 0) if shot_id % 2 == 0 else (-1.7, -0.5, 0)
+        layla_end = (0.8, -0.5, 0) if shot_id % 2 == 0 else (-0.8, -0.5, 0)
+        animate(layla, 1, layla_start, frame_end, layla_end,
+                (0, 0, math.radians(8)), (0, 0, math.radians(-8)))
+    if pharaoh:
+        pharaoh.scale = (1.25, 1.25, 1.25)
+        pharaoh.keyframe_insert(data_path="scale", frame=1)
+        pharaoh.keyframe_insert(data_path="scale", frame=frame_end)
 
     # Scene-specific magical gold motes, made as real 3D emissive cubes.
     glow = material("magic_gold", (1.0, 0.52, 0.025, 1), metallic=0.2, roughness=0.3)
     glow.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1.0, 0.32, 0.015, 1)
     glow.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1.8
-    for i in range(18):
+    if any(word in beat for word in ("flame", "mirror", "lantern", "sunlight", "glow", "magic", "blue fire")):
+      for i in range(8):
         x, y, z = rng.uniform(-3.2, 3.2), rng.uniform(-1, 5), rng.uniform(0.5, 4.5)
         mote = cube("floating_magic_mote", (x, y, z), (0.07, 0.07, 0.07), glow, 0)
         animate(mote, 1, (x, y, z - 0.25), frame_end, (x + rng.uniform(-0.25, 0.25), y, z + 0.45))
