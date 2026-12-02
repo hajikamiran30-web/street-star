@@ -1,5 +1,5 @@
 from __future__ import annotations
-import hashlib, json, os, random, shutil, subprocess, time
+import hashlib, json, os, random, re, shutil, subprocess, time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
@@ -410,10 +410,106 @@ def visual_prompt_for(beat: str, index: int):
     return prompt, motion, negative
 
 
+
+def recent_release_titles():
+    repo=os.getenv("GITHUB_REPOSITORY")
+    token=os.getenv("GH_TOKEN")
+    if not repo or not token:
+        return []
+    try:
+        response=requests.get(
+            f"https://api.github.com/repos/{repo}/releases?per_page=12",
+            headers={"Authorization":f"Bearer {token}","Accept":"application/vnd.github+json"},
+            timeout=20,
+        )
+        response.raise_for_status()
+        return [item.get("name") or item.get("tag_name","") for item in response.json() if item.get("name") or item.get("tag_name")]
+    except Exception as exc:
+        print("RECENT_RELEASE_LOOKUP_SKIPPED:", str(exc), flush=True)
+        return []
+
+
+def generate_story():
+    model=os.getenv("OLLAMA_MODEL","")
+    if not model:
+        print("OLLAMA_MODEL not set; using curated fallback story.", flush=True)
+        return random.choice(EGYPT_STORIES)
+    themes=[
+        "a forbidden mirror that shows a stolen future",
+        "three knocks that open a city beneath the Sphinx",
+        "a sacred lantern that changes the course of the Nile",
+        "a stone guardian that remembers a forgotten promise",
+        "a crown that makes the whole town forget one person",
+        "a temple door that appears only during a sandstorm",
+        "a shadow that arrives one day before its owner",
+        "a buried river that carries messages from the future",
+    ]
+    theme=random.choice(themes)
+    banned=recent_release_titles()
+    character_sheet=json.dumps(CHARACTERS,ensure_ascii=False)
+    prompt=f"""
+You are the head writer for an original US-English 3D voxel mystery short-video channel.
+Create a completely ORIGINAL Egyptian desert-city mystery. Theme seed: {theme}.
+Avoid repeating these recent video titles: {json.dumps(banned)}.
+The first spoken sentence MUST begin exactly: "In this town, nobody is allowed to..." and state a concrete rule with stakes.
+Write 300-350 spoken words, natural US English, short speakable sentences, no filler.
+Use a strong hook, establish rule and protagonist, break the rule with evidence, add a midpoint reversal, reveal a dilemma, and finish with an emotional payoff.
+Create exactly 24 scene objects, each a contiguous five-second target beat: scene 0 is 0-5, scene 1 is 5-10, continuing through scene 23 at 115-120.
+The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 300-350 words.
+Use only these consistent characters and preserve their appearance:
+{character_sheet}
+The story world is the Egyptian temple, desert city, pyramids, Nile, obelisks and underground tombs.
+Return valid JSON only, no Markdown fences, with keys:
+title, logline, target_seconds (120), story, scenes.
+Each scenes item must contain start_sec, end_sec, narration_beat. Do not include image prompts; the pipeline builds those from the character bible.
+Do not use franchise characters, copied plots, fake true-crime claims, misleading hooks, modern props, readable text, logos or watermarks.
+"""
+    url=os.getenv("OLLAMA_URL","http://127.0.0.1:11434").rstrip("/")
+    last_error="unknown model response"
+    for attempt in range(2):
+        try:
+            request_prompt=prompt if attempt==0 else prompt+f"\\nYour previous answer failed validation: {last_error}. Return a corrected complete JSON object now."
+            response=requests.post(
+                url+"/api/generate",
+                json={"model":model,"prompt":request_prompt,"format":"json","stream":False,
+                      "options":{"temperature":0.82,"top_p":0.9,"repeat_penalty":1.12,"num_ctx":8192,"num_predict":5000}},
+                timeout=(15,600),
+            )
+            response.raise_for_status()
+            raw=response.json().get("response","").strip()
+            data=json.loads(raw)
+            scene_items=data.get("scenes",[])
+            if len(scene_items)!=24:
+                raise ValueError(f"expected 24 scenes, got {len(scene_items)}")
+            lines=[]
+            for i,item in enumerate(scene_items):
+                if int(item.get("start_sec",-1))!=i*5 or int(item.get("end_sec",-1))!=(i+1)*5:
+                    raise ValueError(f"scene {i} must cover {i*5}-{(i+1)*5} seconds")
+                beat=str(item.get("narration_beat","")).strip()
+                if not beat:
+                    raise ValueError(f"scene {i} has no narration_beat")
+                lines.append(beat)
+            story_text=" ".join(lines)
+            word_count=len(re.findall(r"\\b[\\w'-]+\\b",story_text))
+            if not 300<=word_count<=350:
+                raise ValueError(f"joined narration has {word_count} words, expected 300-350")
+            if not str(data.get("title","")).strip() or not str(data.get("logline","")).strip():
+                raise ValueError("title or logline is missing")
+            print("OLLAMA_STORY_OK:",data["title"],"words",word_count,"scenes",len(lines),flush=True)
+            return {"title":data["title"].strip(),"logline":data["logline"].strip(),"scenes":lines,"story":story_text,"source":"ollama:"+model}
+        except Exception as exc:
+            last_error=str(exc)
+            print(f"OLLAMA_STORY_ATTEMPT_{attempt+1}_FAILED:",last_error,flush=True)
+    fallback=random.choice(EGYPT_STORIES)
+    print("OLLAMA_STORY_FALLBACK:",fallback["title"],flush=True)
+    return {**fallback,"story":" ".join(fallback["scenes"]),"source":"curated-fallback"}
+
+
+
 def main():
     dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"}
     if not dry_run and not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
-    selected=random.choice(EGYPT_STORIES)
+    selected=generate_story()
     title=selected["title"]
     caption=selected["logline"] + " #EgyptianMystery #3DAnimation #StoryTime"
     scene_lines=selected["scenes"]
@@ -437,7 +533,7 @@ def main():
                                  "camera_move":CAMERA_MOVES[i%len(CAMERA_MOVES)],
                                  "transition":"hard cut, continuing leftward camera current"})
     story={"title":title,"logline":selected["logline"],"target_seconds":120,"word_count":word_count,
-           "story":story_text,"language":"en","characters":CHARACTERS,"style_bible":STYLE_BIBLE,
+           "story":story_text,"language":"en","source":selected.get("source","curated-fallback"),"characters":CHARACTERS,"style_bible":STYLE_BIBLE,
            "scenes":scene_objects}
     (work/"story.json").write_text(json.dumps(story,indent=2)+"\n",encoding="utf-8")
     storyboard={"aspect_ratio":"9:16","target_seconds":120,"shots":storyboard_shots}
