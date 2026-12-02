@@ -370,6 +370,12 @@ def validate_video(video: Path):
     fps = float(rate[0]) / max(1.0, float(rate[1]))
     duration = float(metadata.get("format", {}).get("duration", 0))
     size = int(metadata.get("format", {}).get("size", 0))
+    story_path = video.parent.parent / "story.json"
+    if not story_path.is_file():
+        raise RuntimeError("Video QA failed: story.json is missing.")
+    story_data = json.loads(story_path.read_text(encoding="utf-8"))
+    word_count = len(story_data.get("story", "").split())
+    scene_count = len(story_data.get("scenes", []))
     srt = video.parent.parent / "captions.srt"
     if not srt.is_file():
         raise RuntimeError("Video QA failed: timed captions file is missing.")
@@ -384,6 +390,8 @@ def validate_video(video: Path):
         "fps": round(fps, 3),
         "duration_seconds": round(duration, 2),
         "size_bytes": size,
+        "story_words": word_count,
+        "scene_count": scene_count,
         "audio_present": True,
         "caption_events": len(blocks),
         "one_word_caption_events": one_word,
@@ -393,11 +401,15 @@ def validate_video(video: Path):
         failures.append("master video must be 1080x1920")
     if abs(fps - 24.0) > 0.1:
         failures.append("master video must be 24 fps")
-    if duration < 15 or duration > 180:
-        failures.append("duration must be between 15 and 180 seconds")
+    if duration < 100 or duration > 180:
+        failures.append("reference-style story duration must be between 100 and 180 seconds")
+    if not 300 <= word_count <= 350:
+        failures.append("story must contain 300-350 spoken words")
+    if scene_count != 24:
+        failures.append("storyboard must contain exactly 24 scene beats")
     if size < 300_000:
         failures.append("video file is unexpectedly small")
-    if len(blocks) < 20 or one_word != len(blocks):
+    if len(blocks) < 250 or one_word != len(blocks):
         failures.append("timed one-word captions are missing or malformed")
     report = {"status": "pass" if not failures else "fail", "checks": checks, "failures": failures}
     qa_dir = video.parent.parent / "qa"
