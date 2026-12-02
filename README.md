@@ -66,3 +66,7 @@ The free GitHub Actions workflow is configured for 09:00 and 17:00 UTC. This cor
 - Free pipeline integration with a strict 3D requirement in GitHub Actions: present.
 - Visual quality and render performance: require inspection of the first real CI-generated video.
 - Buffer/TikTok publication: separate from rendering and must be verified in Buffer.
+
+## Imported knowledge-management skills
+
+The project also includes 15 MIT-licensed portable skill prompts and three read-only agent definitions from [claude-obsidian v3.0.1](vendor/claude-obsidian/README.md). They support bounded research, evidence handling, knowledge capture, and review. This is a prompt-only import; the upstream Obsidian CLI/runtime is not installed and is not required by the TikTok video pipeline. See [the installation note](vendor/claude-obsidian/INSTALLATION.md).
