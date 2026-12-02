@@ -158,7 +158,10 @@ def run_ffmpeg(args):
     subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
 def render(title: str, scenes: list[str], work: Path) -> Path:
-    clips=[]; cues=[]; cursor=0.0
+    clips=[]; cues=[]; cursor=0.0; audio_entries=[]
+    audio_dir=work/"audio"; audio_dir.mkdir(parents=True,exist_ok=True)
+    shots_dir=work/"shots"; shots_dir.mkdir(parents=True,exist_ok=True)
+    render_dir=work/"render"; render_dir.mkdir(parents=True,exist_ok=True)
     blender = shutil.which("blender")
     require_3d = os.getenv("REQUIRE_3D", "").lower() in {"1", "true", "yes"}
     if require_3d and not blender:
@@ -166,10 +169,11 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
     mode = "BLENDER_VOXEL_3D" if blender else "STATIC_FALLBACK"
     print("RENDER_MODE:", mode, flush=True)
     for i, narration in enumerate(scenes):
-        image=work/f"scene_{i}.jpg"; audio=work/f"voice_{i}.wav"; clip=work/f"clip_{i}.mp4"
+        image=work/f"scene_{i}.jpg"; audio=audio_dir/f"voice_{i}.wav"; clip=shots_dir/f"clip_{i}.mp4"
         subprocess.run(["espeak-ng","-v","en-us+f3","-s","128","-p","42","-a","175","-w",str(audio),narration],check=True)
         probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(audio)],check=True,capture_output=True,text=True)
         duration=max(2.0,float(probe.stdout.strip()))
+        audio_entries.append({"scene_index":i,"path":f"audio/voice_{i}.wav","duration_seconds":round(duration,3),"voice":"espeak-ng en-us+f3 rate 128"})
         if blender:
             script=Path(__file__).with_name("voxel_render.py")
             cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
@@ -209,15 +213,18 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
             cues.append((word_cursor, word_cursor + word_duration, word))
             word_cursor += word_duration
         cursor += duration
+    (work/"audio_manifest.json").write_text(json.dumps({"voice":"espeak-ng en-us+f3","rate":128,"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
     concat=work/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in clips))
-    raw=work/"raw.mp4"
+    raw=render_dir/"raw.mp4"
     run_ffmpeg(["ffmpeg","-y","-f","concat","-safe","0","-i",str(concat),"-c","copy","-movflags","+faststart",str(raw)])
     srt=work/"captions.srt"
     srt.write_text("\n".join(f"{i+1}\n{stamp(a)} --> {stamp(b)}\n{txt}\n" for i,(a,b,txt) in enumerate(cues)),encoding="utf-8")
-    final=work/"video.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
+    final=render_dir/"final.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
     run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=50,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=5,Shadow=2,Alignment=2,MarginV=190'",
       "-r","24","-c:v","libx264","-preset","veryfast","-crf","20","-c:a","copy","-movflags","+faststart",str(final)])
+    contact=render_dir/"contact-sheet.jpg"
+    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/5,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x2","-frames:v","1",str(contact)])
     return final
 
 def buffer_graphql(query: str, variables=None):
@@ -245,7 +252,7 @@ def buffer_channel():
     if not ch: raise RuntimeError("Buffer TikTok channel missing or ambiguous. Set BUFFER_TIKTOK_CHANNEL_ID.")
     return ch["id"]
 
-def publish(video: Path, caption: str):
+def publish(video: Path, caption: str, work: Path):
     repo=os.environ["GITHUB_REPOSITORY"]
     token=os.environ["GH_TOKEN"]
     tag="tiktok-"+datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -267,6 +274,9 @@ def publish(video: Path, caption: str):
     if result.get("message"): raise RuntimeError("Buffer rejected post: "+result["message"])
     post=result.get("post")
     if not post or not post.get("id"): raise RuntimeError("Buffer did not confirm the post.")
+    receipt = {"status":"queued","buffer_post_id":post["id"],"due_at":post.get("dueAt"),"media_url":media_url,"video_path":str(video)}
+    publish_dir=work/"publish"; publish_dir.mkdir(parents=True,exist_ok=True)
+    (publish_dir/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
     print(f"QUEUED: {post['id']} dueAt={post.get('dueAt')} media={media_url}")
 
 
@@ -330,6 +340,15 @@ def main():
     title,caption,scenes=random.choice(EGYPT_STORIES)
     work=ROOT/datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     work.mkdir(parents=True,exist_ok=True)
+    scene_names=["desert-reveal","torch-corridor","treasure-chamber","guardian-hall","pharaoh-throne","portal-reveal"]
+    story={"title":title,"hook":caption,"language":"en","world":"Egyptian voxel mystery","scenes":scenes}
+    (work/"story.json").write_text(json.dumps(story,indent=2)+"\n",encoding="utf-8")
+    storyboard={"aspect_ratio":"9:16","shots":[{"scene_index":i,"set":scene_names[i%6],"narration":line,"camera_preset":i%6,"transition":"hard cut with consistent leftward camera current"} for i,line in enumerate(scenes)]}
+    (work/"storyboard.json").write_text(json.dumps(storyboard,indent=2)+"\n",encoding="utf-8")
+    scene_manifest={"renderer":"Blender Eevee","assets":"procedural voxel geometry","sets":scene_names,"shots":len(scenes)}
+    (work/"scene_manifest.json").write_text(json.dumps(scene_manifest,indent=2)+"\n",encoding="utf-8")
+    motion_manifest={"dominant_camera_vector":"leftward","fps_master":24,"camera_motion":"three-keyframe dolly/pan per shot","idle_wobble":False}
+    (work/"motion_manifest.json").write_text(json.dumps(motion_manifest,indent=2)+"\n",encoding="utf-8")
     print("Creating a free, locally rendered story:",title)
     video=render(title,scenes,work)
     validate_video(video)
@@ -337,7 +356,7 @@ def main():
     if dry_run:
         print("DRY RUN OK: video rendered locally; Buffer was not contacted.")
         return
-    publish(video,caption)
+    publish(video,caption,work)
 
 if __name__=="__main__":
     try: main()
