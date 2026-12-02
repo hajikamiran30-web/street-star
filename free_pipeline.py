@@ -289,7 +289,7 @@ def validate_video(video: Path):
     srt = video.parent / "captions.srt"
     if not srt.is_file():
         raise RuntimeError("Video QA failed: timed captions file is missing.")
-    blocks = [block for block in srt.read_text(encoding="utf-8").strip().split("\\n\\n") if block.strip()]
+    blocks = [block for block in srt.read_text(encoding="utf-8").strip().split("\n\n") if block.strip()]
     one_word = 0
     for block in blocks:
         lines = block.splitlines()
@@ -316,7 +316,7 @@ def validate_video(video: Path):
     if len(blocks) < 20 or one_word != len(blocks):
         failures.append("timed one-word captions are missing or malformed")
     report = {"status": "pass" if not failures else "fail", "checks": checks, "failures": failures}
-    (video.parent / "qa.json").write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    (video.parent / "qa.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if failures:
         raise RuntimeError("Video QA failed: " + "; ".join(failures))
     print("VIDEO_QA_PASS:", json.dumps(checks), flush=True)
