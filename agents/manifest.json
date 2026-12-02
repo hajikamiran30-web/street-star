@@ -158,6 +158,47 @@
         "obsidian-wiki-lint"
       ],
       "runtime_note": "These imported instructions are available to repository agents. The separate Obsidian vault CLI/runtime and its reference corpus are not installed by this prompt-only import."
+    },
+    {
+      "name": "hyperframes",
+      "version": "0.10.10",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "license": "Apache-2.0",
+      "installation_mode": "vendored skill prompts",
+      "skills": [
+        "hyperframes-captions-overlay",
+        "hyperframes-changelog-video",
+        "hyperframes-cut-the-curve",
+        "hyperframes-motion-doctrine",
+        "hyperframes-oversized-cursor",
+        "hyperframes-seam-craft"
+      ],
+      "runtime_note": "Prompt import only; HyperFrames Node renderer/runtime is not installed."
+    },
+    {
+      "name": "claudex-loop",
+      "version": "2.1.0",
+      "source": "https://github.com/chaseai-yt/claudex-loop",
+      "license": "MIT",
+      "installation_mode": "vendored skill prompts",
+      "skills": [
+        "claudex-loop",
+        "claudex-route",
+        "codex-build",
+        "codex-review"
+      ],
+      "runtime_note": "Prompt import only; full cross-provider workflow requires authenticated Claude and Codex CLIs."
+    },
+    {
+      "name": "impeccable",
+      "version": "4.13.0",
+      "source": "https://github.com/pbakaus/impeccable",
+      "license": "Apache-2.0",
+      "installation_mode": "vendored skill prompt with selected references",
+      "skills": [
+        "impeccable"
+      ],
+      "runtime_note": "Prompt and selected reference import only; complete Impeccable command engine and scripts are not installed."
     }
   ]
 }
