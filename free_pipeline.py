@@ -219,7 +219,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
             script=Path(__file__).with_name("voxel_render.py")
             cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
                  "--duration",f"{duration:.3f}","--scene-index",str(i),
-                 "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title,"--narration",narration]
+                 "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title,"--narration",scene.get("visual_context",narration)]
             try:
                 result=subprocess.run(cmd,check=True,capture_output=True,text=True)
             except subprocess.CalledProcessError as exc:
@@ -385,8 +385,8 @@ def validate_video(video: Path):
 
 
 
-def visual_prompt_for(beat: str, index: int):
-    lower = beat.lower()
+def visual_prompt_for(beat: str, index: int, context: str = ""):
+    lower = (beat + " " + context).lower()
     visible = [f"{name}: {description}" for name, description in CHARACTERS.items() if name.lower() in lower]
     if "priest" in lower and not any("High Priest:" in item for item in visible):
         visible.append(f"High Priest: {CHARACTERS['High Priest']}")
@@ -530,9 +530,10 @@ def main():
     scene_objects=[]
     storyboard_shots=[]
     for i, beat in enumerate(scene_lines):
-        prompt, motion, negative = visual_prompt_for(beat, i)
+        context=" ".join(scene_lines[max(0,i-1):min(len(scene_lines),i+2)])
+        prompt, motion, negative = visual_prompt_for(beat, i, context)
         scene_objects.append({"start_sec":i*5,"end_sec":(i+1)*5,"narration":beat,"narration_beat":beat,
-                              "prompt":prompt,"motion_prompt":motion,"negative_prompt":negative})
+                              "visual_context":context,"prompt":prompt,"motion_prompt":motion,"negative_prompt":negative})
         storyboard_shots.append({"scene_index":i,"start_sec":i*5,"end_sec":(i+1)*5,
                                  "set":SET_NAMES[i%len(SET_NAMES)],"narration_beat":beat,
                                  "image_prompt":prompt,"motion_prompt":motion,"negative_prompt":negative,
