@@ -164,18 +164,38 @@ def build_environment(seed, scene_index):
 
 
 def setup_camera(scene, frame_end, scene_index):
-    bpy.ops.object.camera_add(location=(0, -12.8, 5.3))
-    cam = bpy.context.object
-    cam.name = "cinematic_camera"
-    target = Vector((0, 1.0, 1.55))
-    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+    # Every beat gets a distinct cinematic shot instead of repeating one framing.
+    shots = [
+        {"start": (-8.5, -14.0, 7.0), "middle": (-6.2, -11.2, 5.8), "end": (-3.8, -9.0, 4.8),
+         "target_start": (0, 4.0, 1.8), "target_end": (0, 2.0, 2.0), "lens": 34},
+        {"start": (5.0, -10.0, 3.2), "middle": (3.4, -8.0, 3.0), "end": (1.8, -6.2, 2.8),
+         "target_start": (0, 1.5, 2.0), "target_end": (0, 1.0, 2.1), "lens": 42},
+        {"start": (-2.4, -6.0, 2.55), "middle": (-1.6, -5.3, 2.45), "end": (-0.8, -4.7, 2.4),
+         "target_start": (0, -0.5, 2.0), "target_end": (0, -0.5, 2.05), "lens": 58},
+        {"start": (8.0, -6.5, 4.4), "middle": (6.0, -4.8, 3.8), "end": (4.0, -3.2, 3.2),
+         "target_start": (0, 1.0, 1.8), "target_end": (0, 1.0, 1.9), "lens": 38},
+        {"start": (0.0, -1.0, 3.5), "middle": (0.6, -0.2, 3.25), "end": (1.2, 0.5, 3.0),
+         "target_start": (0, 5.2, 2.25), "target_end": (0, 5.2, 2.3), "lens": 52},
+        {"start": (0.0, -4.0, 10.5), "middle": (0.0, -2.0, 9.0), "end": (0.0, -0.5, 7.5),
+         "target_start": (0, 2.0, 0.0), "target_end": (0, 2.0, 0.0), "lens": 40},
+    ]
+    shot = shots[scene_index % len(shots)]
+    cam = bpy.data.objects.new("cinematic_camera", bpy.data.cameras.new("cinematic_lens"))
+    bpy.context.collection.objects.link(cam)
+    cam.data.lens = shot["lens"]
     scene.camera = cam
-    cam.data.lens = 42
-    # Depth of field is disabled for faster, stable headless rendering.
-    cam.data.dof.use_dof = False
-    animate(cam, 1, (0, -13.8, 5.4), frame_end, (0.8 if scene_index % 2 else -0.8, -10.8, 4.9))
+    middle_frame = max(2, frame_end // 2)
+    keys = [
+        (1, shot["start"], shot["target_start"]),
+        (middle_frame, shot["middle"], shot["target_start"]),
+        (frame_end, shot["end"], shot["target_end"]),
+    ]
+    for frame, location, target in keys:
+        cam.location = location
+        cam.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+        cam.keyframe_insert(data_path="location", frame=frame)
+        cam.keyframe_insert(data_path="rotation_euler", frame=frame)
     return cam
-
 
 def setup_lighting(scene):
     world = bpy.data.worlds.new("desert_twilight") if not bpy.data.worlds else bpy.data.worlds[0]
@@ -226,11 +246,11 @@ def main():
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = 8
     # Fast vertical preview settings; preserve the 9:16 composition.
-    scene.render.resolution_x = 360
-    scene.render.resolution_y = 640
+    scene.render.resolution_x = 480
+    scene.render.resolution_y = 854
     scene.render.resolution_percentage = 100
-    scene.render.fps = 12
-    frame_end = max(50, int(args.duration * scene.render.fps))
+    scene.render.fps = 8
+    frame_end = max(24, int(args.duration * scene.render.fps))
     scene.frame_start = 1
     scene.frame_end = frame_end
     # Render PNG frames first; Blender 5.x removed the legacy FFMPEG image format.
@@ -241,18 +261,57 @@ def main():
     scene.render.image_settings.color_mode = "RGB"
 
     rng = build_environment(args.seed, args.scene_index)
-    # Story beats progress through different acting poses and camera direction.
+    # Add a different story location/prop silhouette to each beat.
+    shot_id = args.scene_index % 6
+    if shot_id == 1:  # torch-lit corridor
+        for x in (-3.6, 3.6):
+            cube("corridor_wall", (x, 1.8, 2.0), (0.35, 9.0, 4.0), MATS["stone_dark"], 0)
+            for y in (-1.0, 2.0, 5.0):
+                bpy.ops.object.light_add(type="POINT", location=(x * 0.82, y, 2.7))
+                torch = bpy.context.object
+                torch.data.energy = 180
+                torch.data.color = (1.0, 0.34, 0.08)
+                torch.data.shadow_soft_size = 0.45
+    elif shot_id == 2:  # treasure chamber
+        for i in range(6):
+            x = -2.4 + (i % 3) * 2.4
+            y = 2.0 + (i // 3) * 2.0
+            cube("treasure_chest", (x, y, 0.45), (1.25, 0.85, 0.8), MATS["red"])
+            cube("treasure_gold_band", (x, y - 0.44, 0.48), (1.28, 0.06, 0.12), MATS["gold"], 0)
+            cube("gold_stack", (x, y, 1.0), (0.62, 0.5, 0.25), MATS["gold"], 0)
+    elif shot_id == 3:  # monumental guardian hall
+        for x in (-4.0, 4.0):
+            root = empty("giant_guardian", (x, 4.5, 0))
+            cube("giant_guardian_body", (0, 0, 2.0), (1.5, 1.0, 3.0), MATS["stone_dark"], parent=root)
+            cube("giant_guardian_head", (0, -0.05, 4.0), (1.35, 1.0, 1.2), MATS["stone"], parent=root)
+            cube("giant_guardian_crown", (0, 0, 4.7), (1.5, 1.1, 0.35), MATS["gold"], parent=root)
+    elif shot_id == 4:  # pharaoh's throne
+        for i in range(4):
+            cube("throne_step", (0, 5.5 + i * 0.45, 0.12 + i * 0.22),
+                 (5.0 - i * 0.55, 1.0, 0.24), MATS["gold"])
+        cube("royal_throne", (0, 7.2, 1.8), (2.0, 1.1, 3.0), MATS["red"])
+        cube("throne_back_gold", (0, 7.65, 3.0), (2.2, 0.3, 1.0), MATS["gold"])
+    elif shot_id == 5:  # glowing portal gate
+        glow_gate = material("portal_gold", (0.95, 0.35, 0.02, 1), metallic=0.25, roughness=0.25)
+        glow_gate.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1.0, 0.18, 0.01, 1)
+        glow_gate.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 2.5
+        for x in (-1.8, 1.8):
+            cube("portal_pillar", (x, 4.0, 2.4), (0.45, 0.5, 4.8), glow_gate)
+        cube("portal_lintel", (0, 4.0, 4.8), (4.1, 0.5, 0.45), glow_gate)
+    # Each shot gives Sami a different blocking and acting beat.
     protagonist = block_character("Sami", (0, -1.0, 0), MATS["blue"], MATS["skin"], MATS["black"])
     pharaoh = block_character("Pharaoh", (0, 5.2, 0), MATS["red"], MATS["skin"], MATS["gold"], True)
-    if args.scene_index % 3 == 0:
-        animate(protagonist, 1, (-1.6, -1.2, 0), frame_end, (0.0, -0.2, 0),
-                (0, 0, math.radians(-8)), (0, 0, math.radians(5)))
-    elif args.scene_index % 3 == 1:
-        animate(protagonist, 1, (0.0, -0.3, 0), frame_end, (0.0, -0.3, 0),
-                (0, 0, math.radians(-22)), (0, 0, math.radians(22)))
-    else:
-        animate(protagonist, 1, (0.0, -0.3, 0), frame_end, (0.0, -0.3, 0),
-                (0, 0, 0), (0, 0, math.radians(12)))
+    hero_moves = [
+        ((-1.6, -1.2, 0), (0.0, -0.2, 0), -8, 5),
+        ((1.4, -0.5, 0), (0.6, -0.3, 0), 18, -8),
+        ((-0.4, -0.6, 0), (0.0, -0.6, 0), -22, 22),
+        ((-1.8, 0.0, 0), (0.6, 0.0, 0), -12, 14),
+        ((1.8, 2.0, 0), (1.1, 2.3, 0), 8, -12),
+        ((0.0, -0.5, 0), (0.0, 0.8, 0), 0, 16),
+    ]
+    start_pos, end_pos, start_yaw, end_yaw = hero_moves[shot_id]
+    animate(protagonist, 1, start_pos, frame_end, end_pos,
+            (0, 0, math.radians(start_yaw)), (0, 0, math.radians(end_yaw)))
     pharaoh.scale = (1.25, 1.25, 1.25)
     pharaoh.keyframe_insert(data_path="scale", frame=1)
     pharaoh.scale = (1.25, 1.25, 1.25)
@@ -279,7 +338,9 @@ def main():
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-framerate", str(scene.render.fps),
             "-i", str(Path(frame_dir) / "frame_%04d.png"),
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920:flags=lanczos,format=yuv420p",
+            "-r", "24", "-fps_mode", "cfr",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
             "-pix_fmt", "yuv420p", str(output_path),
         ], check=True)
     print("VOXEL_RENDER_OK", str(output_path), "frames", frame_end, "title", args.title)
