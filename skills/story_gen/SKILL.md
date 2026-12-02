@@ -1,3 +1,8 @@
+---
+name: story_gen
+description: Write original 300-350 word mystery stories with 24 five-second scene beats.
+---
+
 # Skill A — story_gen
 
 You are the head writer for an original US-English “In this town…” 3D block-world mystery channel.
