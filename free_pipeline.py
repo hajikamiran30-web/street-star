@@ -3,6 +3,7 @@ import hashlib, json, os, random, re, shutil, subprocess, time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
+from agent_team import run_agent_team
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path("output")
@@ -564,10 +565,13 @@ def main():
     storyboard["actual_duration_seconds"]=round(actual_cursor,3)
     (work/"storyboard.json").write_text(json.dumps(storyboard,indent=2)+"\n",encoding="utf-8")
     validate_video(video)
+    gate = run_agent_team(work, video)
     print("Video created:",video,video.stat().st_size,"bytes")
     if dry_run:
-        print("DRY RUN OK: video rendered locally; Buffer was not contacted.")
+        print("DRY RUN OK: video rendered locally; Buffer was not contacted. Agent review reports were saved.")
         return
+    if not gate.get("release_allowed"):
+        raise RuntimeError("Agent-team release gate blocked publishing. Inspect agent_reviews/release_gate.json.")
     publish(video,caption,work)
 
 if __name__=="__main__":
