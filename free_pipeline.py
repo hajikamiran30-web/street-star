@@ -132,7 +132,7 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
     print("RENDER_MODE:", mode, flush=True)
     for i, narration in enumerate(scenes):
         image=work/f"scene_{i}.jpg"; audio=work/f"voice_{i}.wav"; clip=work/f"clip_{i}.mp4"
-        subprocess.run(["espeak-ng","-v","en-us+f3","-s","148","-p","42","-a","175","-w",str(audio),narration],check=True)
+        subprocess.run(["espeak-ng","-v","en-us+f3","-s","128","-p","42","-a","175","-w",str(audio),narration],check=True)
         probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(audio)],check=True,capture_output=True,text=True)
         duration=max(2.0,float(probe.stdout.strip()))
         if blender:
@@ -163,7 +163,17 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
               "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
               "-t",f"{duration:.3f}","-r","25","-c:v","libx264","-preset","ultrafast","-crf","28",
               "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
-        clips.append(clip); cues.append((cursor,cursor+duration,narration)); cursor+=duration
+        clips.append(clip)
+        # Karaoke-style one-word captions use the measured narration duration.
+        words = narration.split()
+        weights = [max(2, len(word.strip(".,!?;:\"")) + 1) for word in words]
+        total_weight = max(1, sum(weights))
+        word_cursor = cursor
+        for word, weight in zip(words, weights):
+            word_duration = duration * weight / total_weight
+            cues.append((word_cursor, word_cursor + word_duration, word))
+            word_cursor += word_duration
+        cursor += duration
     concat=work/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in clips))
     raw=work/"raw.mp4"
@@ -171,8 +181,8 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
     srt=work/"captions.srt"
     srt.write_text("\n".join(f"{i+1}\n{stamp(a)} --> {stamp(b)}\n{txt}\n" for i,(a,b,txt) in enumerate(cues)),encoding="utf-8")
     final=work/"video.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
-    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=17,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=150'",
-      "-c:v","libx264","-preset","ultrafast","-crf","25","-c:a","copy","-movflags","+faststart",str(final)])
+    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=50,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=5,Shadow=2,Alignment=2,MarginV=190'",
+      "-r","24","-c:v","libx264","-preset","veryfast","-crf","20","-c:a","copy","-movflags","+faststart",str(final)])
     return final
 
 def buffer_graphql(query: str, variables=None):
