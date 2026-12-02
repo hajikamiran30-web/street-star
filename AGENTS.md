@@ -18,3 +18,10 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 - Keep dry-run and local preview paths available.
 - Add deterministic tests for story/scene contracts, timing, captions, and render command construction.
 - Verify with repository-defined checks and report commands/results honestly.
+
+## Imported claude-obsidian knowledge skills
+
+- The repository vendors the 15 portable skill prompts from claude-obsidian v3.0.1 under `skills/` and three read-only agent definitions under `agents/obsidian-*.md`.
+- Use only the skills that fit the current task (for example, `think` for structured reasoning, `autoresearch` for bounded source research, and `wiki-lint`/the verifier for review).
+- This is a prompt-and-agent import only. Do not claim the upstream Obsidian CLI, vault runtime, or missing reference corpus is installed. Do not run upstream CLI commands unless the required runtime is separately present.
+- These knowledge skills do not replace the project's voxel-video production stages and do not generate or render video.
