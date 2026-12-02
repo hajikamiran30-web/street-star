@@ -493,10 +493,16 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
             word_count=len(re.findall(r"\b[\w'-]+\b",story_text))
             if not 300<=word_count<=350:
                 raise ValueError(f"joined narration has {word_count} words, expected 300-350")
-            if not str(data.get("title","")).strip() or not str(data.get("logline","")).strip():
+            if not story_text.lower().startswith("in this town, nobody is allowed to"):
+                raise ValueError("opening hook must begin with the required In this town rule")
+            title=str(data.get("title","")).strip()
+            logline=str(data.get("logline","")).strip()
+            if not title or not logline:
                 raise ValueError("title or logline is missing")
-            print("OLLAMA_STORY_OK:",data["title"],"words",word_count,"scenes",len(lines),flush=True)
-            return {"title":data["title"].strip(),"logline":data["logline"].strip(),"scenes":lines,"story":story_text,"source":"ollama:"+model}
+            if title.casefold() in {item.casefold() for item in banned}:
+                raise ValueError("title repeats a recent release")
+            print("OLLAMA_STORY_OK:",title,"words",word_count,"scenes",len(lines),flush=True)
+            return {"title":title,"logline":logline,"scenes":lines,"story":story_text,"source":"ollama:"+model}
         except Exception as exc:
             last_error=str(exc)
             print(f"OLLAMA_STORY_ATTEMPT_{attempt+1}_FAILED:",last_error,flush=True)
