@@ -79,6 +79,13 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("The Door Beneath the Sphinx", source)
         self.assertIn("The Last Lantern of the Nile", source)
 
+    def test_video_qa_gate_checks_master_and_word_captions(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        self.assertIn("def validate_video(video: Path)", source)
+        self.assertIn("master video must be 1080x1920", source)
+        self.assertIn("master video must be 24 fps", source)
+        self.assertIn("one_word_caption_events", source)
+        self.assertIn("validate_video(video)", source)
     def test_pipeline_can_require_real_3d_without_static_fallback(self):
         source = (ROOT / "free_pipeline.py").read_text()
         compile(source, "free_pipeline.py", "exec")
