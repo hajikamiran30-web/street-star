@@ -32,3 +32,10 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 - Use `skills/impeccable/SKILL.md` plus its selected `reference/` pages for typography, animation, critique, and polish. Keep captions as overlays; do not reserve a dead bottom band.
 - Use the imported `claudex-loop` and `codex-review` prompts as review checklists only. Do not claim a second-provider inspection unless another authenticated CLI actually ran.
 - These packages are imported as prompt guidance. The Blender/FFmpeg pipeline is still the executable renderer; HyperFrames, Impeccable's full command engine, and Claudex's cross-provider CLI runtime are not installed.
+
+## TikTok story and feedback loop
+
+- Every automated story must follow `skills/story_gen/SKILL.md`: 300–350 spoken words, 24 five-second beats, a clear rule/hook, midpoint reversal, dilemma, and emotional payoff.
+- Every storyboard must follow `skills/visual_prompts/SKILL.md`: vertical 9:16 prompts, repeated character identity traits, shot variety, one clear action, and negative prompts.
+- Use `skills/optimizer/SKILL.md` only after at least five comparable videos have analytics. Never invent missing TikTok metrics; change one or two creative variables at a time and keep a control.
+- The executable pipeline uses Piper `en_US-john-medium` and Faster-Whisper `small.en` locally. No paid voice or image API is required.
