@@ -166,17 +166,17 @@ def build_environment(seed, scene_index):
 def setup_camera(scene, frame_end, scene_index):
     # Every beat gets a distinct cinematic shot instead of repeating one framing.
     shots = [
-        {"start": (-8.5, -14.0, 7.0), "middle": (-6.2, -11.2, 5.8), "end": (-3.8, -9.0, 4.8),
+        {"start": (-3.8, -9.0, 4.8), "middle": (-6.2, -11.2, 5.8), "end": (-8.5, -14.0, 7.0),
          "target_start": (0, 4.0, 1.8), "target_end": (0, 2.0, 2.0), "lens": 34},
         {"start": (5.0, -10.0, 3.2), "middle": (3.4, -8.0, 3.0), "end": (1.8, -6.2, 2.8),
          "target_start": (0, 1.5, 2.0), "target_end": (0, 1.0, 2.1), "lens": 42},
-        {"start": (-2.4, -6.0, 2.55), "middle": (-1.6, -5.3, 2.45), "end": (-0.8, -4.7, 2.4),
+        {"start": (-0.8, -4.7, 2.4), "middle": (-1.6, -5.3, 2.45), "end": (-2.4, -6.0, 2.55),
          "target_start": (0, -0.5, 2.0), "target_end": (0, -0.5, 2.05), "lens": 58},
         {"start": (8.0, -6.5, 4.4), "middle": (6.0, -4.8, 3.8), "end": (4.0, -3.2, 3.2),
          "target_start": (0, 1.0, 1.8), "target_end": (0, 1.0, 1.9), "lens": 38},
-        {"start": (0.0, -1.0, 3.5), "middle": (0.6, -0.2, 3.25), "end": (1.2, 0.5, 3.0),
+        {"start": (1.2, 0.5, 3.0), "middle": (0.6, -0.2, 3.25), "end": (0.0, -1.0, 3.5),
          "target_start": (0, 5.2, 2.25), "target_end": (0, 5.2, 2.3), "lens": 52},
-        {"start": (0.0, -4.0, 10.5), "middle": (0.0, -2.0, 9.0), "end": (0.0, -0.5, 7.5),
+        {"start": (0.6, -4.0, 10.5), "middle": (0.0, -2.0, 9.0), "end": (-0.6, -0.5, 7.5),
          "target_start": (0, 2.0, 0.0), "target_end": (0, 2.0, 0.0), "lens": 40},
     ]
     shot = shots[scene_index % len(shots)]
