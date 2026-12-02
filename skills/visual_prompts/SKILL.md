@@ -1,3 +1,8 @@
+---
+name: visual_prompts
+description: Create consistent vertical 9:16 voxel visual and motion prompts for each storyboard beat.
+---
+
 # Skill B — visual_prompts
 
 Convert a supplied script/storyboard into production-ready image-to-video prompts.
