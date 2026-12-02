@@ -189,7 +189,7 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
                 print(result.stdout[-1200:],flush=True)
             if not clip.exists() or clip.stat().st_size == 0:
                 raise RuntimeError(f"Blender did not produce scene clip {i}.")
-            with_audio=work/f"clip_{i}_audio.mp4"
+            with_audio=shots_dir/f"clip_{i}_audio.mp4"
             run_ffmpeg(["ffmpeg","-y","-i",str(clip),"-i",str(audio),"-map","0:v:0","-map","1:a:0",
                 "-t",f"{duration:.3f}","-c:v","copy","-c:a","aac","-b:a","128k",
                 "-shortest","-movflags","+faststart",str(with_audio)])
@@ -296,7 +296,7 @@ def validate_video(video: Path):
     fps = float(rate[0]) / max(1.0, float(rate[1]))
     duration = float(metadata.get("format", {}).get("duration", 0))
     size = int(metadata.get("format", {}).get("size", 0))
-    srt = video.parent / "captions.srt"
+    srt = video.parent.parent / "captions.srt"
     if not srt.is_file():
         raise RuntimeError("Video QA failed: timed captions file is missing.")
     blocks = [block for block in srt.read_text(encoding="utf-8").strip().split("\n\n") if block.strip()]
@@ -326,7 +326,7 @@ def validate_video(video: Path):
     if len(blocks) < 20 or one_word != len(blocks):
         failures.append("timed one-word captions are missing or malformed")
     report = {"status": "pass" if not failures else "fail", "checks": checks, "failures": failures}
-    qa_dir = video.parent / "qa"
+    qa_dir = video.parent.parent / "qa"
     qa_dir.mkdir(parents=True, exist_ok=True)
     (qa_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if failures:
