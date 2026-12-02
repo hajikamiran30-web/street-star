@@ -200,7 +200,7 @@ def render(title: str, scenes: list[str], work: Path) -> Path:
             make_scene(image, i, int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16), title)
             run_ffmpeg(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),
               "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
-              "-t",f"{duration:.3f}","-r","25","-c:v","libx264","-preset","ultrafast","-crf","28",
+              "-t",f"{duration:.3f}","-r","24","-c:v","libx264","-preset","ultrafast","-crf","28",
               "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
         clips.append(clip)
         # Karaoke-style one-word captions use the measured narration duration.
