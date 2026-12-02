@@ -26,7 +26,7 @@
   "stages": [
     {
       "id": "story",
-      "skill": "story-architect",
+      "skill": "story_gen",
       "input": [
         "channel_brief"
       ],
@@ -36,7 +36,7 @@
     },
     {
       "id": "storyboard",
-      "skill": "voxel-storyboard",
+      "skill": "visual_prompts",
       "input": [
         "story.json"
       ],
@@ -198,6 +198,35 @@
         "impeccable"
       ],
       "runtime_note": "Prompt and selected reference import only; complete Impeccable command engine and scripts are not installed."
+    },
+    {
+      "name": "youtube-agent-skill-pack",
+      "version": "user-uploaded",
+      "source": "User-provided Library archive (uploaded 2026-12-01)",
+      "license": "Not specified in the supplied package files",
+      "installation_mode": "vendored skill prompts",
+      "skills": [
+        "story_gen",
+        "visual_prompts",
+        "optimizer"
+      ],
+      "runtime_note": "Prompts only. The original image-generation/TTS pipeline required paid provider credentials; the current renderer uses the free Blender/FFmpeg path instead."
     }
-  ]
+  ],
+  "feedback_loop": {
+    "skill": "optimizer",
+    "analytics_template": "analytics_template.csv",
+    "minimum_comparable_videos": 5,
+    "metrics": [
+      "three_second_view_rate",
+      "average_watch_seconds",
+      "average_percentage_watched",
+      "completion_rate",
+      "shares_per_1000",
+      "saves_per_1000",
+      "qualified_views",
+      "estimated_rewards_usd"
+    ],
+    "policy": "Never invent missing metrics; change only one or two creative variables per experiment; preserve a control."
+  }
 }
