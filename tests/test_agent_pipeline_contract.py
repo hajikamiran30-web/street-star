@@ -59,7 +59,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         source = (ROOT / "voxel_render.py").read_text()
         self.assertIn('"target_start"', source)
         self.assertIn('"lens": 58', source)
-        self.assertIn('scene.render.resolution_x = 360', source)
+        self.assertIn('scene.render.resolution_x = 480', source)
         self.assertIn('scene.render.fps = 4', source)
         self.assertIn('minterpolate=fps=24', source)
         self.assertIn('scale=1080:1920', source)
