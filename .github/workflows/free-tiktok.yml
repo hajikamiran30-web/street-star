@@ -11,18 +11,30 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Cache local voice and Whisper models
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/piper
+            ~/.cache/huggingface/hub
+            ~/.ollama/models
+          key: ${{ runner.os }}-models-en-john-small-en-qwen2.5-1.5b-v1
+      - name: Install local story model
+        run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Install free local tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends blender ffmpeg espeak-ng fonts-dejavu-core libegl1 libgl1 libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install Python dependencies
-        run: python -m pip install --upgrade pip requests pillow
+        run: python -m pip install --upgrade pip -r requirements.txt
+      - name: Download free neural narration voice
+        run: python -m piper.download_voices en_US-john-medium --data-dir "$RUNNER_TEMP/piper"
       - name: Check required configuration
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
@@ -34,6 +46,31 @@ jobs:
           BUFFER_ORGANIZATION_ID: ${{ secrets.BUFFER_ORGANIZATION_ID }}
           BUFFER_TIKTOK_CHANNEL_ID: ${{ secrets.BUFFER_TIKTOK_CHANNEL_ID }}
           BUFFER_SCHEDULING_TYPE: automatic
+          REQUIRE_3D: "1"
+          PIPER_MODEL: en_US-john-medium
+          PIPER_DATA_DIR: ${{ runner.temp }}/piper
+          WHISPER_MODEL: small.en
+          OLLAMA_MODEL: qwen2.5:1.5b
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python free_pipeline.py
+        run: |
+          sudo systemctl stop ollama 2>/dev/null || true
+          export OLLAMA_MODELS="$HOME/.ollama/models"
+          mkdir -p "$OLLAMA_MODELS"
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in {1..30}; do
+            curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat "$RUNNER_TEMP/ollama.log"; exit 1; }
+          ollama pull qwen2.5:1.5b
+          python free_pipeline.py
+
+      - name: Archive production run for QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-production-${{ github.run_id }}
+          path: output/**/*
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "project": "In This Town — Voxel Video Studio",
+  "execution_model": "single-coordinator, sequential stage agents; parallelism only for isolated asset renders",
+  "default_policy": {
+    "free_first": true,
+    "paid_apis_required": false,
+    "publish_requires_explicit_enable": true,
+    "dry_run_default": true,
+    "never_claim_virality": true
+  },
+  "style": {
+    "aspect_ratio": "9:16",
+    "target_resolution": "1080x1920",
+    "visual_language": "cinematic voxel/block-world 3D",
+    "caption_style": "bold yellow with heavy black outline",
+    "story_world": "Egyptian temple, desert city, pyramids, Nile mythology and ancient mystery",
+    "master_video": {
+      "resolution": "1080x1920",
+      "fps": 24,
+      "render_strategy": "Blender 480x854 at 4fps per shot, FFmpeg motion interpolation to 24fps and Lanczos upscale",
+      "target_duration_seconds": 120,
+      "scene_count": 24
+    },
+    "captions": "Whisper small.en word timestamps, one word at a time, bold yellow with heavy black outline",
+    "narration": "Local Piper en_US-john-medium slowed to 0.95x; Faster-Whisper small.en word timestamps; no paid speech API"
+  },
+  "stages": [
+    {
+      "id": "story",
+      "skill": "story_gen",
+      "input": [
+        "channel_brief"
+      ],
+      "output": [
+        "story.json"
+      ]
+    },
+    {
+      "id": "storyboard",
+      "skill": "visual_prompts",
+      "input": [
+        "story.json"
+      ],
+      "output": [
+        "storyboard.json"
+      ]
+    },
+    {
+      "id": "scene_assets",
+      "skill": "voxel-scene-builder",
+      "input": [
+        "storyboard.json"
+      ],
+      "output": [
+        "scene_manifest.json"
+      ]
+    },
+    {
+      "id": "animation",
+      "skill": "motion-director",
+      "input": [
+        "scene_manifest.json",
+        "storyboard.json"
+      ],
+      "output": [
+        "shots/",
+        "motion_manifest.json"
+      ]
+    },
+    {
+      "id": "audio",
+      "skill": "voice-and-sound",
+      "input": [
+        "story.json",
+        "storyboard.json"
+      ],
+      "output": [
+        "audio/",
+        "audio_manifest.json"
+      ]
+    },
+    {
+      "id": "captions",
+      "skill": "caption-timing",
+      "input": [
+        "audio/",
+        "story.json"
+      ],
+      "output": [
+        "captions.srt"
+      ]
+    },
+    {
+      "id": "edit",
+      "skill": "shorts-editor",
+      "input": [
+        "shots/",
+        "audio/",
+        "captions.srt"
+      ],
+      "output": [
+        "render/final.mp4",
+        "render/contact-sheet.jpg"
+      ]
+    },
+    {
+      "id": "qa",
+      "skill": "video-qa",
+      "input": [
+        "render/final.mp4",
+        "storyboard.json",
+        "captions.srt"
+      ],
+      "output": [
+        "qa/report.json"
+      ]
+    },
+    {
+      "id": "publish",
+      "skill": "buffer-publisher",
+      "input": [
+        "render/final.mp4",
+        "qa/report.json"
+      ],
+      "output": [
+        "publish/receipt.json"
+      ],
+      "optional": true
+    }
+  ],
+  "external_skill_packages": [
+    {
+      "name": "claude-obsidian",
+      "version": "3.0.1",
+      "source": "https://github.com/AgriciDaniel/claude-obsidian",
+      "license": "MIT",
+      "installation_mode": "vendored skill prompts and agent definitions",
+      "skills": [
+        "autoresearch",
+        "canvas",
+        "defuddle",
+        "obsidian-bases",
+        "obsidian-markdown",
+        "save",
+        "think",
+        "wiki-cli",
+        "wiki-fold",
+        "wiki-ingest",
+        "wiki-lint",
+        "wiki-mode",
+        "wiki-query",
+        "wiki-retrieve",
+        "wiki"
+      ],
+      "agents": [
+        "obsidian-verifier",
+        "obsidian-wiki-ingest",
+        "obsidian-wiki-lint"
+      ],
+      "runtime_note": "These imported instructions are available to repository agents. The separate Obsidian vault CLI/runtime and its reference corpus are not installed by this prompt-only import."
+    },
+    {
+      "name": "hyperframes",
+      "version": "0.10.10",
+      "source": "https://github.com/heygen-com/hyperframes",
+      "license": "Apache-2.0",
+      "installation_mode": "vendored skill prompts",
+      "skills": [
+        "hyperframes-captions-overlay",
+        "hyperframes-changelog-video",
+        "hyperframes-cut-the-curve",
+        "hyperframes-motion-doctrine",
+        "hyperframes-oversized-cursor",
+        "hyperframes-seam-craft"
+      ],
+      "runtime_note": "Prompt import only; HyperFrames Node renderer/runtime is not installed."
+    },
+    {
+      "name": "claudex-loop",
+      "version": "2.1.0",
+      "source": "https://github.com/chaseai-yt/claudex-loop",
+      "license": "MIT",
+      "installation_mode": "vendored skill prompts",
+      "skills": [
+        "claudex-loop",
+        "claudex-route",
+        "codex-build",
+        "codex-review"
+      ],
+      "runtime_note": "Prompt import only; full cross-provider workflow requires authenticated Claude and Codex CLIs."
+    },
+    {
+      "name": "impeccable",
+      "version": "4.13.0",
+      "source": "https://github.com/pbakaus/impeccable",
+      "license": "Apache-2.0",
+      "installation_mode": "vendored skill prompt with selected references",
+      "skills": [
+        "impeccable"
+      ],
+      "runtime_note": "Prompt and selected reference import only; complete Impeccable command engine and scripts are not installed."
+    },
+    {
+      "name": "youtube-agent-skill-pack",
+      "version": "user-uploaded",
+      "source": "User-provided Library archive (uploaded 2026-12-01)",
+      "license": "Not specified in the supplied package files",
+      "installation_mode": "vendored skill prompts",
+      "skills": [
+        "story_gen",
+        "visual_prompts",
+        "optimizer"
+      ],
+      "runtime_note": "Prompts only. The original image-generation/TTS pipeline required paid provider credentials; the current renderer uses the free Blender/FFmpeg path instead."
+    }
+  ],
+  "feedback_loop": {
+    "skill": "optimizer",
+    "analytics_template": "analytics_template.csv",
+    "minimum_comparable_videos": 5,
+    "metrics": [
+      "three_second_view_rate",
+      "average_watch_seconds",
+      "average_percentage_watched",
+      "completion_rate",
+      "shares_per_1000",
+      "saves_per_1000",
+      "qualified_views",
+      "estimated_rewards_usd"
+    ],
+    "policy": "Never invent missing metrics; change only one or two creative variables per experiment; preserve a control."
+  },
+  "story_contract": {
+    "spoken_words_min": 300,
+    "spoken_words_max": 350,
+    "scene_beats": 24,
+    "target_seconds": 120,
+    "language": "en-US"
+  },
+  "story_engine": {
+    "runtime": "Ollama local",
+    "model": "qwen2.5:1.5b",
+    "license": "Apache-2.0",
+    "fallback": "three curated Egyptian stories",
+    "deduplication": "exclude recent GitHub Release titles",
+    "validation": "24 contiguous five-second beats and 300-350 joined narration words"
+  }
+}

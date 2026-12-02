@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class AgentPipelineContractTests(unittest.TestCase):
+    def test_manifest_has_ordered_production_stages(self):
+        manifest = json.loads((ROOT / "agents" / "manifest.json").read_text())
+        stage_ids = [stage["id"] for stage in manifest["stages"]]
+        self.assertEqual(
+            stage_ids,
+            ["story", "storyboard", "scene_assets", "animation", "audio",
+             "captions", "edit", "qa", "publish"],
+        )
+        self.assertTrue(manifest["stages"][-1]["optional"])
+        self.assertTrue(manifest["default_policy"]["free_first"])
+
+    def test_every_manifest_skill_exists(self):
+        manifest = json.loads((ROOT / "agents" / "manifest.json").read_text())
+        for stage in manifest["stages"]:
+            skill_file = ROOT / "skills" / stage["skill"] / "SKILL.md"
+            with self.subTest(skill=stage["skill"]):
+                self.assertTrue(skill_file.is_file())
+                self.assertIn("name:", skill_file.read_text())
+
+    def test_blender_renderer_uses_real_geometry_and_animation(self):
+        source = (ROOT / "voxel_render.py").read_text()
+        compile(source, "voxel_render.py", "exec")
+        self.assertIn("import bpy", source)
+        self.assertIn("primitive_cube_add", source)
+        self.assertIn("keyframe_insert", source)
+        self.assertIn("bpy.ops.render.render(animation=True)", source)
+        self.assertIn('"BLENDER_EEVEE_NEXT"', source)
+
+    def test_external_skill_packages_and_agents_are_registered(self):
+        manifest = json.loads((ROOT / "agents" / "manifest.json").read_text())
+        packages = manifest["external_skill_packages"]
+        self.assertEqual(
+            {package["name"] for package in packages},
+            {"claude-obsidian", "hyperframes", "claudex-loop", "impeccable", "youtube-agent-skill-pack"},
+        )
+        self.assertEqual(sum(len(package["skills"]) for package in packages), 29)
+        for package in packages:
+            with self.subTest(package=package["name"]):
+                for name in package["skills"]:
+                    skill_file = ROOT / "skills" / name / "SKILL.md"
+                    self.assertTrue(skill_file.is_file(), name)
+        obsidian = next(p for p in packages if p["name"] == "claude-obsidian")
+        self.assertEqual(len(obsidian["agents"]), 3)
+        for name in obsidian["agents"]:
+            with self.subTest(agent=name):
+                self.assertTrue((ROOT / "agents" / (name + ".md")).is_file())
+    def test_renderer_has_distinct_shots_and_vertical_master_output(self):
+        source = (ROOT / "voxel_render.py").read_text()
+        self.assertIn('"target_start"', source)
+        self.assertIn('"lens": 58', source)
+        self.assertIn('scene.render.resolution_x = 480', source)
+        self.assertIn('scene.render.fps = 4', source)
+        self.assertIn('minterpolate=fps=24', source)
+        self.assertIn('scale=1080:1920', source)
+
+    def test_pipeline_builds_word_level_captions_and_slower_voice(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        self.assertIn('PIPER_MODEL', source)
+        self.assertIn('atempo=0.95', source)
+        self.assertIn('word_timestamps=True', source)
+        self.assertIn('def generate_word_cues', source)
+        self.assertIn('FontSize=50', source)
+        self.assertIn('Outline=5', source)
+
+    def test_story_bank_matches_egyptian_visual_world(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        self.assertIn("EGYPT_STORIES = [", source)
+        self.assertIn("random.choice(EGYPT_STORIES)", source)
+        self.assertGreaterEqual(source.count("The Pharaoh's Mirror"), 1)
+        self.assertIn("The Door Beneath the Sphinx", source)
+        self.assertIn('"target_seconds":120', source)
+        self.assertIn('if len(scene_lines) != 24', source)
+        self.assertIn("The Last Lantern of the Nile", source)
+
+    def test_video_qa_gate_checks_master_and_word_captions(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        self.assertIn("def validate_video(video: Path)", source)
+        self.assertIn("master video must be 1080x1920", source)
+        self.assertIn("master video must be 24 fps", source)
+        self.assertIn("story must contain 300-350 spoken words", source)
+        self.assertIn("storyboard must contain exactly 24 scene beats", source)
+        self.assertIn("one_word_caption_events", source)
+        self.assertIn("validate_video(video)", source)
+    def test_pipeline_can_require_real_3d_without_static_fallback(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        compile(source, "free_pipeline.py", "exec")
+        self.assertIn('os.getenv("REQUIRE_3D"', source)
+        self.assertIn("RENDER_MODE:", source)
+        self.assertIn("static image fallback is not permitted", source.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
