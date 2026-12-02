@@ -179,7 +179,15 @@ def setup_camera(scene, frame_end, scene_index):
         {"start": (0.6, -4.0, 10.5), "middle": (0.0, -2.0, 9.0), "end": (-0.6, -0.5, 7.5),
          "target_start": (0, 2.0, 0.0), "target_end": (0, 2.0, 0.0), "lens": 40},
     ]
-    shot = shots[scene_index % len(shots)]
+    shot = dict(shots[scene_index % len(shots)])
+    cycle = scene_index // len(shots)
+    distance_scale = [1.0, 0.82, 1.08, 0.93][cycle % 4]
+    lens_scale = [1.0, 1.12, 0.92, 1.18][cycle % 4]
+    for location_key, target_key in (("start", "target_start"), ("middle", "target_start"), ("end", "target_end")):
+        target = Vector(shot[target_key])
+        location = Vector(shot[location_key])
+        shot[location_key] = tuple(target + (location - target) * distance_scale)
+    shot["lens"] *= lens_scale
     cam = bpy.data.objects.new("cinematic_camera", bpy.data.cameras.new("cinematic_lens"))
     bpy.context.collection.objects.link(cam)
     cam.data.lens = shot["lens"]
@@ -225,6 +233,7 @@ def main():
     parser.add_argument("--scene-index", type=int, default=0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--title", default="The Lost Pharaoh")
+    parser.add_argument("--narration", default="")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
     bpy.ops.object.select_all(action="SELECT")
@@ -245,12 +254,12 @@ def main():
         raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = 8
-    # Fast vertical preview settings; preserve the 9:16 composition.
-    scene.render.resolution_x = 480
-    scene.render.resolution_y = 854
+    # Render a lightweight 3D source; FFmpeg interpolates to 24 fps and upscales the master.
+    scene.render.resolution_x = 360
+    scene.render.resolution_y = 640
     scene.render.resolution_percentage = 100
-    scene.render.fps = 8
-    frame_end = max(24, int(args.duration * scene.render.fps))
+    scene.render.fps = 4
+    frame_end = max(12, int(args.duration * scene.render.fps))
     scene.frame_start = 1
     scene.frame_end = frame_end
     # Render PNG frames first; Blender 5.x removed the legacy FFMPEG image format.
