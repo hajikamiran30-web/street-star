@@ -77,8 +77,10 @@ class AgentPipelineContractTests(unittest.TestCase):
         source = (ROOT / "free_pipeline.py").read_text()
         self.assertIn("EGYPT_STORIES = [", source)
         self.assertIn("random.choice(EGYPT_STORIES)", source)
-        self.assertGreaterEqual(source.count("The Pharaoh's Missing Shadow"), 1)
+        self.assertGreaterEqual(source.count("The Pharaoh's Mirror"), 1)
         self.assertIn("The Door Beneath the Sphinx", source)
+        self.assertIn('"target_seconds":120', source)
+        self.assertIn('if len(scene_lines) != 24', source)
         self.assertIn("The Last Lantern of the Nile", source)
 
     def test_video_qa_gate_checks_master_and_word_captions(self):
