@@ -68,6 +68,41 @@ STORIES = [
   "The siren began. Every person outside looked up — except the clerk, who saw something looking down through the mail slot."])
 ]
 
+
+# The 3D channel's story bank is deliberately matched to the Egyptian voxel world.
+EGYPT_STORIES = [
+    ("The Pharaoh's Missing Shadow",
+     "A young temple guard discovers that the Pharaoh's shadow has escaped its tomb — and is searching for a new king.",
+     [
+      "At sunset, every statue in the desert temple cast a shadow. Every statue except the Pharaoh.",
+      "Sami, the youngest guard, saw a dark figure slip between the golden columns. It moved without a body.",
+      "The figure led him beneath the pyramid, where a sealed stone door opened at the sound of his name.",
+      "Inside, the Pharaoh's statue turned its head. A crown floated above an empty throne, glowing like a second sun.",
+      "The shadow reached for Sami. Then he understood: it was not hunting him. It was trying to warn him.",
+      "The crown belonged to no living king. When Sami touched it, the Pharaoh's eyes opened — and his shadow smiled."
+     ]),
+    ("The Door Beneath the Sphinx",
+     "A hidden door beneath the Sphinx opens once every thousand years, and this time it knows Sami's name.",
+     [
+      "For a thousand years, no one could move the smallest stone beneath the Sphinx.",
+      "Then Sami heard a heartbeat coming from inside the statue — slow, deep, and impossibly close.",
+      "A golden crack appeared between the paws. Behind it, stairs descended into a chamber filled with blue fire.",
+      "On the wall, Sami found six carvings. Each showed the same city, but one building disappeared in every picture.",
+      "The final carving showed Sami standing before the Sphinx. Behind him, the desert sky was completely black.",
+      "The stone door slammed shut. A voice from the darkness whispered: 'You opened it from the wrong side.'"
+     ]),
+    ("The Last Lantern of the Nile",
+     "When the sacred lantern goes dark, the river begins flowing backwards and an ancient army wakes beneath the sand.",
+     [
+      "Every night, one lantern burns beside the Nile. The old priests say it keeps the desert asleep.",
+      "On the night Sami was chosen as its keeper, the flame turned blue and the river stopped moving.",
+      "Across the water, buried statues began rising from the sand, one by one, facing the temple.",
+      "Sami carried the lantern through the market as every doorway locked and every bell rang by itself.",
+      "At the river gate, a stone warrior reached for the flame. Sami saw his own face carved into its shield.",
+      "He raised the lantern. The army bowed — not to the light, but to the name written inside its glass: Sami."
+     ])
+]
+
 def font(size: int):
     for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
               "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"):
@@ -237,7 +272,7 @@ def publish(video: Path, caption: str):
 def main():
     dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"}
     if not dry_run and not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
-    title,caption,scenes=random.choice(STORIES)
+    title,caption,scenes=random.choice(EGYPT_STORIES)
     work=ROOT/datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     work.mkdir(parents=True,exist_ok=True)
     print("Creating a free, locally rendered story:",title)
