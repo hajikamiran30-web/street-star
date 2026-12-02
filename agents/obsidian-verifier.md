@@ -1,5 +1,5 @@
 ---
-name: verifier
+name: obsidian-verifier
 description: >
   Fresh-context, read-only verifier for a proposed claude-obsidian change or
   release. Inspects the requested staged diff, unstaged worktree, explicit
