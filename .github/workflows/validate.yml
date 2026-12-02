@@ -20,18 +20,7 @@ jobs:
             ~/.ollama/models
           key: ${{ runner.os }}-models-en-john-small-en-qwen2.5-1.5b-v1
       - name: Install local story model
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          sudo systemctl stop ollama 2>/dev/null || true
-          export OLLAMA_MODELS="$HOME/.ollama/models"
-          mkdir -p "$OLLAMA_MODELS"
-          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
-          for i in {1..30}; do
-            curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break
-            sleep 2
-          done
-          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat "$RUNNER_TEMP/ollama.log"; exit 1; }
-          ollama pull qwen2.5:1.5b
+        run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Install free local tools
         run: |
           sudo apt-get update
@@ -55,7 +44,18 @@ jobs:
           PIPER_DATA_DIR: ${{ runner.temp }}/piper
           WHISPER_MODEL: small.en
           OLLAMA_MODEL: qwen2.5:1.5b
-        run: python free_pipeline.py
+        run: |
+          sudo systemctl stop ollama 2>/dev/null || true
+          export OLLAMA_MODELS="$HOME/.ollama/models"
+          mkdir -p "$OLLAMA_MODELS"
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in {1..30}; do
+            curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat "$RUNNER_TEMP/ollama.log"; exit 1; }
+          ollama pull qwen2.5:1.5b
+          python free_pipeline.py
       - name: Upload rendered sample video
         if: success()
         uses: actions/upload-artifact@v4
