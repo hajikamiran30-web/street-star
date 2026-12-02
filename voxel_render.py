@@ -217,8 +217,16 @@ def main():
         MATS[name] = material(name, color)
 
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 16
+    engine_items = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items
+    available_engines = {item.identifier for item in engine_items}
+    if "BLENDER_EEVEE_NEXT" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    elif "BLENDER_EEVEE" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE"
+    else:
+        raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
+    if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = 16
     scene.render.resolution_x = 540
     scene.render.resolution_y = 960
     scene.render.resolution_percentage = 100
