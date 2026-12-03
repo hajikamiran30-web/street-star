@@ -59,7 +59,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         source = (ROOT / "voxel_render.py").read_text()
         self.assertIn('"target_start"', source)
         self.assertIn('"lens": 58', source)
-        self.assertIn('scene.render.resolution_x = 720', source)
+        self.assertIn('scene.render.resolution_x = 900', source)
         self.assertIn('scene.render.fps = 8', source)
         self.assertIn('minterpolate=fps=24', source)
         self.assertIn('scale=1080:1920', source)
@@ -70,7 +70,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('atempo=0.95', source)
         self.assertIn('word_timestamps=True', source)
         self.assertIn('def generate_word_cues', source)
-        self.assertIn('FontSize=50', source)
+        self.assertIn('FontSize=58', source)
         self.assertIn('Outline=5', source)
 
     def test_story_bank_matches_egyptian_visual_world(self):
