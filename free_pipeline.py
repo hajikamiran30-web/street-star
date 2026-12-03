@@ -235,8 +235,14 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
       "-r","24","-c:v","libx264","-preset",master_preset,"-crf",master_crf,"-c:a","copy","-movflags","+faststart",str(final)])
     contact=render_dir/"contact-sheet.jpg"
     run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/5,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x4","-frames:v","1",str(contact)])
+    duration_probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
+        "-of","default=noprint_wrappers=1:nokey=1",str(final)],check=True,capture_output=True,text=True)
+    master_duration=float(duration_probe.stdout.strip())
+    keyframe_times=(("hook",min(0.5,master_duration/4)),
+                    ("middle",master_duration/2),
+                    ("ending",max(0.0,master_duration-0.5)))
     keyframe_paths=[]
-    for label, second in (("hook", 0.5), ("middle", 30.0), ("ending", 58.0)):
+    for label, second in keyframe_times:
         still=render_dir/f"{label}.png"
         run_ffmpeg(["ffmpeg","-y","-ss",str(second),"-i",str(final),"-frames:v","1","-q:v","2",str(still)])
         keyframe_paths.append(still)
