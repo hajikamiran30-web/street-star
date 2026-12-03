@@ -383,11 +383,22 @@ def recent_release_titles():
         return []
 
 
+def choose_fallback_story(banned_titles):
+    banned = {str(title).casefold() for title in banned_titles}
+    available = [story for story in EGYPT_STORIES if story["title"].casefold() not in banned]
+    return random.choice(available or EGYPT_STORIES)
+
+
+def publishing_enabled():
+    return os.getenv("ENABLE_PUBLISH", "").strip().lower() in {"1", "true", "yes"}
+
+
 def generate_story():
     model=os.getenv("OLLAMA_MODEL","")
+    banned=recent_release_titles()
     if not model:
         print("OLLAMA_MODEL not set; using curated fallback story.", flush=True)
-        return random.choice(EGYPT_STORIES)
+        return choose_fallback_story(banned)
     themes=[
         "a forbidden mirror that shows a stolen future",
         "three knocks that open a city beneath the Sphinx",
@@ -399,7 +410,6 @@ def generate_story():
         "a buried river that carries messages from the future",
     ]
     theme=random.choice(themes)
-    banned=recent_release_titles()
     character_sheet=json.dumps(CHARACTERS,ensure_ascii=False)
     prompt=f"""
 You are the head writer for an original US-English 3D voxel mystery short-video channel.
@@ -460,14 +470,14 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
         except Exception as exc:
             last_error=str(exc)
             print(f"OLLAMA_STORY_ATTEMPT_{attempt+1}_FAILED:",last_error,flush=True)
-    fallback=random.choice(EGYPT_STORIES)
+    fallback=choose_fallback_story(banned)
     print("OLLAMA_STORY_FALLBACK:",fallback["title"],flush=True)
     return {**fallback,"story":" ".join(fallback["scenes"]),"source":"curated-fallback"}
 
 
 
 def main():
-    dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"}
+    dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"} or not publishing_enabled()
     if not dry_run and not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
     selected=generate_story()
     title=selected["title"]
