@@ -527,6 +527,9 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
 
 def main():
     dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"} or not publishing_enabled()
+    selected_profile=os.getenv("VIDEO_RENDER_PROFILE","production").strip().lower()
+    if not dry_run and selected_profile != "production":
+        raise RuntimeError("Publishing requires VIDEO_RENDER_PROFILE=production; preview renders cannot be published.")
     if not dry_run and not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
     selected=generate_story()
     title=selected["title"]
