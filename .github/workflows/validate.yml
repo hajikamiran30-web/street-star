@@ -1,7 +1,7 @@
 name: Validate free video pipeline
 on:
   push:
-    branches: [main]
+    branches: [main, feature/fluid-character-animation]
   pull_request:
     branches: [main]
   workflow_dispatch:
