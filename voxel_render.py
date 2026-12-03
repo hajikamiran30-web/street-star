@@ -279,11 +279,19 @@ def main():
         scene.render.engine = "BLENDER_EEVEE"
     else:
         raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
+    profiles = {
+        "preview": {"width": 540, "height": 960, "samples": 8, "crf": "20", "preset": "veryfast"},
+        "production": {"width": 900, "height": 1600, "samples": 48, "crf": "16", "preset": "slow"},
+    }
+    profile_name = os.getenv("VIDEO_RENDER_PROFILE", "production").strip().lower()
+    if profile_name not in profiles:
+        raise RuntimeError(f"Unknown VIDEO_RENDER_PROFILE: {profile_name}")
+    profile = profiles[profile_name]
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 8
-    # Render native 24 fps with a CI-feasible vertical source; upscale after rendering.
-    scene.render.resolution_x = 540
-    scene.render.resolution_y = 960
+        scene.eevee.taa_render_samples = profile["samples"]
+    # Production renders 900x1600 at 48 Eevee samples, native 24 fps.
+    scene.render.resolution_x = profile["width"]
+    scene.render.resolution_y = profile["height"]
     scene.render.resolution_percentage = 100
     scene.render.fps = 24
     frame_end = max(12, int(args.duration * scene.render.fps))
@@ -429,10 +437,12 @@ def main():
             "-i", str(Path(frame_dir) / "frame_%04d.png"),
             "-vf", "scale=1080:1920:flags=lanczos,unsharp=5:5:0.35:3:3:0.15,format=yuv420p",
             "-r", "24", "-fps_mode", "cfr",
-            "-c:v", "libx264", "-preset", "slow", "-crf", "17",
+            "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"],
             "-pix_fmt", "yuv420p", str(output_path),
         ], check=True)
-    print("VOXEL_RENDER_OK", str(output_path), "frames", frame_end, "title", args.title)
+    print("VOXEL_RENDER_OK", str(output_path), "frames", frame_end, "profile", profile_name,
+          "source", f'{profile["width"]}x{profile["height"]}', "samples", profile["samples"],
+          "title", args.title)
 
 
 if __name__ == "__main__":
