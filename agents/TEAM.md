@@ -6,7 +6,7 @@ Use a coordinator plus specialist AI reviewers to improve production quality and
 ## Roles
 
 1. **Executive Producer / Coordinator** — `agent_team.py` owns the run, starts independent reviewers concurrently, merges reports, and applies the release gate. Never edits the final video directly.
-2. **Story Editor** — reviews `story.json` for the first-second hook, clarity, causality, originality, emotional payoff, word count, and the 24-beat structure. Returns actionable, scene-indexed notes.
+2. **Story Editor** — reviews `story.json` for the first-second hook, clarity, causality, originality, emotional payoff, word count, and the 12-beat structure. Returns actionable, scene-indexed notes.
 3. **Visual Director** — reviews `storyboard.json` and `scene_manifest.json` for character continuity, shot variety, composition, set progression, camera movement, and prompt conflicts. It reviews plans, not rendered pixels.
 4. **Motion & Continuity Reviewer** — checks the motion manifest and shot sequence for repetitive moves, static beats, continuity breaks, and transitions. Pixel-level motion verification remains a separate video/frame inspection.
 5. **Audio & Caption Reviewer** — checks narration/audio metadata and subtitle timing for pacing, coverage, duration, and readability constraints. It must not claim to hear audio unless audio was actually decoded/listened to.
