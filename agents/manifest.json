@@ -18,7 +18,7 @@
     "master_video": {
       "resolution": "1080x1920",
       "fps": 24,
-      "render_strategy": "Blender 720x1280 at 8fps per shot, FFmpeg motion interpolation to 24fps and Lanczos upscale",
+      "render_strategy": "Blender 900x1600 at 8fps, 48 Eevee samples per shot, FFmpeg motion interpolation to 24fps and Lanczos upscale",
       "target_duration_seconds": 60,
       "scene_count": 12
     },
