@@ -77,4 +77,4 @@ The project also vendors video-motion and editing guidance from [HyperFrames](ve
 
 ## Story format
 
-The channel follows the uploaded `story_gen` and `visual_prompts` contracts: 130–155 spoken words, 12 five-second storyboard beats, consistent character sheets, vertical 9:16 shot prompts, and an emotional payoff. The actual narration duration is measured after TTS and written back into the storyboard.
+The channel follows the uploaded `story_gen` and `visual_prompts` contracts: 105–155 spoken words, 12 five-second storyboard beats, consistent character sheets, vertical 9:16 shot prompts, and an emotional payoff. The actual narration duration is measured after TTS and written back into the storyboard.
