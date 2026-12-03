@@ -30,6 +30,12 @@ The repository contains a coordinator and specialist skill instructions in `skil
 
 The executable Blender renderer is `voxel_render.py`; it creates actual 3D geometry and animated scene clips. The production integration is in `free_pipeline.py`.
 
+## Video quality profiles
+
+- Scheduled production: Blender Eevee at 900×1600 source resolution, 48 samples, native 24fps; final H.264 master 1080×1920 at CRF16 / slow preset.
+- Pull-request validation: 540×960 / 8 samples for a quick smoke test only. A preview is not a production deliverable.
+- The release gate checks the encoded MP4, full decode, a 12-shot contact sheet, and hook/middle/ending keyframes. The actual high-quality production render still needs a fresh visual inspection.
+
 ## Requirements and local development
 
 Python 3.12+, Blender (Eevee Next), FFmpeg, espeak-ng, and DejaVu fonts.
