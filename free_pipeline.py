@@ -306,7 +306,7 @@ def publish(video: Path, caption: str, work: Path):
 
 
 def validate_video(video: Path):
-    subprocess.run(["bash", str(ROOT / "scripts" / "probe-mp4.sh"),
+    subprocess.run(["bash", str(Path(__file__).resolve().parent / "scripts" / "probe-mp4.sh"),
                     str(video), "1080x1920", "24"], check=True, capture_output=True, text=True)
     probe = subprocess.run([
         "ffprobe", "-v", "error", "-show_entries",
