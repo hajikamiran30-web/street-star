@@ -202,49 +202,55 @@ def run_agent_team(work: Path, video: Path) -> dict:
     reports_dir.mkdir(parents=True, exist_ok=True)
     reports = {}
 
-    if not model:
-        for role in ROLES:
-            reports[role] = {
-                "agent": role, "status": "skipped", "critical_issues": [],
-                "warnings": ["OLLAMA_MODEL is not configured; no AI review was performed."],
-            }
-    else:
-        def run_one(role):
-            spec = ROLES[role]
-            return role, _review(role, spec, _load_inputs(work, spec["files"]), model, url)
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="video-agent") as pool:
-            futures = {pool.submit(run_one, role): role for role in ROLES}
-            for future in concurrent.futures.as_completed(futures):
-                role = futures[future]
-                try:
-                    _, report = future.result()
-                except Exception as exc:
-                    report = {
-                        "agent": role, "status": "skipped", "critical_issues": [],
-                        "warnings": [f"Reviewer unavailable or invalid response: {type(exc).__name__}: {exc}"],
-                    }
-                reports[role] = report
-
-    reports["technical_render_qa"] = _technical_report(video, work)
     vision_model = os.getenv("OLLAMA_VISION_MODEL", "").strip()
-    if vision_model:
-        try:
-            reports["rendered_visual_inspector"] = _vision_review(work, vision_model, url)
-        except Exception as exc:
+
+    def run_text(role):
+        spec = ROLES[role]
+        return role, _review(role, spec, _load_inputs(work, spec["files"]), model, url)
+
+    def run_vision():
+        return _vision_review(work, vision_model, url)
+
+    # Submit all four text specialists and the image inspector together.
+    # Ollama may internally queue work according to available memory, but no
+    # reviewer is deliberately held back until the other review stage finishes.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5, thread_name_prefix="video-agent") as pool:
+        futures = {}
+        if model:
+            for role in ROLES:
+                futures[pool.submit(run_text, role)] = role
+        else:
+            for role in ROLES:
+                reports[role] = {
+                    "agent": role, "status": "skipped", "critical_issues": [],
+                    "warnings": ["OLLAMA_MODEL is not configured; no AI review was performed."],
+                }
+        if vision_model:
+            futures[pool.submit(run_vision)] = "rendered_visual_inspector"
+        else:
             reports["rendered_visual_inspector"] = {
                 "agent": "rendered_visual_inspector", "status": "skipped",
                 "critical_issues": [],
-                "warnings": [f"Vision inspection failed: {type(exc).__name__}: {exc}"],
+                "warnings": ["OLLAMA_VISION_MODEL is not configured; rendered frames were not visually inspected."],
                 "pixel_inspection": False,
             }
-    else:
-        reports["rendered_visual_inspector"] = {
-            "agent": "rendered_visual_inspector", "status": "skipped",
-            "critical_issues": [],
-            "warnings": ["OLLAMA_VISION_MODEL is not configured; rendered frames were not visually inspected."],
-            "pixel_inspection": False,
-        }
+
+        for future in concurrent.futures.as_completed(futures):
+            role = futures[future]
+            try:
+                result = future.result()
+                if role == "rendered_visual_inspector":
+                    reports[role] = result
+                else:
+                    _, reports[role] = result
+            except Exception as exc:
+                reports[role] = {
+                    "agent": role, "status": "skipped", "critical_issues": [],
+                    "warnings": [f"Reviewer unavailable or invalid response: {type(exc).__name__}: {exc}"],
+                    **({"pixel_inspection": False} if role == "rendered_visual_inspector" else {}),
+                }
+
+    reports["technical_render_qa"] = _technical_report(video, work)
     for role, report in reports.items():
         (reports_dir / f"{role}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
