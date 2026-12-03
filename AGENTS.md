@@ -44,8 +44,8 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 
 ## Executable AI review team
 
-- `agent_team.py` runs the story, visual-plan, motion, and audio/caption specialist reviews concurrently through the configured local Ollama model after rendering.
+- `agent_team.py` runs four text specialists and the image-capable rendered-contact-sheet inspector concurrently through the configured local Ollama models after rendering.
 - The technical reviewer independently runs ffprobe and a full FFmpeg decode, then checks master dimensions, fps, duration, audio, captions, and contact-sheet presence.
 - Each reviewer writes an isolated JSON report under `output/<run>/agent_reviews/`; the coordinator writes `release_gate.json`.
-- Production publishing is blocked unless every required review completes without critical findings and `OLLAMA_VISION_MODEL` is configured. The current text-only reviewers cannot approve actual rendered pixels. Do not bypass this gate merely to make the schedule run.
-- Reviewers run in parallel to shorten feedback; do not lower master resolution, frame rate, or scene quality to accelerate review.
+- Production publishing is blocked unless every required review completes without critical findings and `OLLAMA_VISION_MODEL` is configured. The text-only reviewers cannot approve actual rendered pixels; only the image-capable reviewer can do that. Do not bypass this gate merely to make the schedule run.
+- All five AI review tasks are submitted concurrently; Ollama may queue inference based on available memory. Do not claim a reviewer ran unless its report exists. Do not lower frame rate or bypass the visual release gate.
