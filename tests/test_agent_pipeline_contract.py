@@ -57,10 +57,10 @@ class AgentPipelineContractTests(unittest.TestCase):
                 self.assertTrue((ROOT / "agents" / (name + ".md")).is_file())
     def test_renderer_has_distinct_shots_and_vertical_master_output(self):
         source = (ROOT / "voxel_render.py").read_text()
-        self.assertIn('"target_start"', source)
-        self.assertIn('"lens": 58', source)
-        self.assertIn('scene.render.resolution_x = 480', source)
-        self.assertIn('scene.render.fps = 4', source)
+        self.assertIn('Portrait-safe camera blocking', source)
+        self.assertIn('target = Vector((0.0, 0.35, 1.55))', source)
+        self.assertIn('scene.render.resolution_x = 900', source)
+        self.assertIn('scene.render.fps = 8', source)
         self.assertIn('minterpolate=fps=24', source)
         self.assertIn('scale=1080:1920', source)
 
@@ -70,26 +70,47 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('atempo=0.95', source)
         self.assertIn('word_timestamps=True', source)
         self.assertIn('def generate_word_cues', source)
-        self.assertIn('FontSize=50', source)
-        self.assertIn('Outline=5', source)
+        self.assertIn('FontSize=58', source)
+        self.assertIn('Outline=6', source)
+        self.assertIn('fps=1/5', source)
+        self.assertIn('tile=3x4', source)
 
     def test_story_bank_matches_egyptian_visual_world(self):
         source = (ROOT / "free_pipeline.py").read_text()
         self.assertIn("EGYPT_STORIES = [", source)
         self.assertIn("random.choice(EGYPT_STORIES)", source)
-        self.assertGreaterEqual(source.count("The Pharaoh's Mirror"), 1)
-        self.assertIn("The Door Beneath the Sphinx", source)
-        self.assertIn('"target_seconds":120', source)
-        self.assertIn('if len(scene_lines) != 24', source)
-        self.assertIn("The Last Lantern of the Nile", source)
+        self.assertGreaterEqual(source.count("The Pharaoh's Last Reflection"), 1)
+        self.assertIn("The City Beneath the Sphinx", source)
+        self.assertIn('"target_seconds":60', source)
+        self.assertIn('if len(scene_lines) != 12', source)
+        self.assertIn("The Lantern That Remembered", source)
+
+    def test_fallback_stories_satisfy_sixty_second_contract(self):
+        import ast
+        source = (ROOT / "free_pipeline.py").read_text()
+        tree = ast.parse(source)
+        node = next(item for item in tree.body if isinstance(item, ast.Assign)
+                    and any(isinstance(target, ast.Name) and target.id == "EGYPT_STORIES"
+                            for target in item.targets))
+        stories = ast.literal_eval(node.value)
+        self.assertEqual(len(stories), 3)
+        for story in stories:
+            with self.subTest(title=story["title"]):
+                self.assertEqual(len(story["scenes"]), 12)
+                text = " ".join(story["scenes"])
+                self.assertGreaterEqual(len(text.split()), 105)
+                self.assertLessEqual(len(text.split()), 155)
+                self.assertTrue(text.lower().startswith(
+                    "in this town, nobody is allowed to"
+                ))
 
     def test_video_qa_gate_checks_master_and_word_captions(self):
         source = (ROOT / "free_pipeline.py").read_text()
         self.assertIn("def validate_video(video: Path)", source)
         self.assertIn("master video must be 1080x1920", source)
         self.assertIn("master video must be 24 fps", source)
-        self.assertIn("story must contain 300-350 spoken words", source)
-        self.assertIn("storyboard must contain exactly 24 scene beats", source)
+        self.assertIn("story must contain 105-155 spoken words", source)
+        self.assertIn("storyboard must contain exactly 12 scene beats", source)
         self.assertIn("one_word_caption_events", source)
         self.assertIn("validate_video(video)", source)
     def test_pipeline_can_require_real_3d_without_static_fallback(self):

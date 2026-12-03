@@ -21,7 +21,7 @@ jobs:
             ${{ runner.temp }}/piper
             ~/.cache/huggingface/hub
             ~/.ollama/models
-          key: ${{ runner.os }}-models-en-john-small-en-qwen2.5-1.5b-v1
+          key: ${{ runner.os }}-models-en-john-small-en-qwen2.5-1.5b-qwen2.5vl-3b-v2
       - name: Install local story model
         run: curl -fsSL https://ollama.com/install.sh | sh
       - name: Install free local tools
@@ -51,6 +51,7 @@ jobs:
           PIPER_DATA_DIR: ${{ runner.temp }}/piper
           WHISPER_MODEL: small.en
           OLLAMA_MODEL: qwen2.5:1.5b
+          OLLAMA_VISION_MODEL: qwen2.5vl:3b
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
@@ -64,6 +65,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat "$RUNNER_TEMP/ollama.log"; exit 1; }
           ollama pull qwen2.5:1.5b
+          ollama pull qwen2.5vl:3b
           python free_pipeline.py
 
       - name: Archive production run for QA

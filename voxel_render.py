@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 PALETTE = {
@@ -61,8 +61,10 @@ def cube(name, location, scale, mat, bevel=0.035, parent=None):
         mod.width = bevel
         mod.segments = 1
     if parent:
+        # Geometry coordinates are character-local. Preserve root-relative transforms.
         obj.parent = parent
-        obj.matrix_parent_inverse = parent.matrix_world.inverted()
+        obj.matrix_parent_inverse = Matrix.Identity(4)
+        obj.location = location
     return obj
 
 
@@ -105,8 +107,11 @@ def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
         leg = cube(name + "_leg", (side * 0.22, 0, 0.48), (0.28, 0.42, 0.78), MATS["stone_dark"], parent=root)
         cube(name + "_boot", (side * 0.22, -0.09, 0.12), (0.34, 0.56, 0.22), MATS["black"], parent=root)
     if is_pharaoh:
-        cube(name + "_crown", (0, 0.02, 2.73), (0.8, 0.68, 0.48), MATS["gold"], parent=root)
-        cube(name + "_crown_front", (0, -0.35, 2.61), (0.62, 0.08, 0.16), MATS["red"], parent=root)
+        # Stable black-and-gold nemes silhouette and white royal robe in every shot.
+        cube(name + "_crown", (0, 0.02, 2.73), (0.8, 0.68, 0.48), MATS["black"], parent=root)
+        cube(name + "_crown_front", (0, -0.35, 2.61), (0.66, 0.08, 0.16), MATS["gold"], parent=root)
+        for side in (-1, 1):
+            cube(name + "_nemes_flap", (side * 0.34, 0.02, 2.18), (0.18, 0.66, 0.66), MATS["gold"], parent=root)
         cube(name + "_collar", (0, -0.265, 1.82), (0.76, 0.08, 0.24), MATS["gold"], parent=root)
     else:
         cube(name + "_scarf", (0, -0.255, 1.75), (0.7, 0.08, 0.16), MATS["gold"], parent=root)
@@ -164,29 +169,20 @@ def build_environment(seed, scene_index):
 
 
 def setup_camera(scene, frame_end, scene_index):
-    # Every beat gets a distinct cinematic shot instead of repeating one framing.
+    # Portrait-safe camera blocking: every move keeps the character group inside a
+    # conservative center frame instead of aiming at distant scenery and cropping heads.
+    target = Vector((0.0, 0.35, 1.55))
     shots = [
-        {"start": (-3.8, -9.0, 4.8), "middle": (-6.2, -11.2, 5.8), "end": (-8.5, -14.0, 7.0),
-         "target_start": (0, 4.0, 1.8), "target_end": (0, 2.0, 2.0), "lens": 34},
-        {"start": (5.0, -10.0, 3.2), "middle": (3.4, -8.0, 3.0), "end": (1.8, -6.2, 2.8),
-         "target_start": (0, 1.5, 2.0), "target_end": (0, 1.0, 2.1), "lens": 42},
-        {"start": (-0.8, -4.7, 2.4), "middle": (-1.6, -5.3, 2.45), "end": (-2.4, -6.0, 2.55),
-         "target_start": (0, -0.5, 2.0), "target_end": (0, -0.5, 2.05), "lens": 58},
-        {"start": (8.0, -6.5, 4.4), "middle": (6.0, -4.8, 3.8), "end": (4.0, -3.2, 3.2),
-         "target_start": (0, 1.0, 1.8), "target_end": (0, 1.0, 1.9), "lens": 38},
-        {"start": (1.2, 0.5, 3.0), "middle": (0.6, -0.2, 3.25), "end": (0.0, -1.0, 3.5),
-         "target_start": (0, 5.2, 2.25), "target_end": (0, 5.2, 2.3), "lens": 52},
-        {"start": (0.6, -4.0, 10.5), "middle": (0.0, -2.0, 9.0), "end": (-0.6, -0.5, 7.5),
-         "target_start": (0, 2.0, 0.0), "target_end": (0, 2.0, 0.0), "lens": 40},
+        {"start": (-3.4, -11.5, 4.6), "middle": (-2.8, -10.8, 4.25), "end": (-2.1, -10.0, 3.9), "lens": 48},
+        {"start": (3.8, -12.0, 4.2), "middle": (3.0, -11.2, 3.9), "end": (2.3, -10.4, 3.6), "lens": 50},
+        {"start": (-1.0, -9.5, 3.0), "middle": (-0.3, -9.0, 3.1), "end": (0.5, -8.7, 3.2), "lens": 55},
+        {"start": (4.2, -10.8, 5.0), "middle": (3.3, -10.0, 4.55), "end": (2.4, -9.2, 4.1), "lens": 46},
+        {"start": (-4.0, -12.5, 3.7), "middle": (-3.2, -11.6, 3.5), "end": (-2.4, -10.8, 3.3), "lens": 52},
+        {"start": (0.4, -13.0, 6.0), "middle": (0.2, -11.8, 5.0), "end": (0.0, -10.8, 4.2), "lens": 48},
     ]
     shot = dict(shots[scene_index % len(shots)])
     cycle = scene_index // len(shots)
-    distance_scale = [1.0, 0.82, 1.08, 0.93][cycle % 4]
-    lens_scale = [1.0, 1.12, 0.92, 1.18][cycle % 4]
-    for location_key, target_key in (("start", "target_start"), ("middle", "target_start"), ("end", "target_end")):
-        target = Vector(shot[target_key])
-        location = Vector(shot[location_key])
-        shot[location_key] = tuple(target + (location - target) * distance_scale)
+    lens_scale = [1.0, 0.96, 1.04, 0.98][cycle % 4]
     shot["lens"] *= lens_scale
     cam = bpy.data.objects.new("cinematic_camera", bpy.data.cameras.new("cinematic_lens"))
     bpy.context.collection.objects.link(cam)
@@ -194,13 +190,13 @@ def setup_camera(scene, frame_end, scene_index):
     scene.camera = cam
     middle_frame = max(2, frame_end // 2)
     keys = [
-        (1, shot["start"], shot["target_start"]),
-        (middle_frame, shot["middle"], shot["target_start"]),
-        (frame_end, shot["end"], shot["target_end"]),
+        (1, shot["start"]),
+        (middle_frame, shot["middle"]),
+        (frame_end, shot["end"]),
     ]
-    for frame, location, target in keys:
+    for frame, location in keys:
         cam.location = location
-        cam.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+        cam.rotation_euler = (target - Vector(location)).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert(data_path="location", frame=frame)
         cam.keyframe_insert(data_path="rotation_euler", frame=frame)
     return cam
@@ -213,14 +209,14 @@ def setup_lighting(scene):
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.45
     bpy.ops.object.light_add(type="AREA", location=(-7, -5, 11))
     key = bpy.context.object
-    key.data.energy = 1700
+    key.data.energy = 2200
     key.data.shape = "DISK"
-    key.data.size = 8
+    key.data.size = 7
     key.data.color = (1.0, 0.68, 0.38)
     key.rotation_euler = (math.radians(25), 0, math.radians(-25))
     bpy.ops.object.light_add(type="AREA", location=(6, 4, 8))
     rim = bpy.context.object
-    rim.data.energy = 1100
+    rim.data.energy = 1400
     rim.data.size = 6
     rim.data.color = (0.15, 0.48, 1.0)
     rim.rotation_euler = (math.radians(20), 0, math.radians(155))
@@ -253,12 +249,12 @@ def main():
     else:
         raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 8
-    # Render a lightweight 3D source; FFmpeg interpolates to 24 fps and upscales the master.
-    scene.render.resolution_x = 480
-    scene.render.resolution_y = 854
+        scene.eevee.taa_render_samples = 48
+    # Render a higher-detail 3D source; motion interpolation is applied only after the native 8 fps render.
+    scene.render.resolution_x = 900
+    scene.render.resolution_y = 1600
     scene.render.resolution_percentage = 100
-    scene.render.fps = 4
+    scene.render.fps = 8
     frame_end = max(12, int(args.duration * scene.render.fps))
     scene.frame_start = 1
     scene.frame_end = frame_end
@@ -267,6 +263,7 @@ def main():
     scene.render.image_settings.color_mode = "RGB"
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "AgX"
+    scene.render.image_settings.compression = 15
     scene.render.image_settings.color_mode = "RGB"
 
     rng = build_environment(args.seed, args.scene_index)
@@ -328,7 +325,7 @@ def main():
             cube("portal_pillar", (x, 4.0, 2.4), (0.45, 0.5, 4.8), glow_gate)
         cube("portal_lintel", (0, 4.0, 4.8), (4.1, 0.5, 0.45), glow_gate)
     # Each shot gives Sami a different blocking and acting beat.
-    protagonist = block_character("Sami", (0, -1.0, 0), MATS["blue"], MATS["skin"], MATS["black"])
+    protagonist = block_character("Sami", (0, -1.0, 0), MATS["turquoise"], MATS["skin"], MATS["black"])
     beat = args.narration.lower()
     layla = None
     if "layla" in beat:
@@ -340,7 +337,7 @@ def main():
         cube("Layla_lantern", (0.68, -0.28, 0.92), (0.25, 0.25, 0.3), MATS["gold"], parent=layla)
     pharaoh = None
     if any(word in beat for word in ("pharaoh", "king", "crown", "mirror")):
-        pharaoh = block_character("Pharaoh", (0, 5.2, 0), MATS["red"], MATS["skin"], MATS["gold"], True)
+        pharaoh = block_character("Pharaoh", (0, 2.0, 0), MATS["white"], MATS["skin"], MATS["gold"], True)
     if "father" in beat:
         block_character("Father", (2.0, 2.2, 0), MATS["stone_dark"], MATS["skin"], MATS["black"])
     if "guard" in beat:
@@ -394,9 +391,9 @@ def main():
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-framerate", str(scene.render.fps),
             "-i", str(Path(frame_dir) / "frame_%04d.png"),
-            "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920:flags=lanczos,format=yuv420p",
+            "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920:flags=lanczos,unsharp=5:5:0.35:3:3:0.15,format=yuv420p",
             "-r", "24", "-fps_mode", "cfr",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+            "-c:v", "libx264", "-preset", "slow", "-crf", "17",
             "-pix_fmt", "yuv420p", str(output_path),
         ], check=True)
     print("VOXEL_RENDER_OK", str(output_path), "frames", frame_end, "title", args.title)

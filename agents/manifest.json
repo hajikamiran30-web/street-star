@@ -18,9 +18,9 @@
     "master_video": {
       "resolution": "1080x1920",
       "fps": 24,
-      "render_strategy": "Blender 480x854 at 4fps per shot, FFmpeg motion interpolation to 24fps and Lanczos upscale",
-      "target_duration_seconds": 120,
-      "scene_count": 24
+      "render_strategy": "Blender 900x1600 at 8fps, 48 Eevee samples per shot, FFmpeg motion interpolation to 24fps and Lanczos upscale",
+      "target_duration_seconds": 60,
+      "scene_count": 12
     },
     "captions": "Whisper small.en word timestamps, one word at a time, bold yellow with heavy black outline",
     "narration": "Local Piper en_US-john-medium slowed to 0.95x; Faster-Whisper small.en word timestamps; no paid speech API"
@@ -232,10 +232,10 @@
     "policy": "Never invent missing metrics; change only one or two creative variables per experiment; preserve a control."
   },
   "story_contract": {
-    "spoken_words_min": 300,
-    "spoken_words_max": 350,
-    "scene_beats": 24,
-    "target_seconds": 120,
+    "spoken_words_min": 105,
+    "spoken_words_max": 155,
+    "scene_beats": 12,
+    "target_seconds": 60,
     "language": "en-US"
   },
   "story_engine": {
@@ -244,6 +244,19 @@
     "license": "Apache-2.0",
     "fallback": "three curated Egyptian stories",
     "deduplication": "exclude recent GitHub Release titles",
-    "validation": "24 contiguous five-second beats and 300-350 joined narration words"
+    "validation": "12 contiguous five-second beats and 105-155 joined narration words"
+  },
+  "agent_team": {
+    "runtime": "agent_team.py",
+    "execution": "parallel local Ollama specialist reviews plus deterministic technical QA",
+    "reviewers": "four parallel text reviewers, technical media QA, and actual rendered-contact-sheet vision review",
+    "release_gate": "agent_reviews/release_gate.json",
+    "publish_requires_all_reviews": true,
+    "requires_image_capable_review_for_automatic_release": true,
+    "report_directory": "agent_reviews/",
+    "preserve_master_quality": true,
+    "status": "partially-implemented; CI validation pending",
+    "vision_model_env": "OLLAMA_VISION_MODEL",
+    "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing"
   }
 }

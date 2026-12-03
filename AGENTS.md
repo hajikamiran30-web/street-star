@@ -35,9 +35,17 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 
 ## TikTok story and feedback loop
 
-- Every automated story must follow `skills/story_gen/SKILL.md`: 300–350 spoken words, 24 five-second beats, a clear rule/hook, midpoint reversal, dilemma, and emotional payoff.
+- Every automated story must follow `skills/story_gen/SKILL.md`: 105–155 spoken words, 12 five-second beats, a clear rule/hook, midpoint reversal, dilemma, and emotional payoff.
 - Every storyboard must follow `skills/visual_prompts/SKILL.md`: vertical 9:16 prompts, repeated character identity traits, shot variety, one clear action, and negative prompts.
 - Use `skills/optimizer/SKILL.md` only after at least five comparable videos have analytics. Never invent missing TikTok metrics; change one or two creative variables at a time and keep a control.
 - The executable pipeline uses Piper `en_US-john-medium` and Faster-Whisper `small.en` locally. No paid voice or image API is required.
 
-- For fresh automated scripts, use the local Ollama `qwen2.5:1.5b` model through `generate_story()`; validate the exact 24-beat/300–350-word contract and avoid recent GitHub Release titles. The three curated stories are only a logged fallback if local generation fails.
+- For fresh automated scripts, use the local Ollama `qwen2.5:1.5b` model through `generate_story()`; validate the exact 12-beat/105–155-word contract and avoid recent GitHub Release titles. The three curated stories are only a logged fallback if local generation fails.
+
+## Executable AI review team
+
+- `agent_team.py` runs the story, visual-plan, motion, and audio/caption specialist reviews concurrently through the configured local Ollama model after rendering.
+- The technical reviewer independently runs ffprobe and a full FFmpeg decode, then checks master dimensions, fps, duration, audio, captions, and contact-sheet presence.
+- Each reviewer writes an isolated JSON report under `output/<run>/agent_reviews/`; the coordinator writes `release_gate.json`.
+- Production publishing is blocked unless every required review completes without critical findings and `OLLAMA_VISION_MODEL` is configured. The current text-only reviewers cannot approve actual rendered pixels. Do not bypass this gate merely to make the schedule run.
+- Reviewers run in parallel to shorten feedback; do not lower master resolution, frame rate, or scene quality to accelerate review.

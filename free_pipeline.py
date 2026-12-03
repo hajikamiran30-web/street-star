@@ -3,6 +3,7 @@ import hashlib, json, os, random, re, shutil, subprocess, time
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
+from agent_team import run_agent_team
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path("output")
@@ -25,98 +26,49 @@ CAMERA_MOVES = ["slow leftward dolly with a gentle push-in","leftward side-track
 SET_NAMES = ["desert-reveal","torch-corridor","mirror-temple","guardian-hall","treasure-chamber","throne-portal"]
 
 EGYPT_STORIES = [
-  {
-    "title": "The Pharaoh's Mirror",
-    "logline": "A forbidden mirror shows tomorrow's betrayal — and the only way to save Layla may erase Sami's future.",
-    "scenes": [
-      "In this town, nobody is allowed to look into the Pharaoh's mirror after sunset.",
-      "The last person who did disappeared, and every memory of him vanished before sunrise.",
-      "Sami guarded the temple gate, but his little sister Layla never followed rules.",
-      "One evening, she found a bronze handprint glowing beneath the mirror's dusty frame.",
-      "At midnight, the mirror showed the palace courtyard exactly as it looked tomorrow.",
-      "Layla leaned closer, and a second Sami appeared behind her, older and terrified.",
-      "He mouthed three words: Do not trust me, then vanished in blue fire.",
-      "Sami pulled her away, but the mirror swallowed their reflections instead of their bodies.",
-      "By morning, Layla remembered everything, while the entire town forgot Sami existed.",
-      "Only the Pharaoh's blind stone guardian still bowed when Sami walked past.",
-      "It led him beneath the pyramid, through a corridor filled with frozen shadows.",
-      "Each shadow belonged to someone erased from the town's memory beneath the city.",
-      "At the end, Sami found Layla standing beside a golden throne, perfectly still.",
-      "The Pharaoh stepped from the mirror, wearing Sami's face and Layla's voice.",
-      "He explained the mirror did not steal people; it stole their possible futures.",
-      "Tomorrow's Sami had escaped, but every stolen future kept the Pharaoh alive.",
-      "Sami could shatter the mirror, but then Layla's future would disappear forever.",
-      "Layla touched his scarab necklace and whispered their mother's forgotten lullaby.",
-      "The mirror cracked, showing a thousand versions of Sami choosing to leave her.",
-      "He finally understood: the Pharaoh was made from every promise broken.",
-      "Sami offered his own future, not Layla's, and stepped into the glass.",
-      "The mirror burst into sunlight, and the forgotten shadows returned to their owners.",
-      "Layla woke beside the temple gate, remembering her brother and hearing his laughter.",
-      "At sunset, the mirror reflected only empty sand — until Sami blinked."
-    ]
-  },
-  {
-    "title": "The Door Beneath the Sphinx",
-    "logline": "Three knocks open a hidden city beneath the Nile, where Sami discovers the truth about his missing father.",
-    "scenes": [
-      "In this town, nobody is allowed to knock on the Sphinx after dark.",
-      "Three knocks wake something beneath the sand, and the river runs backward.",
-      "Sami heard the first knock coming from inside his father's empty workshop.",
-      "His sister Layla found a stone key warm enough to melt ice.",
-      "At midnight, the Sphinx opened one eye and whispered Sami's childhood nickname.",
-      "The statue's paw lifted, revealing narrow stairs descending beneath the river.",
-      "Every step showed a carving of the town, with one house missing.",
-      "Sami recognized his own home, then watched its carved windows turn black from the inside.",
-      "Layla begged him to turn back, but the river had stopped flowing without warning.",
-      "Below the riverbed, they found an underground city lit by blue lanterns.",
-      "Its people wore their faces, but none of them cast shadows.",
-      "An old guard called Sami the keeper who had abandoned them a thousand years ago.",
-      "He showed Sami a crown sealed inside a glass sarcophagus, pulsing like a heartbeat.",
-      "The crown belonged to the first child who ever asked the Sphinx a question.",
-      "Sami remembered his father saying the Sphinx only answered honest questions.",
-      "He asked why the town had forgotten the people below.",
-      "The guard said the surface was built to hide one terrible answer.",
-      "Layla touched the glass, and the sarcophagus showed their father alive inside.",
-      "The Sphinx had not trapped the city; it had been holding back the desert.",
-      "If Sami freed his father, the river would flood every street above.",
-      "Layla found a second key hidden in the crown's hollow center.",
-      "Together they opened the gate, releasing the river into its ancient channel.",
-      "Their father returned, but the Sphinx closed its eye forever, sealing the underground city.",
-      "That night, three knocks came from beneath Sami's bed, and the floor answered."
-    ]
-  },
-  {
-    "title": "The Last Lantern of the Nile",
-    "logline": "When a sacred flame reveals a city beneath the river, Sami must choose between his town and his missing mother.",
-    "scenes": [
-      "In this town, nobody is allowed to let the sacred lantern go dark.",
-      "If its flame dies, the Nile forgets its path and the desert wakes.",
-      "Sami was chosen as keeper, though he had never lit a single candle.",
-      "His sister Layla laughed, until the lantern whispered her name in their mother's voice.",
-      "A blue flame appeared, and every shadow in the market faced east.",
-      "Across the river, buried statues began rising from the sand.",
-      "Their stone eyes followed the lantern, not the people carrying it.",
-      "The high priest ordered Sami to lock the flame inside the temple.",
-      "But the lantern showed him a second river flowing beneath the first.",
-      "In its water, he saw a city where the dead were still awake beneath blue stars.",
-      "One figure looked exactly like their mother, who had vanished years before.",
-      "Layla reached for the image, and the water turned to glass.",
-      "Their mother tapped twice, then pointed toward the western obelisk beyond the market.",
-      "Beneath it, Sami found an ancient map carved into black stone at the edge.",
-      "The map showed the lantern was not protecting the town from the desert.",
-      "It was keeping the river's true guardian asleep beneath the temple.",
-      "The priest confessed he had stolen the flame to keep the guardian dreaming.",
-      "Without the flame, the guardian would wake and reclaim the river.",
-      "Sami had to choose: save the town or bring his mother home.",
-      "Layla placed her hand beside his, and the lantern burned white.",
-      "The guardian rose, but bowed when it saw the scarab on Sami's chest.",
-      "Their mother stepped from the water, carrying the missing half of the scarab.",
-      "The river changed course, circling the town instead of swallowing it, for the first time.",
-      "And every night since, the lantern burns brighter when someone remembers her."
-    ]
-  }
+  {"title":"The Pharaoh's Last Reflection","logline":"A mirror predicts Layla's disappearance, but Sami discovers it is showing the Pharaoh's stolen future.","scenes":[
+    "In this town, nobody is allowed to look into the Pharaoh's mirror after sunset.",
+    "When Layla breaks the rule, her reflection whispers a warning.",
+    "Tomorrow's palace appears in the glass, burning beneath a blue moon.",
+    "An older Sami begs them not to trust the king.",
+    "By sunrise, everyone forgets Sami, except a blind stone guardian.",
+    "It leads him beneath the pyramid to a hall of frozen shadows.",
+    "There, Layla stands beside a throne, wearing the Pharaoh's golden crown.",
+    "The king steps from the mirror with Sami's face.",
+    "He has stolen possible futures to keep himself alive.",
+    "Sami can shatter the glass, but Layla may vanish too.",
+    "He gives up his own future, and the mirror explodes in sunlight.",
+    "The town remembers him again, but his reflection still blinks late."
+  ]},
+  {"title":"The City Beneath the Sphinx","logline":"Three knocks reveal a hidden city and a choice that could save Sami's father or flood his home.","scenes":[
+    "In this town, nobody is allowed to knock on the Sphinx after dark.",
+    "Three knocks make the Nile flow backwards beneath the moon.",
+    "A stone key appears in Sami's father's abandoned workshop.",
+    "The Sphinx opens one eye and whispers Sami's childhood name.",
+    "Its paw reveals stairs descending beneath the riverbed.",
+    "Below, a forgotten city glows with blue lanterns.",
+    "Its shadowless people call Sami the keeper who abandoned them.",
+    "A glass tomb reveals his missing father, still alive.",
+    "The Sphinx has been holding back a desert flood.",
+    "Freeing his father could drown every street above.",
+    "Sami and Layla turn the ancient key together.",
+    "The river returns to its channel, but the Sphinx closes its eye."
+  ]},
+  {"title":"The Lantern That Remembered","logline":"A sacred lantern leads two siblings to their missing mother and awakens the guardian beneath the Nile.","scenes":[
+    "In this town, nobody is allowed to let the sacred lantern go dark.",
+    "Its blue flame whispers Layla's name in their mother's voice.",
+    "Across the Nile, buried statues rise and face the light.",
+    "The high priest orders Sami to lock the lantern away.",
+    "But its glow reveals a second river beneath the first.",
+    "A city sleeps underwater beneath a ceiling of stars.",
+    "Their missing mother taps twice from behind the glass.",
+    "She points toward an obelisk beyond the silent market.",
+    "A black-stone map reveals the lantern's real purpose.",
+    "It keeps an ancient river guardian asleep beneath the temple.",
+    "Sami raises the flame; the guardian wakes and bows.",
+    "Their mother steps from the water holding the scarab's missing half."
+  ]}
 ]
-
 def font(size: int):
     for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
               "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"):
@@ -186,8 +138,8 @@ def generate_word_cues(audio: Path):
             start=max(0.0,float(word.start))
             end=max(start+0.08,float(word.end))
             cues.append((start,end,token))
-    if len(cues)<250:
-        raise RuntimeError(f"Whisper produced only {len(cues)} word timestamps; expected at least 250.")
+    if len(cues)<90:
+        raise RuntimeError(f"Whisper produced only {len(cues)} word timestamps; expected at least 90.")
     return cues
 
 
@@ -259,10 +211,10 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
     srt=work/"captions.srt"
     srt.write_text("\n".join(f"{i+1}\n{stamp(a)} --> {stamp(b)}\n{txt}\n" for i,(a,b,txt) in enumerate(cues)),encoding="utf-8")
     final=render_dir/"final.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
-    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=50,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=5,Shadow=2,Alignment=2,MarginV=130'",
-      "-r","24","-c:v","libx264","-preset","veryfast","-crf","20","-c:a","copy","-movflags","+faststart",str(final)])
+    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=260'",
+      "-r","24","-c:v","libx264","-preset","medium","-crf","18","-c:a","copy","-movflags","+faststart",str(final)])
     contact=render_dir/"contact-sheet.jpg"
-    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/20,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x2","-frames:v","1",str(contact)])
+    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/5,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x4","-frames:v","1",str(contact)])
     return final
 
 def buffer_graphql(query: str, variables=None):
@@ -367,15 +319,15 @@ def validate_video(video: Path):
         failures.append("master video must be 1080x1920")
     if abs(fps - 24.0) > 0.1:
         failures.append("master video must be 24 fps")
-    if duration < 100 or duration > 180:
-        failures.append("reference-style story duration must be between 100 and 180 seconds")
-    if not 300 <= word_count <= 350:
-        failures.append("story must contain 300-350 spoken words")
-    if scene_count != 24:
-        failures.append("storyboard must contain exactly 24 scene beats")
+    if duration < 45 or duration > 70:
+        failures.append("short-video duration must be between 45 and 70 seconds")
+    if not 105 <= word_count <= 155:
+        failures.append("story must contain 105-155 spoken words")
+    if scene_count != 12:
+        failures.append("storyboard must contain exactly 12 scene beats")
     if size < 300_000:
         failures.append("video file is unexpectedly small")
-    if len(blocks) < 250 or one_word != len(blocks):
+    if len(blocks) < 90 or one_word != len(blocks):
         failures.append("timed one-word captions are missing or malformed")
     report = {"status": "pass" if not failures else "fail", "checks": checks, "failures": failures}
     qa_dir = video.parent.parent / "qa"
@@ -454,15 +406,15 @@ You are the head writer for an original US-English 3D voxel mystery short-video 
 Create a completely ORIGINAL Egyptian desert-city mystery. Theme seed: {theme}.
 Avoid repeating these recent video titles: {json.dumps(banned)}.
 The first spoken sentence MUST begin exactly: "In this town, nobody is allowed to..." and state a concrete rule with stakes.
-Write 300-350 spoken words, natural US English, short speakable sentences, no filler.
+Write 105-155 spoken words, natural US English, short speakable sentences, no filler.
 Use a strong hook, establish rule and protagonist, break the rule with evidence, add a midpoint reversal, reveal a dilemma, and finish with an emotional payoff.
-Create exactly 24 scene objects, each a contiguous five-second target beat: scene 0 is 0-5, scene 1 is 5-10, continuing through scene 23 at 115-120.
-The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 300-350 words.
+Create exactly 12 scene objects, each a contiguous five-second target beat: scene 0 is 0-5, continuing through scene 11 at 55-60.
+The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 105-155 words.
 Use only these consistent characters and preserve their appearance:
 {character_sheet}
 The story world is the Egyptian temple, desert city, pyramids, Nile, obelisks and underground tombs.
 Return valid JSON only, no Markdown fences, with keys:
-title, logline, target_seconds (120), story, scenes.
+title, logline, target_seconds (60), story, scenes.
 Each scenes item must contain start_sec, end_sec, narration_beat. Do not include image prompts; the pipeline builds those from the character bible.
 Do not use franchise characters, copied plots, fake true-crime claims, misleading hooks, modern props, readable text, logos or watermarks.
 """
@@ -481,8 +433,8 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
             raw=response.json().get("response","").strip()
             data=json.loads(raw)
             scene_items=data.get("scenes",[])
-            if len(scene_items)!=24:
-                raise ValueError(f"expected 24 scenes, got {len(scene_items)}")
+            if len(scene_items)!=12:
+                raise ValueError(f"expected 12 scenes, got {len(scene_items)}")
             lines=[]
             for i,item in enumerate(scene_items):
                 if int(item.get("start_sec",-1))!=i*5 or int(item.get("end_sec",-1))!=(i+1)*5:
@@ -493,8 +445,8 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
                 lines.append(beat)
             story_text=" ".join(lines)
             word_count=len(re.findall(r"\b[\w'-]+\b",story_text))
-            if not 300<=word_count<=350:
-                raise ValueError(f"joined narration has {word_count} words, expected 300-350")
+            if not 105<=word_count<=155:
+                raise ValueError(f"joined narration has {word_count} words, expected 105-155")
             if not story_text.lower().startswith("in this town, nobody is allowed to"):
                 raise ValueError("opening hook must begin with the required In this town rule")
             title=str(data.get("title","")).strip()
@@ -521,12 +473,12 @@ def main():
     title=selected["title"]
     caption=selected["logline"] + " #EgyptianMystery #3DAnimation #StoryTime"
     scene_lines=selected["scenes"]
-    if len(scene_lines) != 24:
-        raise RuntimeError("Story contract requires exactly 24 five-second scene beats.")
+    if len(scene_lines) != 12:
+        raise RuntimeError("Story contract requires exactly 12 five-second scene beats.")
     story_text=" ".join(scene_lines)
     word_count=len(story_text.split())
-    if not 300 <= word_count <= 350:
-        raise RuntimeError(f"Story contract requires 300-350 words; got {word_count}.")
+    if not 105 <= word_count <= 155:
+        raise RuntimeError(f"Story contract requires 105-155 words; got {word_count}.")
     work=ROOT/datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     work.mkdir(parents=True,exist_ok=True)
     scene_objects=[]
@@ -541,11 +493,11 @@ def main():
                                  "image_prompt":prompt,"motion_prompt":motion,"negative_prompt":negative,
                                  "camera_move":CAMERA_MOVES[i%len(CAMERA_MOVES)],
                                  "transition":"hard cut, continuing leftward camera current"})
-    story={"title":title,"logline":selected["logline"],"target_seconds":120,"word_count":word_count,
+    story={"title":title,"logline":selected["logline"],"target_seconds":60,"word_count":word_count,
            "story":story_text,"language":"en","source":selected.get("source","curated-fallback"),"characters":CHARACTERS,"style_bible":STYLE_BIBLE,
            "scenes":scene_objects}
     (work/"story.json").write_text(json.dumps(story,indent=2)+"\n",encoding="utf-8")
-    storyboard={"aspect_ratio":"9:16","target_seconds":120,"shots":storyboard_shots}
+    storyboard={"aspect_ratio":"9:16","target_seconds":60,"shots":storyboard_shots}
     (work/"storyboard.json").write_text(json.dumps(storyboard,indent=2)+"\n",encoding="utf-8")
     scene_manifest={"renderer":"Blender Eevee","assets":"procedural voxel geometry","sets":SET_NAMES,
                     "shots":len(scene_objects),"characters":list(CHARACTERS.keys()),"style_bible":STYLE_BIBLE}
@@ -553,7 +505,7 @@ def main():
     motion_manifest={"dominant_camera_vector":"leftward","fps_master":24,"camera_motion":CAMERA_MOVES,
                      "shot_count":len(scene_objects),"idle_wobble":False}
     (work/"motion_manifest.json").write_text(json.dumps(motion_manifest,indent=2)+"\n",encoding="utf-8")
-    print(f"Creating a free 24-shot Egyptian mystery ({word_count} words):",title)
+    print(f"Creating a free 12-shot Egyptian mystery ({word_count} words):",title)
     video=render(title,scene_objects,work)
     audio_data=json.loads((work/"audio_manifest.json").read_text(encoding="utf-8"))
     actual_cursor=0.0
@@ -564,10 +516,13 @@ def main():
     storyboard["actual_duration_seconds"]=round(actual_cursor,3)
     (work/"storyboard.json").write_text(json.dumps(storyboard,indent=2)+"\n",encoding="utf-8")
     validate_video(video)
+    gate = run_agent_team(work, video)
     print("Video created:",video,video.stat().st_size,"bytes")
     if dry_run:
-        print("DRY RUN OK: video rendered locally; Buffer was not contacted.")
+        print("DRY RUN OK: video rendered locally; Buffer was not contacted. Agent review reports were saved.")
         return
+    if not gate.get("release_allowed"):
+        raise RuntimeError("Agent-team release gate blocked publishing. Inspect agent_reviews/release_gate.json.")
     publish(video,caption,work)
 
 if __name__=="__main__":
