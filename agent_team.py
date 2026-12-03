@@ -119,12 +119,15 @@ def _vision_review(work: Path, model: str, url: str) -> dict:
         return {"agent": "rendered_visual_inspector", "status": "blocked",
                 "critical_issues": ["Rendered contact sheet is missing or empty."],
                 "warnings": [], "strengths": [], "scene_notes": []}
+    if not keyframes.is_file() or keyframes.stat().st_size == 0:
+        return {"agent": "rendered_visual_inspector", "status": "blocked",
+                "critical_issues": ["Hook/middle/ending keyframe sheet is missing or empty."],
+                "warnings": [], "strengths": [], "scene_notes": []}
     import base64
     image_data = [base64.b64encode(contact.read_bytes()).decode("ascii")]
     evidence_files = ["render/contact-sheet.jpg"]
-    if keyframes.is_file() and keyframes.stat().st_size:
-        image_data.append(base64.b64encode(keyframes.read_bytes()).decode("ascii"))
-        evidence_files.append("render/keyframes.jpg")
+    image_data.append(base64.b64encode(keyframes.read_bytes()).decode("ascii"))
+    evidence_files.append("render/keyframes.jpg")
     prompt = (
         "You are the independent visual quality inspector for a polished vertical 3D voxel story video. "
         "Actually inspect both attached images when two are supplied: the 12-shot contact sheet and the hook/middle/ending keyframe sheet. Evaluate image quality, character consistency, "
@@ -176,6 +179,8 @@ def _technical_report(video: Path, work: Path) -> dict:
         "fps_24": 23.8 <= fps <= 24.2,
         "duration_45_to_70_seconds": 45 <= duration <= 70,
         "contact_sheet_exists": (work / "render" / "contact-sheet.jpg").exists(),
+        "keyframe_sheet_exists": (work / "render" / "keyframes.jpg").exists(),
+        "quality_profile_exists": (work / "quality_profile.json").exists(),
         "captions_exist": (work / "captions.srt").exists(),
         "audio_manifest_exists": (work / "audio_manifest.json").exists(),
     }
