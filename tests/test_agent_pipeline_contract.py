@@ -88,7 +88,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("def validate_video(video: Path)", source)
         self.assertIn("master video must be 1080x1920", source)
         self.assertIn("master video must be 24 fps", source)
-        self.assertIn("story must contain 130-155 spoken words", source)
+        self.assertIn("story must contain 105-155 spoken words", source)
         self.assertIn("storyboard must contain exactly 12 scene beats", source)
         self.assertIn("one_word_caption_events", source)
         self.assertIn("validate_video(video)", source)
