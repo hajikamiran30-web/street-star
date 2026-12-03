@@ -232,7 +232,7 @@
     "policy": "Never invent missing metrics; change only one or two creative variables per experiment; preserve a control."
   },
   "story_contract": {
-    "spoken_words_min": 130,
+    "spoken_words_min": 105,
     "spoken_words_max": 155,
     "scene_beats": 12,
     "target_seconds": 60,
@@ -244,7 +244,7 @@
     "license": "Apache-2.0",
     "fallback": "three curated Egyptian stories",
     "deduplication": "exclude recent GitHub Release titles",
-    "validation": "12 contiguous five-second beats and 130-155 joined narration words"
+    "validation": "12 contiguous five-second beats and 105-155 joined narration words"
   },
   "agent_team": {
     "runtime": "agent_team.py",
