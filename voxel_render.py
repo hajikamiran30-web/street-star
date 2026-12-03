@@ -107,8 +107,11 @@ def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
         leg = cube(name + "_leg", (side * 0.22, 0, 0.48), (0.28, 0.42, 0.78), MATS["stone_dark"], parent=root)
         cube(name + "_boot", (side * 0.22, -0.09, 0.12), (0.34, 0.56, 0.22), MATS["black"], parent=root)
     if is_pharaoh:
-        cube(name + "_crown", (0, 0.02, 2.73), (0.8, 0.68, 0.48), MATS["gold"], parent=root)
-        cube(name + "_crown_front", (0, -0.35, 2.61), (0.62, 0.08, 0.16), MATS["red"], parent=root)
+        # Stable black-and-gold nemes silhouette and white royal robe in every shot.
+        cube(name + "_crown", (0, 0.02, 2.73), (0.8, 0.68, 0.48), MATS["black"], parent=root)
+        cube(name + "_crown_front", (0, -0.35, 2.61), (0.66, 0.08, 0.16), MATS["gold"], parent=root)
+        for side in (-1, 1):
+            cube(name + "_nemes_flap", (side * 0.34, 0.02, 2.18), (0.18, 0.66, 0.66), MATS["gold"], parent=root)
         cube(name + "_collar", (0, -0.265, 1.82), (0.76, 0.08, 0.24), MATS["gold"], parent=root)
     else:
         cube(name + "_scarf", (0, -0.255, 1.75), (0.7, 0.08, 0.16), MATS["gold"], parent=root)
@@ -322,7 +325,7 @@ def main():
             cube("portal_pillar", (x, 4.0, 2.4), (0.45, 0.5, 4.8), glow_gate)
         cube("portal_lintel", (0, 4.0, 4.8), (4.1, 0.5, 0.45), glow_gate)
     # Each shot gives Sami a different blocking and acting beat.
-    protagonist = block_character("Sami", (0, -1.0, 0), MATS["blue"], MATS["skin"], MATS["black"])
+    protagonist = block_character("Sami", (0, -1.0, 0), MATS["turquoise"], MATS["skin"], MATS["black"])
     beat = args.narration.lower()
     layla = None
     if "layla" in beat:
@@ -334,7 +337,7 @@ def main():
         cube("Layla_lantern", (0.68, -0.28, 0.92), (0.25, 0.25, 0.3), MATS["gold"], parent=layla)
     pharaoh = None
     if any(word in beat for word in ("pharaoh", "king", "crown", "mirror")):
-        pharaoh = block_character("Pharaoh", (0, 5.2, 0), MATS["red"], MATS["skin"], MATS["gold"], True)
+        pharaoh = block_character("Pharaoh", (0, 2.0, 0), MATS["white"], MATS["skin"], MATS["gold"], True)
     if "father" in beat:
         block_character("Father", (2.0, 2.2, 0), MATS["stone_dark"], MATS["skin"], MATS["black"])
     if "guard" in beat:
