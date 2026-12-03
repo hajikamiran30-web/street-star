@@ -146,7 +146,7 @@ def generate_word_cues(audio: Path):
 def render(title: str, scenes: list[dict], work: Path) -> Path:
     clips=[]; audio_entries=[]
     profiles = {
-        "preview": {"width": 360, "height": 640, "samples": 1},
+        "preview": {"width": 540, "height": 960, "samples": 8},
         "production": {"width": 900, "height": 1600, "samples": 48},
     }
     profile_name = os.getenv("VIDEO_RENDER_PROFILE", "production").strip().lower()
@@ -343,7 +343,7 @@ def validate_video(video: Path):
         raise RuntimeError("Video QA failed: quality_profile.json is missing.")
     quality_profile = json.loads(quality_profile_path.read_text(encoding="utf-8"))
     expected_profiles = {
-        "preview": {"source_resolution": "360x640", "eevee_samples": 1},
+        "preview": {"source_resolution": "540x960", "eevee_samples": 8},
         "production": {"source_resolution": "900x1600", "eevee_samples": 48},
     }
     profile_contract = expected_profiles.get(quality_profile.get("profile"))
