@@ -66,7 +66,6 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('leg_pivot', source)
         self.assertIn('keyframe_insert(data_path="rotation_euler", index=0, frame=frame)', source)
         self.assertNotIn('minterpolate=fps=24', source)
-        self.assertIn('minterpolate=fps=24', source)
         self.assertIn('scale=1080:1920', source)
 
     def test_pipeline_builds_word_level_captions_and_slower_voice(self):
