@@ -164,29 +164,20 @@ def build_environment(seed, scene_index):
 
 
 def setup_camera(scene, frame_end, scene_index):
-    # Every beat gets a distinct cinematic shot instead of repeating one framing.
+    # Portrait-safe camera blocking: every move keeps the character group inside a
+    # conservative center frame instead of aiming at distant scenery and cropping heads.
+    target = Vector((0.0, 0.35, 1.55))
     shots = [
-        {"start": (-3.8, -9.0, 4.8), "middle": (-6.2, -11.2, 5.8), "end": (-8.5, -14.0, 7.0),
-         "target_start": (0, 4.0, 1.8), "target_end": (0, 2.0, 2.0), "lens": 34},
-        {"start": (5.0, -10.0, 3.2), "middle": (3.4, -8.0, 3.0), "end": (1.8, -6.2, 2.8),
-         "target_start": (0, 1.5, 2.0), "target_end": (0, 1.0, 2.1), "lens": 42},
-        {"start": (-0.8, -4.7, 2.4), "middle": (-1.6, -5.3, 2.45), "end": (-2.4, -6.0, 2.55),
-         "target_start": (0, -0.5, 2.0), "target_end": (0, -0.5, 2.05), "lens": 58},
-        {"start": (8.0, -6.5, 4.4), "middle": (6.0, -4.8, 3.8), "end": (4.0, -3.2, 3.2),
-         "target_start": (0, 1.0, 1.8), "target_end": (0, 1.0, 1.9), "lens": 38},
-        {"start": (1.2, 0.5, 3.0), "middle": (0.6, -0.2, 3.25), "end": (0.0, -1.0, 3.5),
-         "target_start": (0, 5.2, 2.25), "target_end": (0, 5.2, 2.3), "lens": 52},
-        {"start": (0.6, -4.0, 10.5), "middle": (0.0, -2.0, 9.0), "end": (-0.6, -0.5, 7.5),
-         "target_start": (0, 2.0, 0.0), "target_end": (0, 2.0, 0.0), "lens": 40},
+        {"start": (-3.4, -11.5, 4.6), "middle": (-2.8, -10.8, 4.25), "end": (-2.1, -10.0, 3.9), "lens": 48},
+        {"start": (3.8, -12.0, 4.2), "middle": (3.0, -11.2, 3.9), "end": (2.3, -10.4, 3.6), "lens": 50},
+        {"start": (-1.0, -9.5, 3.0), "middle": (-0.3, -9.0, 3.1), "end": (0.5, -8.7, 3.2), "lens": 55},
+        {"start": (4.2, -10.8, 5.0), "middle": (3.3, -10.0, 4.55), "end": (2.4, -9.2, 4.1), "lens": 46},
+        {"start": (-4.0, -12.5, 3.7), "middle": (-3.2, -11.6, 3.5), "end": (-2.4, -10.8, 3.3), "lens": 52},
+        {"start": (0.4, -13.0, 6.0), "middle": (0.2, -11.8, 5.0), "end": (0.0, -10.8, 4.2), "lens": 48},
     ]
     shot = dict(shots[scene_index % len(shots)])
     cycle = scene_index // len(shots)
-    distance_scale = [1.0, 0.82, 1.08, 0.93][cycle % 4]
-    lens_scale = [1.0, 1.12, 0.92, 1.18][cycle % 4]
-    for location_key, target_key in (("start", "target_start"), ("middle", "target_start"), ("end", "target_end")):
-        target = Vector(shot[target_key])
-        location = Vector(shot[location_key])
-        shot[location_key] = tuple(target + (location - target) * distance_scale)
+    lens_scale = [1.0, 0.96, 1.04, 0.98][cycle % 4]
     shot["lens"] *= lens_scale
     cam = bpy.data.objects.new("cinematic_camera", bpy.data.cameras.new("cinematic_lens"))
     bpy.context.collection.objects.link(cam)
@@ -194,13 +185,13 @@ def setup_camera(scene, frame_end, scene_index):
     scene.camera = cam
     middle_frame = max(2, frame_end // 2)
     keys = [
-        (1, shot["start"], shot["target_start"]),
-        (middle_frame, shot["middle"], shot["target_start"]),
-        (frame_end, shot["end"], shot["target_end"]),
+        (1, shot["start"]),
+        (middle_frame, shot["middle"]),
+        (frame_end, shot["end"]),
     ]
-    for frame, location, target in keys:
+    for frame, location in keys:
         cam.location = location
-        cam.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+        cam.rotation_euler = (target - Vector(location)).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert(data_path="location", frame=frame)
         cam.keyframe_insert(data_path="rotation_euler", frame=frame)
     return cam
@@ -213,14 +204,14 @@ def setup_lighting(scene):
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.45
     bpy.ops.object.light_add(type="AREA", location=(-7, -5, 11))
     key = bpy.context.object
-    key.data.energy = 1700
+    key.data.energy = 2200
     key.data.shape = "DISK"
-    key.data.size = 8
+    key.data.size = 7
     key.data.color = (1.0, 0.68, 0.38)
     key.rotation_euler = (math.radians(25), 0, math.radians(-25))
     bpy.ops.object.light_add(type="AREA", location=(6, 4, 8))
     rim = bpy.context.object
-    rim.data.energy = 1100
+    rim.data.energy = 1400
     rim.data.size = 6
     rim.data.color = (0.15, 0.48, 1.0)
     rim.rotation_euler = (math.radians(20), 0, math.radians(155))
@@ -267,6 +258,7 @@ def main():
     scene.render.image_settings.color_mode = "RGB"
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "AgX"
+    scene.render.image_settings.compression = 15
     scene.render.image_settings.color_mode = "RGB"
 
     rng = build_environment(args.seed, args.scene_index)
