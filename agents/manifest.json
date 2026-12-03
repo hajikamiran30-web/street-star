@@ -18,10 +18,10 @@
     "master_video": {
       "resolution": "1080x1920",
       "fps": 24,
-      "render_strategy": "Production: Blender Eevee native 24fps at 900x1600 source resolution and 48 samples per shot, then Lanczos finishing scale + restrained sharpening to 1080x1920 H.264 CRF16 slow. PR validation uses a separate 540x960 / 8-sample preview profile only.",
+      "render_strategy": "Production: Blender Eevee native 24fps at 900x1600 source resolution and 48 samples per shot, with articulated limbs and secondary torso/head motion; Lanczos finishing scale + restrained sharpening to 1080x1920 H.264 CRF16 slow. PR validation uses a separate 540x960 / 8-sample preview profile only.",
       "target_duration_seconds": 60,
       "scene_count": 12,
-      "character_animation": "Independent shoulder and hip pivots with alternating gait keyframes on every rendered frame",
+      "character_animation": "Articulated shoulder and hip pivots with alternating arm/leg gait, subtle torso weight bounce, and head follow-through keyframed on every native 24fps frame.",
       "quality_profiles": {
         "preview": {
           "source_resolution": "540x960",
