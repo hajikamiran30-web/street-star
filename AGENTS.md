@@ -49,3 +49,19 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 - Each reviewer writes an isolated JSON report under `output/<run>/agent_reviews/`; the coordinator writes `release_gate.json`.
 - Production publishing is blocked unless every required review completes without critical findings and `OLLAMA_VISION_MODEL` is configured. The text-only reviewers cannot approve actual rendered pixels; only the image-capable reviewer can do that. Do not bypass this gate merely to make the schedule run.
 - All five AI review tasks are submitted concurrently; Ollama may queue inference based on available memory. Do not claim a reviewer ran unless its report exists. Do not lower frame rate or bypass the visual release gate.
+
+
+## Video craft skill adapters (MIT source references)
+
+Use these local skill adapters before changing the visual pipeline:
+- skills/short-form-video/SKILL.md: hook, 2–4 second pattern interrupts, story retention, vertical safe zones.
+- skills/caption-animation/SKILL.md: genuine Whisper word timestamps, bold readable word captions, phone-safe placement.
+- skills/animation-principles/SKILL.md: weight, arcs, anticipation, follow-through, secondary motion and easing.
+- skills/color-motion/SKILL.md: consistent color management, contrast and cinematic grade.
+- skills/shot-composition/SKILL.md: portrait framing, subject scale, safe areas and shot variety.
+- skills/motion-art-direction/SKILL.md: coherent visual language and continuity.
+- skills/beat-sync-editing/SKILL.md: edit rhythm and sound accents.
+- skills/blender-quality-render/SKILL.md: high-quality source/master profile policy.
+- skills/rendered-video-verification/SKILL.md: frame/contact-sheet/MP4 verification loop.
+
+The uploaded motion-skills archive contains verification helpers, not all 56 upstream skill folders. The uploaded ui-skills archive is a catalog/site; its Videos collection references external video skills but does not vendor those skill files. Do not claim those external runtimes are installed.
