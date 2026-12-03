@@ -18,10 +18,27 @@
     "master_video": {
       "resolution": "1080x1920",
       "fps": 24,
-      "render_strategy": "Blender 540x960 at native 24fps, 8 Eevee samples per shot, articulated arm-and-leg walk cycles, Lanczos upscale to 1080x1920",
+      "render_strategy": "Production: Blender Eevee native 24fps at 900x1600 source resolution and 48 samples per shot, then Lanczos finishing scale + restrained sharpening to 1080x1920 H.264 CRF16 slow. PR validation uses a separate 540x960 / 8-sample preview profile only.",
       "target_duration_seconds": 60,
       "scene_count": 12,
-      "character_animation": "Independent shoulder and hip pivots with alternating gait keyframes on every rendered frame"
+      "character_animation": "Independent shoulder and hip pivots with alternating gait keyframes on every rendered frame",
+      "quality_profiles": {
+        "preview": {
+          "source_resolution": "540x960",
+          "eevee_samples": 8,
+          "usage": "CI smoke tests only; never scheduled for publication"
+        },
+        "production": {
+          "source_resolution": "900x1600",
+          "eevee_samples": 48,
+          "master_resolution": "1080x1920",
+          "fps": 24,
+          "codec": "H.264",
+          "crf": 16,
+          "preset": "slow",
+          "usage": "scheduled production render"
+        }
+      }
     },
     "captions": "Whisper small.en word timestamps, one word at a time, bold yellow with heavy black outline",
     "narration": "Local Piper en_US-john-medium slowed to 0.95x; Faster-Whisper small.en word timestamps; no paid speech API"
@@ -214,6 +231,39 @@
         "optimizer"
       ],
       "runtime_note": "Prompts only. The original image-generation/TTS pipeline required paid provider credentials; the current renderer uses the free Blender/FFmpeg path instead."
+    },
+    {
+      "name": "iart-ai-motion-craft",
+      "version": "upstream-main",
+      "source": "https://github.com/iart-ai/motion-skills",
+      "license": "MIT",
+      "installation_mode": "local skill adapters distilled from upstream skill docs; upstream links retained",
+      "skills": [
+        "short-form-video",
+        "caption-animation",
+        "animation-principles",
+        "color-motion",
+        "shot-composition",
+        "motion-art-direction",
+        "beat-sync-editing",
+        "blender-quality-render",
+        "rendered-video-verification"
+      ],
+      "runtime_note": "Agent guidance and review standards are vendored as prompt adapters; no paid iArt runtime or API is used."
+    },
+    {
+      "name": "ui-skills-video-catalog",
+      "version": "uploaded-archive",
+      "source": "https://github.com/ibelick/ui-skills",
+      "license": "MIT",
+      "installation_mode": "catalog reference only",
+      "skills": [
+        "video-shotcraft",
+        "hyperframes",
+        "motion-graphics",
+        "remotion-best-practices"
+      ],
+      "runtime_note": "The uploaded ZIP is a UI Skills website/catalog; it references video skills but does not contain their actual SKILL.md packages. No UI runtime is installed."
     }
   ],
   "feedback_loop": {
@@ -250,13 +300,13 @@
   "agent_team": {
     "runtime": "agent_team.py",
     "execution": "four parallel local Ollama text-specialist reviews plus a concurrent image-capable reviewer and deterministic technical QA",
-    "reviewers": "four parallel text reviewers, one concurrent rendered-contact-sheet vision reviewer, and technical media QA",
+    "reviewers": "four parallel text reviewers, one concurrent vision reviewer inspecting the 12-shot contact sheet plus hook/middle/ending keyframes, and deterministic technical media QA",
     "release_gate": "agent_reviews/release_gate.json",
     "publish_requires_all_reviews": true,
     "requires_image_capable_review_for_automatic_release": true,
     "report_directory": "agent_reviews/",
     "preserve_master_quality": true,
-    "status": "pending-fresh-render-validation",
+    "status": "pending-high-quality-production-render-validation",
     "vision_model_env": "OLLAMA_VISION_MODEL",
     "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing"
   }
