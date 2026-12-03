@@ -1,9 +1,12 @@
 import json
+import os
 import tempfile
+import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from agent_team import ROLES, _load_inputs, _parse_json
+from agent_team import ROLES, _load_inputs, _parse_json, run_agent_team
 
 
 class AgentTeamContractTests(unittest.TestCase):
@@ -34,6 +37,40 @@ class AgentTeamContractTests(unittest.TestCase):
             path.write_text(json.dumps({"title": "Test"}), encoding="utf-8")
             data = _load_inputs(Path(temp), ["story.json"])
         self.assertEqual(data["story.json"]["title"], "Test")
+
+    def test_four_text_reviewers_and_vision_reviewer_run_concurrently(self):
+        barrier = threading.Barrier(5)
+
+        def text_review(*args):
+            barrier.wait(timeout=8)
+            return {"status": "pass", "critical_issues": []}
+
+        def vision_review(*args):
+            barrier.wait(timeout=8)
+            return {
+                "agent": "rendered_visual_inspector",
+                "status": "pass",
+                "critical_issues": [],
+                "pixel_inspection": True,
+            }
+
+        technical = {
+            "agent": "technical_render_qa",
+            "status": "pass",
+            "critical_issues": [],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            with patch.dict(os.environ, {
+                "OLLAMA_MODEL": "test-text-model",
+                "OLLAMA_VISION_MODEL": "test-vision-model",
+            }), patch("agent_team._review", side_effect=text_review), \
+                 patch("agent_team._vision_review", side_effect=vision_review), \
+                 patch("agent_team._technical_report", return_value=technical):
+                gate = run_agent_team(Path(temp), Path(temp) / "final.mp4")
+
+        self.assertTrue(gate["release_allowed"])
+        self.assertEqual(len(gate["reviewers"]), 6)
+        self.assertEqual(gate["reviewers"]["rendered_visual_inspector"], "pass")
 
 
 if __name__ == "__main__":
