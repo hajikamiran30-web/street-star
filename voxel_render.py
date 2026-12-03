@@ -244,10 +244,10 @@ def main():
     else:
         raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 32
+        scene.eevee.taa_render_samples = 48
     # Render a higher-detail 3D source; motion interpolation is applied only after the native 8 fps render.
-    scene.render.resolution_x = 720
-    scene.render.resolution_y = 1280
+    scene.render.resolution_x = 900
+    scene.render.resolution_y = 1600
     scene.render.resolution_percentage = 100
     scene.render.fps = 8
     frame_end = max(12, int(args.duration * scene.render.fps))
