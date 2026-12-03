@@ -18,9 +18,10 @@
     "master_video": {
       "resolution": "1080x1920",
       "fps": 24,
-      "render_strategy": "Blender 900x1600 at 8fps, 48 Eevee samples per shot, FFmpeg motion interpolation to 24fps and Lanczos upscale",
+      "render_strategy": "Blender 900x1600 at native 24fps, 48 Eevee samples per shot, articulated arm-and-leg walk cycles, Lanczos upscale to 1080x1920",
       "target_duration_seconds": 60,
-      "scene_count": 12
+      "scene_count": 12,
+      "character_animation": "Independent shoulder and hip pivots with alternating gait keyframes on every rendered frame"
     },
     "captions": "Whisper small.en word timestamps, one word at a time, bold yellow with heavy black outline",
     "narration": "Local Piper en_US-john-medium slowed to 0.95x; Faster-Whisper small.en word timestamps; no paid speech API"
