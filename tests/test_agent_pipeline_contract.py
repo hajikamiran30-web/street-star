@@ -145,6 +145,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('def publishing_enabled()', source)
         self.assertIn('os.getenv("ENABLE_PUBLISH"', source)
         self.assertIn('or not publishing_enabled()', source)
+        self.assertIn('Publishing requires VIDEO_RENDER_PROFILE=production', source)
         self.assertIn('def choose_fallback_story(banned_titles)', source)
         self.assertIn('story["title"].casefold() not in banned', source)
         workflow = (ROOT / ".github" / "workflows" / "free-tiktok.yml").read_text()
