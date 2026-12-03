@@ -120,6 +120,16 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("storyboard must contain exactly 12 scene beats", source)
         self.assertIn("one_word_caption_events", source)
         self.assertIn("validate_video(video)", source)
+    def test_publishing_requires_explicit_opt_in_and_fallback_avoids_recent_titles(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        self.assertIn('def publishing_enabled()', source)
+        self.assertIn('os.getenv("ENABLE_PUBLISH"', source)
+        self.assertIn('or not publishing_enabled()', source)
+        self.assertIn('def choose_fallback_story(banned_titles)', source)
+        self.assertIn('story["title"].casefold() not in banned', source)
+        workflow = (ROOT / ".github" / "workflows" / "free-tiktok.yml").read_text()
+        self.assertIn('ENABLE_PUBLISH: "1"', workflow)
+
     def test_pipeline_can_require_real_3d_without_static_fallback(self):
         source = (ROOT / "free_pipeline.py").read_text()
         compile(source, "free_pipeline.py", "exec")
