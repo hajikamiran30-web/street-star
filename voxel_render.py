@@ -91,7 +91,7 @@ def animate(obj, frame_a, loc_a, frame_b, loc_b, rot_a=None, rot_b=None):
     # exposing Action.fcurves. Keyframes already default to Bezier interpolation.
 
 
-def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
+def block_character(name, origin, outfit, skin, accent, is_pharaoh=False, scarf_material=None):
     root = empty(name, origin)
     torso_pivot = empty(name + "_torso_pivot")
     torso_pivot.parent = root
@@ -139,7 +139,7 @@ def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
             cube(name + "_nemes_flap", (side * 0.34, 0.02, 2.18), (0.18, 0.66, 0.66), MATS["gold"], parent=root)
         cube(name + "_collar", (0, -0.265, 1.82), (0.76, 0.08, 0.24), MATS["gold"], parent=root)
     else:
-        cube(name + "_scarf", (0, -0.255, 1.75), (0.7, 0.08, 0.16), MATS["gold"], parent=root)
+        cube(name + "_scarf", (0, -0.255, 1.75), (0.7, 0.08, 0.16), scarf_material or MATS["gold"], parent=root)
 
     CHARACTER_RIGS[name] = walk_rig
     return root
@@ -324,7 +324,7 @@ def main():
     rng = build_environment(args.seed, args.scene_index)
     # Add a different story location/prop silhouette to each beat.
     shot_id = args.scene_index % 6
-    cycle = args.scene_index // 6
+    cycle = args.scene_index // 2
     if cycle == 1:  # Nile bank and river reflections
         river = material("nile_water", (0.025, 0.22, 0.34, 1), metallic=0.25, roughness=0.18)
         cube("nile_river", (0, 6.0, -0.02), (24, 4.5, 0.18), river, 0)
@@ -384,8 +384,7 @@ def main():
     beat = args.narration.lower()
     layla = None
     if "layla" in beat:
-        layla = block_character("Layla", (1.7, -0.5, 0), MATS["stone"], MATS["skin"], MATS["black"])
-        cube("Layla_crimson_scarf", (0, -0.29, 1.75), (0.74, 0.10, 0.2), MATS["red"], parent=layla)
+        layla = block_character("Layla", (1.7, -0.5, 0), MATS["white"], MATS["skin"], MATS["black"], scarf_material=MATS["red"])
         for side in (-1, 1):
             cube("Layla_braid", (side * 0.31, 0.18, 1.95), (0.14, 0.18, 0.72), MATS["black"], parent=layla)
             cube("Layla_gold_cuff", (side * 0.58, -0.02, 1.0), (0.27, 0.34, 0.12), MATS["gold"], parent=layla)
@@ -394,7 +393,7 @@ def main():
     if any(word in beat for word in ("pharaoh", "king", "crown", "mirror")):
         pharaoh = block_character("Pharaoh", (0, 2.0, 0), MATS["white"], MATS["skin"], MATS["gold"], True)
     if "father" in beat:
-        block_character("Father", (2.0, 2.2, 0), MATS["stone_dark"], MATS["skin"], MATS["black"])
+        block_character("Father", (2.0, 2.2, 0), MATS["stone"], MATS["skin"], MATS["black"])
     if "guard" in beat:
         block_character("Temple_Guard", (-2.0, 2.2, 0), MATS["blue"], MATS["skin"], MATS["black"])
     if "mother" in beat:
