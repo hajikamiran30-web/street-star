@@ -138,7 +138,7 @@ def generate_word_cues(audio: Path):
             start=max(0.0,float(word.start))
             end=max(start+0.08,float(word.end))
             cues.append((start,end,token))
-    if len(cues)<250:
+    if len(cues)<90:
         raise RuntimeError(f"Whisper produced only {len(cues)} word timestamps; expected at least 90.")
     return cues
 
