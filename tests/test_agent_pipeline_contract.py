@@ -43,14 +43,18 @@ class AgentPipelineContractTests(unittest.TestCase):
         packages = manifest["external_skill_packages"]
         self.assertEqual(
             {package["name"] for package in packages},
-            {"claude-obsidian", "hyperframes", "claudex-loop", "impeccable", "youtube-agent-skill-pack"},
+            {"claude-obsidian", "hyperframes", "claudex-loop", "impeccable",
+             "youtube-agent-skill-pack", "iart-ai-motion-craft", "ui-skills-video-catalog"},
         )
-        self.assertEqual(sum(len(package["skills"]) for package in packages), 29)
-        for package in packages:
+        installed = [p for p in packages if p["installation_mode"] != "catalog reference only"]
+        self.assertEqual(sum(len(package["skills"]) for package in installed), 38)
+        for package in installed:
             with self.subTest(package=package["name"]):
                 for name in package["skills"]:
                     skill_file = ROOT / "skills" / name / "SKILL.md"
                     self.assertTrue(skill_file.is_file(), name)
+        catalog = next(p for p in packages if p["name"] == "ui-skills-video-catalog")
+        self.assertEqual(catalog["installation_mode"], "catalog reference only")
         obsidian = next(p for p in packages if p["name"] == "claude-obsidian")
         self.assertEqual(len(obsidian["agents"]), 3)
         for name in obsidian["agents"]:
