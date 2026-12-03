@@ -46,6 +46,7 @@ def material(name, color, metallic=0.0, roughness=0.82):
 
 
 MATS = {}
+CHARACTER_RIGS = {}
 
 
 def cube(name, location, scale, mat, bevel=0.035, parent=None):
@@ -93,21 +94,35 @@ def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
     root = empty(name, origin)
     cube(name + "_body", (0, 0, 1.25), (0.82, 0.48, 1.0), outfit, parent=root)
     cube(name + "_head", (0, -0.015, 2.08), (0.72, 0.62, 0.68), skin, parent=root)
-    # Hair / headdress cap
     cube(name + "_hair", (0, 0.005, 2.43), (0.76, 0.66, 0.19), accent, parent=root)
-    # Face and eyes face toward negative Y (camera side)
     for x in (-0.17, 0.17):
         cube(name + "_eye", (x, -0.331, 2.14), (0.075, 0.035, 0.09), MATS["black"], 0.008, root)
     cube(name + "_nose", (0, -0.36, 2.03), (0.09, 0.07, 0.12), skin, 0.01, root)
-    # Arms and hands
-    for side in (-1, 1):
-        arm = cube(name + "_arm", (side * 0.53, 0, 1.36), (0.25, 0.42, 0.86), outfit, parent=root)
-        arm.rotation_euler[1] = side * -0.08
-        cube(name + "_hand", (side * 0.54, -0.02, 0.91), (0.23, 0.3, 0.2), skin, parent=root)
-        leg = cube(name + "_leg", (side * 0.22, 0, 0.48), (0.28, 0.42, 0.78), MATS["stone_dark"], parent=root)
-        cube(name + "_boot", (side * 0.22, -0.09, 0.12), (0.34, 0.56, 0.22), MATS["black"], parent=root)
+
+    # Articulated shoulder and hip pivots: hands/boots inherit limb rotations.
+    walk_rig = []
+    for side, side_name in ((-1, "left"), (1, "right")):
+        arm_pivot = empty(name + "_" + side_name + "_arm_pivot")
+        arm_pivot.parent = root
+        arm_pivot.location = (side * 0.53, 0, 1.79)
+        cube(name + "_" + side_name + "_arm", (0, 0, -0.43),
+             (0.25, 0.42, 0.86), outfit, parent=arm_pivot)
+        cube(name + "_" + side_name + "_hand", (0, -0.02, -0.91),
+             (0.23, 0.3, 0.2), skin, parent=arm_pivot)
+
+        leg_pivot = empty(name + "_" + side_name + "_leg_pivot")
+        leg_pivot.parent = root
+        leg_pivot.location = (side * 0.22, 0, 0.86)
+        cube(name + "_" + side_name + "_leg", (0, 0, -0.39),
+             (0.28, 0.42, 0.78), MATS["stone_dark"], parent=leg_pivot)
+        cube(name + "_" + side_name + "_boot", (0, -0.09, -0.77),
+             (0.34, 0.56, 0.22), MATS["black"], parent=leg_pivot)
+
+        leg_phase = 0.0 if side < 0 else math.pi
+        arm_phase = leg_phase + math.pi
+        walk_rig.extend(((leg_pivot, leg_phase), (arm_pivot, arm_phase)))
+
     if is_pharaoh:
-        # Stable black-and-gold nemes silhouette and white royal robe in every shot.
         cube(name + "_crown", (0, 0.02, 2.73), (0.8, 0.68, 0.48), MATS["black"], parent=root)
         cube(name + "_crown_front", (0, -0.35, 2.61), (0.66, 0.08, 0.16), MATS["gold"], parent=root)
         for side in (-1, 1):
@@ -115,7 +130,23 @@ def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
         cube(name + "_collar", (0, -0.265, 1.82), (0.76, 0.08, 0.24), MATS["gold"], parent=root)
     else:
         cube(name + "_scarf", (0, -0.255, 1.75), (0.7, 0.08, 0.16), MATS["gold"], parent=root)
+
+    CHARACTER_RIGS[name] = walk_rig
     return root
+
+
+def animate_walk_cycle(name, frame_end, fps=24):
+    """Keyframe a continuous alternating arm/leg gait on the character's local rig."""
+    rig = CHARACTER_RIGS.get(name, [])
+    if not rig:
+        return
+    cycle_frames = max(16, int(fps * 0.82))
+    stride = 0.62
+    for frame in range(1, frame_end + 1):
+        phase = 2.0 * math.pi * (frame - 1) / cycle_frames
+        for pivot, offset in rig:
+            pivot.rotation_euler[0] = stride * math.sin(phase + offset)
+            pivot.keyframe_insert(data_path="rotation_euler", index=0, frame=frame)
 
 
 def pyramid(name, x, y, width, height, mat):
@@ -250,11 +281,11 @@ def main():
         raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = 48
-    # Render a higher-detail 3D source; motion interpolation is applied only after the native 8 fps render.
+    # Render the full-quality 3D source at native 24 fps for genuinely fluid motion.
     scene.render.resolution_x = 900
     scene.render.resolution_y = 1600
     scene.render.resolution_percentage = 100
-    scene.render.fps = 8
+    scene.render.fps = 24
     frame_end = max(12, int(args.duration * scene.render.fps))
     scene.frame_start = 1
     scene.frame_end = frame_end
@@ -369,6 +400,10 @@ def main():
         pharaoh.keyframe_insert(data_path="scale", frame=1)
         pharaoh.keyframe_insert(data_path="scale", frame=frame_end)
 
+    # Every character uses its own alternating arm-and-leg gait, not whole-body sliding.
+    for character_name in CHARACTER_RIGS:
+        animate_walk_cycle(character_name, frame_end, scene.render.fps)
+
     # Scene-specific magical gold motes, made as real 3D emissive cubes.
     glow = material("magic_gold", (1.0, 0.52, 0.025, 1), metallic=0.2, roughness=0.3)
     glow.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1.0, 0.32, 0.015, 1)
@@ -391,7 +426,7 @@ def main():
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-framerate", str(scene.render.fps),
             "-i", str(Path(frame_dir) / "frame_%04d.png"),
-            "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920:flags=lanczos,unsharp=5:5:0.35:3:3:0.15,format=yuv420p",
+            "-vf", "scale=1080:1920:flags=lanczos,unsharp=5:5:0.35:3:3:0.15,format=yuv420p",
             "-r", "24", "-fps_mode", "cfr",
             "-c:v", "libx264", "-preset", "slow", "-crf", "17",
             "-pix_fmt", "yuv420p", str(output_path),
