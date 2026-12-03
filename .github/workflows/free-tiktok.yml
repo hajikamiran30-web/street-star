@@ -47,6 +47,7 @@ jobs:
           BUFFER_TIKTOK_CHANNEL_ID: ${{ secrets.BUFFER_TIKTOK_CHANNEL_ID }}
           BUFFER_SCHEDULING_TYPE: automatic
           ENABLE_PUBLISH: "1"
+          VIDEO_RENDER_PROFILE: production
           REQUIRE_3D: "1"
           PIPER_MODEL: en_US-john-medium
           PIPER_DATA_DIR: ${{ runner.temp }}/piper
