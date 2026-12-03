@@ -93,15 +93,24 @@ def animate(obj, frame_a, loc_a, frame_b, loc_b, rot_a=None, rot_b=None):
 
 def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
     root = empty(name, origin)
-    cube(name + "_body", (0, 0, 1.25), (0.82, 0.48, 1.0), outfit, parent=root)
-    cube(name + "_head", (0, -0.015, 2.08), (0.72, 0.62, 0.68), skin, parent=root)
-    cube(name + "_hair", (0, 0.005, 2.43), (0.76, 0.66, 0.19), accent, parent=root)
-    for x in (-0.17, 0.17):
-        cube(name + "_eye", (x, -0.331, 2.14), (0.075, 0.035, 0.09), MATS["black"], 0.008, root)
-    cube(name + "_nose", (0, -0.36, 2.03), (0.09, 0.07, 0.12), skin, 0.01, root)
+    torso_pivot = empty(name + "_torso_pivot")
+    torso_pivot.parent = root
+    torso_pivot.location = (0, 0, 1.25)
+    cube(name + "_body", (0, 0, 0), (0.82, 0.48, 1.0), outfit, parent=torso_pivot)
 
-    # Articulated shoulder and hip pivots: hands/boots inherit limb rotations.
-    walk_rig = []
+    head_pivot = empty(name + "_head_pivot")
+    head_pivot.parent = torso_pivot
+    head_pivot.location = (0, -0.015, 0.83)
+    cube(name + "_head", (0, 0, 0), (0.72, 0.62, 0.68), skin, parent=head_pivot)
+    cube(name + "_hair", (0, 0.02, 0.35), (0.76, 0.66, 0.19), accent, parent=head_pivot)
+    for x in (-0.17, 0.17):
+        cube(name + "_eyebrow", (x, -0.326, 0.19), (0.14, 0.045, 0.045), MATS["black"], 0.008, head_pivot)
+        cube(name + "_eye", (x, -0.316, 0.06), (0.075, 0.035, 0.09), MATS["black"], 0.008, head_pivot)
+    cube(name + "_nose", (0, -0.34, -0.05), (0.09, 0.07, 0.12), skin, 0.01, head_pivot)
+    cube(name + "_mouth", (0, -0.319, -0.205), (0.18, 0.025, 0.035), MATS["black"], 0.006, head_pivot)
+
+    # Three motion layers: articulated limbs, torso weight/bounce, and subtle head follow-through.
+    walk_rig = [(torso_pivot, 0.0, 0.075), (head_pivot, math.pi / 2, 0.035)]
     for side, side_name in ((-1, "left"), (1, "right")):
         arm_pivot = empty(name + "_" + side_name + "_arm_pivot")
         arm_pivot.parent = root
@@ -121,7 +130,7 @@ def block_character(name, origin, outfit, skin, accent, is_pharaoh=False):
 
         leg_phase = 0.0 if side < 0 else math.pi
         arm_phase = leg_phase + math.pi
-        walk_rig.extend(((leg_pivot, leg_phase), (arm_pivot, arm_phase)))
+        walk_rig.extend(((leg_pivot, leg_phase, 0.62), (arm_pivot, arm_phase, 0.62)))
 
     if is_pharaoh:
         cube(name + "_crown", (0, 0.02, 2.73), (0.8, 0.68, 0.48), MATS["black"], parent=root)
@@ -145,9 +154,15 @@ def animate_walk_cycle(name, frame_end, fps=24):
     stride = 0.62
     for frame in range(1, frame_end + 1):
         phase = 2.0 * math.pi * (frame - 1) / cycle_frames
-        for pivot, offset in rig:
-            pivot.rotation_euler[0] = stride * math.sin(phase + offset)
+        for pivot, offset, amplitude in rig:
+            pivot.rotation_euler[0] = amplitude * math.sin(phase + offset)
             pivot.keyframe_insert(data_path="rotation_euler", index=0, frame=frame)
+            if pivot.name.endswith("_torso_pivot"):
+                pivot.location.z = 1.25 + 0.035 * (1.0 - math.cos(2.0 * phase))
+                pivot.keyframe_insert(data_path="location", index=2, frame=frame)
+            elif pivot.name.endswith("_head_pivot"):
+                pivot.rotation_euler[2] = 0.035 * math.sin(phase * 0.5)
+                pivot.keyframe_insert(data_path="rotation_euler", index=2, frame=frame)
 
 
 def pyramid(name, x, y, width, height, mat):
