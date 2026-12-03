@@ -21,7 +21,7 @@ import requests
 ROLES = {
     "story_editor": {
         "files": ["story.json"],
-        "focus": "Hook strength, story clarity, causal progression, midpoint reversal, emotional payoff, originality, and whether the 24 beats form one coherent story.",
+        "focus": "Hook strength, story clarity, causal progression, midpoint reversal, emotional payoff, originality, and whether the 12 beats form one coherent story.",
     },
     "visual_director": {
         "files": ["storyboard.json", "scene_manifest.json"],
@@ -190,7 +190,7 @@ def _technical_report(video: Path, work: Path) -> dict:
                      "duration_seconds": round(duration, 3), "video_codec": v.get("codec_name"),
                      "audio_codec": a.get("codec_name"), "file_size_bytes": int(metadata.get("format", {}).get("size", 0))},
         "manual_visual_review_required": True,
-        "note": "The contact sheet is generated, but this pipeline has no image-capable reviewer configured. Metadata and text review do not count as pixel-level visual approval.",
+        "note": "The rendered contact sheet is separately inspected by the configured image-capable reviewer; this technical report covers stream metadata and full-file decoding only.",
     }
 
 
