@@ -177,22 +177,34 @@ def pyramid(name, x, y, width, height, mat):
 
 def build_environment(seed, scene_index):
     rng = random.Random(seed + scene_index * 31)
-    # Ground plane and stepped sandstone plaza
+    # Shared desert floor and distant skyline; foreground sets vary by story beat.
     cube("desert_ground", (0, 0, -0.22), (80, 80, 0.4), MATS["sand"])
-    for i in range(7):
-        cube("temple_step", (0, 1.5 + i * 0.34, -0.02 + i * 0.12),
-             (8.5 - i * 0.42, 1.0, 0.22), MATS["stone"])
-    # Monumental temple columns, capitals, and obelisks
-    for x in (-4.2, -2.7, 2.7, 4.2):
-        cube("temple_column", (x, 2.1, 2.1), (0.62, 0.62, 4.2), MATS["stone"])
-        cube("column_capital", (x, 2.1, 4.25), (0.95, 0.9, 0.42), MATS["gold"])
-        for z in (0.35, 3.9):
-            cube("column_band", (x, 1.77, z), (0.68, 0.06, 0.12), MATS["red"])
-    for x in (-7.0, 7.0):
-        cube("obelisk_base", (x, 3, 0.28), (1.25, 1.25, 0.55), MATS["stone"])
-        cube("obelisk", (x, 3, 2.6), (0.5, 0.5, 4.2), MATS["sand_light"])
-        pyramid("obelisk_tip", x, 3, 0.36, 0.65, MATS["gold"])
-    # Distant pyramids and block-built city silhouettes
+    if scene_index % 12 < 2:
+        # The opening establishes the Sphinx-side temple plaza only.
+        for i in range(7):
+            cube("temple_step", (0, 1.5 + i * 0.34, -0.02 + i * 0.12),
+                 (8.5 - i * 0.42, 1.0, 0.22), MATS["stone"])
+        for x in (-4.2, -2.7, 2.7, 4.2):
+            cube("temple_column", (x, 2.1, 2.1), (0.62, 0.62, 4.2), MATS["stone"])
+            cube("column_capital", (x, 2.1, 4.25), (0.95, 0.9, 0.42), MATS["gold"])
+            for z in (0.35, 3.9):
+                cube("column_band", (x, 1.77, z), (0.68, 0.06, 0.12), MATS["red"])
+        for x in (-7.0, 7.0):
+            cube("obelisk_base", (x, 3, 0.28), (1.25, 1.25, 0.55), MATS["stone"])
+            cube("obelisk", (x, 3, 2.6), (0.5, 0.5, 4.2), MATS["sand_light"])
+            pyramid("obelisk_tip", x, 3, 0.36, 0.65, MATS["gold"])
+        for x in (-2.0, 2.0):
+            root = empty("guardian_statue", (x, 0.2, 0))
+            cube("statue_pedestal", (0, 0, 0.35), (1.35, 1.1, 0.7), MATS["stone"], parent=root)
+            cube("statue_body", (0, 0, 1.5), (0.95, 0.75, 1.8), MATS["stone_dark"], parent=root)
+            cube("statue_head", (0, -0.02, 2.65), (0.82, 0.72, 0.85), MATS["stone"], parent=root)
+            cube("statue_headdress", (0, 0, 3.08), (1.0, 0.8, 0.25), MATS["gold"], parent=root)
+            for eye_x in (-0.19, 0.19):
+                cube("statue_eye", (eye_x, -0.39, 2.72), (0.1, 0.035, 0.1), MATS["gold"], parent=root)
+            if x > 0:
+                animate(root, 1, (x, 0.2, 0), 75, (x, 0.2, 0),
+                        (0, 0, math.radians(-8)), (0, 0, math.radians(8)))
+    # Distant pyramids and city silhouettes remain visible as a geographic anchor.
     pyramid("great_pyramid", -9, 15, 5.2, 9.0, MATS["sand_light"])
     pyramid("small_pyramid", 8, 18, 3.8, 6.8, MATS["stone"])
     for i in range(13):
@@ -200,18 +212,6 @@ def build_environment(seed, scene_index):
         y = rng.uniform(8, 23)
         h = rng.uniform(2.2, 5.5)
         cube("distant_city_house", (x, y, h / 2), (rng.uniform(1.3, 2.8), 1.5, h), MATS["stone_dark"], 0)
-    # Statues flanking the walkway
-    for x in (-2.0, 2.0):
-        root = empty("guardian_statue", (x, 0.2, 0))
-        cube("statue_pedestal", (0, 0, 0.35), (1.35, 1.1, 0.7), MATS["stone"], parent=root)
-        cube("statue_body", (0, 0, 1.5), (0.95, 0.75, 1.8), MATS["stone_dark"], parent=root)
-        cube("statue_head", (0, -0.02, 2.65), (0.82, 0.72, 0.85), MATS["stone"], parent=root)
-        cube("statue_headdress", (0, 0, 3.08), (1.0, 0.8, 0.25), MATS["gold"], parent=root)
-        for eye_x in (-0.19, 0.19):
-            cube("statue_eye", (eye_x, -0.39, 2.72), (0.1, 0.035, 0.1), MATS["gold"], parent=root)
-        if x > 0:
-            animate(root, 1, (x, 0.2, 0), 75, (x, 0.2, 0),
-                    (0, 0, math.radians(-8)), (0, 0, math.radians(8)))
     return rng
 
 
