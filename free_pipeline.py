@@ -145,6 +145,24 @@ def generate_word_cues(audio: Path):
 
 def render(title: str, scenes: list[dict], work: Path) -> Path:
     clips=[]; audio_entries=[]
+    profiles = {
+        "preview": {"width": 540, "height": 960, "samples": 8},
+        "production": {"width": 900, "height": 1600, "samples": 48},
+    }
+    profile_name = os.getenv("VIDEO_RENDER_PROFILE", "production").strip().lower()
+    if profile_name not in profiles:
+        raise RuntimeError(f"Unknown VIDEO_RENDER_PROFILE: {profile_name}")
+    profile = profiles[profile_name]
+    (work / "quality_profile.json").write_text(json.dumps({
+        "profile": profile_name,
+        "source_resolution": f'{profile["width"]}x{profile["height"]}',
+        "eevee_samples": profile["samples"],
+        "native_fps": 24,
+        "master_resolution": "1080x1920",
+        "master_codec": "h264",
+        "master_crf": 16 if profile_name == "production" else 20,
+        "master_preset": "slow" if profile_name == "production" else "medium",
+    }, indent=2) + "\n", encoding="utf-8")
     audio_dir=work/"audio"; audio_dir.mkdir(parents=True,exist_ok=True)
     shots_dir=work/"shots"; shots_dir.mkdir(parents=True,exist_ok=True)
     render_dir=work/"render"; render_dir.mkdir(parents=True,exist_ok=True)
@@ -211,10 +229,19 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
     srt=work/"captions.srt"
     srt.write_text("\n".join(f"{i+1}\n{stamp(a)} --> {stamp(b)}\n{txt}\n" for i,(a,b,txt) in enumerate(cues)),encoding="utf-8")
     final=render_dir/"final.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
-    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=260'",
-      "-r","24","-c:v","libx264","-preset","medium","-crf","18","-c:a","copy","-movflags","+faststart",str(final)])
+    master_crf = "16" if profile_name == "production" else "20"
+    master_preset = "slow" if profile_name == "production" else "medium"
+    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:3:3:0.12,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=300'",
+      "-r","24","-c:v","libx264","-preset",master_preset,"-crf",master_crf,"-c:a","copy","-movflags","+faststart",str(final)])
     contact=render_dir/"contact-sheet.jpg"
     run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/5,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x4","-frames:v","1",str(contact)])
+    keyframe_paths=[]
+    for label, second in (("hook", 0.5), ("middle", 30.0), ("ending", 58.0)):
+        still=render_dir/f"{label}.png"
+        run_ffmpeg(["ffmpeg","-y","-ss",str(second),"-i",str(final),"-frames:v","1","-q:v","2",str(still)])
+        keyframe_paths.append(still)
+    subprocess.run(["bash",str(ROOT/"scripts"/"contact-sheet.sh"),str(render_dir/"keyframes.jpg"),
+                    *[str(item) for item in keyframe_paths]],check=True,capture_output=True,text=True)
     return final
 
 def buffer_graphql(query: str, variables=None):
@@ -273,6 +300,8 @@ def publish(video: Path, caption: str, work: Path):
 
 
 def validate_video(video: Path):
+    subprocess.run(["bash", str(ROOT / "scripts" / "probe-mp4.sh"),
+                    str(video), "1080x1920", "24"], check=True, capture_output=True, text=True)
     probe = subprocess.run([
         "ffprobe", "-v", "error", "-show_entries",
         "stream=codec_type,width,height,avg_frame_rate",
@@ -303,7 +332,21 @@ def validate_video(video: Path):
         lines = block.splitlines()
         if len(lines) >= 3 and len(" ".join(lines[2:]).split()) == 1:
             one_word += 1
+    quality_profile_path = video.parent.parent / "quality_profile.json"
+    if not quality_profile_path.is_file():
+        raise RuntimeError("Video QA failed: quality_profile.json is missing.")
+    quality_profile = json.loads(quality_profile_path.read_text(encoding="utf-8"))
+    expected_profiles = {
+        "preview": {"source_resolution": "540x960", "eevee_samples": 8},
+        "production": {"source_resolution": "900x1600", "eevee_samples": 48},
+    }
+    profile_contract = expected_profiles.get(quality_profile.get("profile"))
+    if not profile_contract or any(quality_profile.get(k) != v for k, v in profile_contract.items()):
+        raise RuntimeError("Video QA failed: render profile metadata does not match an approved profile.")
     checks = {
+        "render_profile": quality_profile.get("profile"),
+        "source_resolution": quality_profile.get("source_resolution"),
+        "eevee_samples": quality_profile.get("eevee_samples"),
         "resolution": f'{video_stream.get("width")}x{video_stream.get("height")}',
         "fps": round(fps, 3),
         "duration_seconds": round(duration, 2),
