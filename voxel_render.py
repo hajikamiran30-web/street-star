@@ -400,9 +400,10 @@ def main():
         pharaoh.keyframe_insert(data_path="scale", frame=1)
         pharaoh.keyframe_insert(data_path="scale", frame=frame_end)
 
-    # Every character uses its own alternating arm-and-leg gait, not whole-body sliding.
-    for character_name in CHARACTER_RIGS:
-        animate_walk_cycle(character_name, frame_end, scene.render.fps)
+    # Only the moving leads walk; royalty and background characters keep intentional idle poses.
+    for character_name in ("Sami", "Layla"):
+        if character_name in CHARACTER_RIGS:
+            animate_walk_cycle(character_name, frame_end, scene.render.fps)
 
     # Scene-specific magical gold motes, made as real 3D emissive cubes.
     glow = material("magic_gold", (1.0, 0.52, 0.025, 1), metallic=0.2, roughness=0.3)
