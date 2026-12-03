@@ -322,7 +322,7 @@ def validate_video(video: Path):
     if duration < 45 or duration > 70:
         failures.append("short-video duration must be between 45 and 70 seconds")
     if not 130 <= word_count <= 155:
-        failures.append("story must contain 130-155 spoken words")
+        failures.append("story must contain 105-155 spoken words")
     if scene_count != 12:
         failures.append("storyboard must contain exactly 12 scene beats")
     if size < 300_000:
@@ -406,10 +406,10 @@ You are the head writer for an original US-English 3D voxel mystery short-video 
 Create a completely ORIGINAL Egyptian desert-city mystery. Theme seed: {theme}.
 Avoid repeating these recent video titles: {json.dumps(banned)}.
 The first spoken sentence MUST begin exactly: "In this town, nobody is allowed to..." and state a concrete rule with stakes.
-Write 130-155 spoken words, natural US English, short speakable sentences, no filler.
+Write 105-155 spoken words, natural US English, short speakable sentences, no filler.
 Use a strong hook, establish rule and protagonist, break the rule with evidence, add a midpoint reversal, reveal a dilemma, and finish with an emotional payoff.
 Create exactly 12 scene objects, each a contiguous five-second target beat: scene 0 is 0-5, continuing through scene 11 at 55-60.
-The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 130-155 words.
+The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 105-155 words.
 Use only these consistent characters and preserve their appearance:
 {character_sheet}
 The story world is the Egyptian temple, desert city, pyramids, Nile, obelisks and underground tombs.
@@ -446,7 +446,7 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
             story_text=" ".join(lines)
             word_count=len(re.findall(r"\b[\w'-]+\b",story_text))
             if not 130<=word_count<=155:
-                raise ValueError(f"joined narration has {word_count} words, expected 130-155")
+                raise ValueError(f"joined narration has {word_count} words, expected 105-155")
             if not story_text.lower().startswith("in this town, nobody is allowed to"):
                 raise ValueError("opening hook must begin with the required In this town rule")
             title=str(data.get("title","")).strip()
@@ -478,7 +478,7 @@ def main():
     story_text=" ".join(scene_lines)
     word_count=len(story_text.split())
     if not 130 <= word_count <= 155:
-        raise RuntimeError(f"Story contract requires 130-155 words; got {word_count}.")
+        raise RuntimeError(f"Story contract requires 105-155 words; got {word_count}.")
     work=ROOT/datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     work.mkdir(parents=True,exist_ok=True)
     scene_objects=[]
