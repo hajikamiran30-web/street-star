@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "In This Town — Voxel Video Studio",
-  "execution_model": "single-coordinator, sequential stage agents; parallelism only for isolated asset renders",
+  "execution_model": "single coordinator; sequential production stages; five concurrent local AI review tasks after rendering",
   "default_policy": {
     "free_first": true,
     "paid_apis_required": false,
@@ -18,7 +18,7 @@
     "master_video": {
       "resolution": "1080x1920",
       "fps": 24,
-      "render_strategy": "Blender 900x1600 at native 24fps, 48 Eevee samples per shot, articulated arm-and-leg walk cycles, Lanczos upscale to 1080x1920",
+      "render_strategy": "Blender 540x960 at native 24fps, 8 Eevee samples per shot, articulated arm-and-leg walk cycles, Lanczos upscale to 1080x1920",
       "target_duration_seconds": 60,
       "scene_count": 12,
       "character_animation": "Independent shoulder and hip pivots with alternating gait keyframes on every rendered frame"
@@ -249,14 +249,14 @@
   },
   "agent_team": {
     "runtime": "agent_team.py",
-    "execution": "parallel local Ollama specialist reviews plus deterministic technical QA",
-    "reviewers": "four parallel text reviewers, technical media QA, and actual rendered-contact-sheet vision review",
+    "execution": "four parallel local Ollama text-specialist reviews plus a concurrent image-capable reviewer and deterministic technical QA",
+    "reviewers": "four parallel text reviewers, one concurrent rendered-contact-sheet vision reviewer, and technical media QA",
     "release_gate": "agent_reviews/release_gate.json",
     "publish_requires_all_reviews": true,
     "requires_image_capable_review_for_automatic_release": true,
     "report_directory": "agent_reviews/",
     "preserve_master_quality": true,
-    "status": "partially-implemented; CI validation pending",
+    "status": "pending-fresh-render-validation",
     "vision_model_env": "OLLAMA_VISION_MODEL",
     "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing"
   }
