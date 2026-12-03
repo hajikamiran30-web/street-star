@@ -169,7 +169,7 @@ def _technical_report(video: Path, work: Path) -> dict:
         "audio_stream": bool(a),
         "resolution_1080x1920": (v.get("width"), v.get("height")) == (1080, 1920),
         "fps_24": 23.8 <= fps <= 24.2,
-        "duration_100_to_180_seconds": 100 <= duration <= 180,
+        "duration_45_to_70_seconds": 45 <= duration <= 70,
         "contact_sheet_exists": (work / "render" / "contact-sheet.jpg").exists(),
         "captions_exist": (work / "captions.srt").exists(),
         "audio_manifest_exists": (work / "audio_manifest.json").exists(),
