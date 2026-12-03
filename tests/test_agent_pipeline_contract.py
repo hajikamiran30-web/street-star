@@ -95,7 +95,8 @@ class AgentPipelineContractTests(unittest.TestCase):
     def test_story_bank_matches_egyptian_visual_world(self):
         source = (ROOT / "free_pipeline.py").read_text()
         self.assertIn("EGYPT_STORIES = [", source)
-        self.assertIn("random.choice(EGYPT_STORIES)", source)
+        self.assertIn("def choose_fallback_story(banned_titles)", source)
+        self.assertIn("return random.choice(available or EGYPT_STORIES)", source)
         self.assertGreaterEqual(source.count("The Pharaoh's Last Reflection"), 1)
         self.assertIn("The City Beneath the Sphinx", source)
         self.assertIn('"target_seconds":60', source)
