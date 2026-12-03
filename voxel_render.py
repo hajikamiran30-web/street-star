@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 PALETTE = {
@@ -61,8 +61,10 @@ def cube(name, location, scale, mat, bevel=0.035, parent=None):
         mod.width = bevel
         mod.segments = 1
     if parent:
+        # Geometry coordinates are character-local. Preserve root-relative transforms.
         obj.parent = parent
-        obj.matrix_parent_inverse = parent.matrix_world.inverted()
+        obj.matrix_parent_inverse = Matrix.Identity(4)
+        obj.location = location
     return obj
 
 
