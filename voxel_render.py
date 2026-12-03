@@ -280,10 +280,10 @@ def main():
     else:
         raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 48
-    # Render the full-quality 3D source at native 24 fps for genuinely fluid motion.
-    scene.render.resolution_x = 900
-    scene.render.resolution_y = 1600
+        scene.eevee.taa_render_samples = 8
+    # Render native 24 fps with a CI-feasible vertical source; upscale after rendering.
+    scene.render.resolution_x = 540
+    scene.render.resolution_y = 960
     scene.render.resolution_percentage = 100
     scene.render.fps = 24
     frame_end = max(12, int(args.duration * scene.render.fps))
