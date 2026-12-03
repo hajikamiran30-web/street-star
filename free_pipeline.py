@@ -246,7 +246,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         still=render_dir/f"{label}.png"
         run_ffmpeg(["ffmpeg","-y","-ss",str(second),"-i",str(final),"-vf","scale=360:640:flags=lanczos","-frames:v","1","-q:v","2",str(still)])
         keyframe_paths.append(still)
-    subprocess.run(["bash",str(ROOT/"scripts"/"contact-sheet.sh"),str(render_dir/"keyframes.jpg"),
+    subprocess.run(["bash",str(Path(__file__).resolve().parent/"scripts"/"contact-sheet.sh"),str(render_dir/"keyframes.jpg"),
                     *[str(item) for item in keyframe_paths]],check=True,capture_output=True,text=True)
     return final
 
