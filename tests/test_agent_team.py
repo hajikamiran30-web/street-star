@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from agent_team import ROLES, _load_inputs, _parse_json, run_agent_team
+from agent_team import ROLES, _load_inputs, _parse_json, _vision_review, run_agent_team
 
 
 class AgentTeamContractTests(unittest.TestCase):
@@ -71,6 +71,15 @@ class AgentTeamContractTests(unittest.TestCase):
         self.assertTrue(gate["release_allowed"])
         self.assertEqual(len(gate["reviewers"]), 6)
         self.assertEqual(gate["reviewers"]["rendered_visual_inspector"], "pass")
+
+    def test_visual_inspector_blocks_missing_keyframe_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            render = Path(temp) / "render"
+            render.mkdir()
+            (render / "contact-sheet.jpg").write_bytes(b"contact")
+            report = _vision_review(Path(temp), "vision-model", "http://127.0.0.1:11434")
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("keyframe sheet is missing", report["critical_issues"][0])
 
 
 if __name__ == "__main__":
