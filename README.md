@@ -30,6 +30,10 @@ The repository contains a coordinator and specialist skill instructions in `skil
 
 The executable Blender renderer is `voxel_render.py`; it creates actual 3D geometry and animated scene clips. The production integration is in `free_pipeline.py`.
 
+## Uploaded visual references
+
+The four uploaded MP4 references were inspected and documented in [`references/reference-video-style-analysis.md`](references/reference-video-style-analysis.md). The first three define the Roblox / voxel 3D channel style; the fourth is a separate illustrated rural-story style and must not be mixed into the Roblox visual identity.
+
 ## Video quality profiles
 
 - Scheduled production: Blender Eevee at 900×1600 source resolution, 48 samples, native 24fps; final H.264 master 1080×1920 at CRF16 / slow preset.
