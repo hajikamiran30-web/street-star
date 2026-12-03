@@ -72,6 +72,8 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('def generate_word_cues', source)
         self.assertIn('FontSize=58', source)
         self.assertIn('Outline=6', source)
+        self.assertIn('fps=1/5', source)
+        self.assertIn('tile=3x4', source)
 
     def test_story_bank_matches_egyptian_visual_world(self):
         source = (ROOT / "free_pipeline.py").read_text()
@@ -82,6 +84,25 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('"target_seconds":60', source)
         self.assertIn('if len(scene_lines) != 12', source)
         self.assertIn("The Lantern That Remembered", source)
+
+    def test_fallback_stories_satisfy_sixty_second_contract(self):
+        import ast
+        source = (ROOT / "free_pipeline.py").read_text()
+        tree = ast.parse(source)
+        node = next(item for item in tree.body if isinstance(item, ast.Assign)
+                    and any(isinstance(target, ast.Name) and target.id == "EGYPT_STORIES"
+                            for target in item.targets))
+        stories = ast.literal_eval(node.value)
+        self.assertEqual(len(stories), 3)
+        for story in stories:
+            with self.subTest(title=story["title"]):
+                self.assertEqual(len(story["scenes"]), 12)
+                text = " ".join(story["scenes"])
+                self.assertGreaterEqual(len(text.split()), 105)
+                self.assertLessEqual(len(text.split()), 155)
+                self.assertTrue(text.lower().startswith(
+                    "in this town, nobody is allowed to"
+                ))
 
     def test_video_qa_gate_checks_master_and_word_captions(self):
         source = (ROOT / "free_pipeline.py").read_text()
