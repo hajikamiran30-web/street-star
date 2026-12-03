@@ -37,6 +37,8 @@ Python 3.12+, Blender (Eevee Next), FFmpeg, espeak-ng, and DejaVu fonts.
 Run a local test without publishing:
 ```bash
 DRY_RUN=1 REQUIRE_3D=1 python free_pipeline.py
+
+Publishing is disabled by default. The scheduled production workflow explicitly opts in with `ENABLE_PUBLISH=1` after the render and AI release gate pass.
 ```
 
 The `REQUIRE_3D=1` setting prevents a silent fallback to static images. If Blender is unavailable, the job fails instead of falsely claiming to have rendered 3D animation.
