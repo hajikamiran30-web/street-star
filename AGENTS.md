@@ -35,12 +35,12 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 
 ## TikTok story and feedback loop
 
-- Every automated story must follow `skills/story_gen/SKILL.md`: 300–350 spoken words, 24 five-second beats, a clear rule/hook, midpoint reversal, dilemma, and emotional payoff.
+- Every automated story must follow `skills/story_gen/SKILL.md`: 130–155 spoken words, 12 five-second beats, a clear rule/hook, midpoint reversal, dilemma, and emotional payoff.
 - Every storyboard must follow `skills/visual_prompts/SKILL.md`: vertical 9:16 prompts, repeated character identity traits, shot variety, one clear action, and negative prompts.
 - Use `skills/optimizer/SKILL.md` only after at least five comparable videos have analytics. Never invent missing TikTok metrics; change one or two creative variables at a time and keep a control.
 - The executable pipeline uses Piper `en_US-john-medium` and Faster-Whisper `small.en` locally. No paid voice or image API is required.
 
-- For fresh automated scripts, use the local Ollama `qwen2.5:1.5b` model through `generate_story()`; validate the exact 24-beat/300–350-word contract and avoid recent GitHub Release titles. The three curated stories are only a logged fallback if local generation fails.
+- For fresh automated scripts, use the local Ollama `qwen2.5:1.5b` model through `generate_story()`; validate the exact 12-beat/130–155-word contract and avoid recent GitHub Release titles. The three curated stories are only a logged fallback if local generation fails.
 
 ## Executable AI review team
 
