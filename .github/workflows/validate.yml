@@ -39,6 +39,7 @@ jobs:
       - name: Render a free sample video (no API calls)
         env:
           DRY_RUN: "1"
+          VIDEO_RENDER_PROFILE: preview
           REQUIRE_3D: "1"
           PIPER_MODEL: en_US-john-medium
           PIPER_DATA_DIR: ${{ runner.temp }}/piper
