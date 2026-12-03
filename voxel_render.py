@@ -253,12 +253,12 @@ def main():
     else:
         raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 8
-    # Render a lightweight 3D source; FFmpeg interpolates to 24 fps and upscales the master.
-    scene.render.resolution_x = 480
-    scene.render.resolution_y = 854
+        scene.eevee.taa_render_samples = 32
+    # Render a higher-detail 3D source; motion interpolation is applied only after the native 8 fps render.
+    scene.render.resolution_x = 720
+    scene.render.resolution_y = 1280
     scene.render.resolution_percentage = 100
-    scene.render.fps = 4
+    scene.render.fps = 8
     frame_end = max(12, int(args.duration * scene.render.fps))
     scene.frame_start = 1
     scene.frame_end = frame_end
@@ -394,9 +394,9 @@ def main():
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-framerate", str(scene.render.fps),
             "-i", str(Path(frame_dir) / "frame_%04d.png"),
-            "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920:flags=lanczos,format=yuv420p",
+            "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920:flags=lanczos,unsharp=5:5:0.35:3:3:0.15,format=yuv420p",
             "-r", "24", "-fps_mode", "cfr",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+            "-c:v", "libx264", "-preset", "slow", "-crf", "17",
             "-pix_fmt", "yuv420p", str(output_path),
         ], check=True)
     print("VOXEL_RENDER_OK", str(output_path), "frames", frame_end, "title", args.title)
