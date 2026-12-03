@@ -60,7 +60,12 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('Portrait-safe camera blocking', source)
         self.assertIn('target = Vector((0.0, 0.35, 1.55))', source)
         self.assertIn('scene.render.resolution_x = 900', source)
-        self.assertIn('scene.render.fps = 8', source)
+        self.assertIn('scene.render.fps = 24', source)
+        self.assertIn('def animate_walk_cycle', source)
+        self.assertIn('arm_pivot', source)
+        self.assertIn('leg_pivot', source)
+        self.assertIn('keyframe_insert(data_path="rotation_euler", index=0, frame=frame)', source)
+        self.assertNotIn('minterpolate=fps=24', source)
         self.assertIn('minterpolate=fps=24', source)
         self.assertIn('scale=1080:1920', source)
 
