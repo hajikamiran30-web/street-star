@@ -27,7 +27,7 @@ SET_NAMES = ["desert-reveal","torch-corridor","mirror-temple","guardian-hall","t
 
 EGYPT_STORIES = [
   {"title":"The Pharaoh's Last Reflection","logline":"A mirror predicts Layla's disappearance, but Sami discovers it is showing the Pharaoh's stolen future.","scenes":[
-    "In this town, nobody may look into the Pharaoh's mirror after sunset.",
+    "In this town, nobody is allowed to look into the Pharaoh's mirror after sunset.",
     "When Layla breaks the rule, her reflection whispers a warning.",
     "Tomorrow's palace appears in the glass, burning beneath a blue moon.",
     "An older Sami begs them not to trust the king.",
@@ -41,7 +41,7 @@ EGYPT_STORIES = [
     "The town remembers him again, but his reflection still blinks late."
   ]},
   {"title":"The City Beneath the Sphinx","logline":"Three knocks reveal a hidden city and a choice that could save Sami's father or flood his home.","scenes":[
-    "In this town, nobody may knock on the Sphinx after dark.",
+    "In this town, nobody is allowed to knock on the Sphinx after dark.",
     "Three knocks make the Nile flow backwards beneath the moon.",
     "A stone key appears in Sami's father's abandoned workshop.",
     "The Sphinx opens one eye and whispers Sami's childhood name.",
@@ -55,7 +55,7 @@ EGYPT_STORIES = [
     "The river returns to its channel, but the Sphinx closes its eye."
   ]},
   {"title":"The Lantern That Remembered","logline":"A sacred lantern leads two siblings to their missing mother and awakens the guardian beneath the Nile.","scenes":[
-    "In this town, nobody may let the sacred lantern go dark.",
+    "In this town, nobody is allowed to let the sacred lantern go dark.",
     "Its blue flame whispers Layla's name in their mother's voice.",
     "Across the Nile, buried statues rise and face the light.",
     "The high priest orders Sami to lock the lantern away.",
@@ -321,7 +321,7 @@ def validate_video(video: Path):
         failures.append("master video must be 24 fps")
     if duration < 45 or duration > 70:
         failures.append("short-video duration must be between 45 and 70 seconds")
-    if not 130 <= word_count <= 155:
+    if not 105 <= word_count <= 155:
         failures.append("story must contain 105-155 spoken words")
     if scene_count != 12:
         failures.append("storyboard must contain exactly 12 scene beats")
@@ -445,7 +445,7 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
                 lines.append(beat)
             story_text=" ".join(lines)
             word_count=len(re.findall(r"\b[\w'-]+\b",story_text))
-            if not 130<=word_count<=155:
+            if not 105<=word_count<=155:
                 raise ValueError(f"joined narration has {word_count} words, expected 105-155")
             if not story_text.lower().startswith("in this town, nobody is allowed to"):
                 raise ValueError("opening hook must begin with the required In this town rule")
@@ -477,7 +477,7 @@ def main():
         raise RuntimeError("Story contract requires exactly 12 five-second scene beats.")
     story_text=" ".join(scene_lines)
     word_count=len(story_text.split())
-    if not 130 <= word_count <= 155:
+    if not 105 <= word_count <= 155:
         raise RuntimeError(f"Story contract requires 105-155 words; got {word_count}.")
     work=ROOT/datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     work.mkdir(parents=True,exist_ok=True)
