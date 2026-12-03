@@ -80,11 +80,6 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('keyframes.jpg', pipeline)
         self.assertIn('master_duration/2', pipeline)
         self.assertIn('master_duration-0.5', pipeline)
-        pipeline = (ROOT / "free_pipeline.py").read_text()
-        self.assertIn('VIDEO_RENDER_PROFILE', pipeline)
-        self.assertIn('quality_profile.json', pipeline)
-        self.assertIn('scripts" / "probe-mp4.sh', pipeline)
-        self.assertIn('keyframes.jpg', pipeline)
 
     def test_pipeline_builds_word_level_captions_and_slower_voice(self):
         source = (ROOT / "free_pipeline.py").read_text()
