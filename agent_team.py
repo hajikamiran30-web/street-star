@@ -114,15 +114,20 @@ def _review(role: str, spec: dict, inputs: dict, model: str, url: str) -> dict:
 def _vision_review(work: Path, model: str, url: str) -> dict:
     """Inspect the rendered contact sheet with a real Ollama vision request."""
     contact = work / "render" / "contact-sheet.jpg"
+    keyframes = work / "render" / "keyframes.jpg"
     if not contact.is_file() or contact.stat().st_size == 0:
         return {"agent": "rendered_visual_inspector", "status": "blocked",
                 "critical_issues": ["Rendered contact sheet is missing or empty."],
                 "warnings": [], "strengths": [], "scene_notes": []}
     import base64
-    image_data = base64.b64encode(contact.read_bytes()).decode("ascii")
+    image_data = [base64.b64encode(contact.read_bytes()).decode("ascii")]
+    evidence_files = ["render/contact-sheet.jpg"]
+    if keyframes.is_file() and keyframes.stat().st_size:
+        image_data.append(base64.b64encode(keyframes.read_bytes()).decode("ascii"))
+        evidence_files.append("render/keyframes.jpg")
     prompt = (
         "You are the independent visual quality inspector for a polished vertical 3D voxel story video. "
-        "Actually inspect the attached contact sheet image. Evaluate image quality, character consistency, "
+        "Actually inspect both attached images when two are supplied: the 12-shot contact sheet and the hook/middle/ending keyframe sheet. Evaluate image quality, character consistency, "
         "scene variety, composition, lighting, visible rendering defects, clipping, duplicated/malformed "
         "characters, and whether scenes look like a coherent animated film rather than a slideshow. "
         "Be strict. Do not infer motion from still frames. Return JSON only: "
@@ -133,7 +138,7 @@ def _vision_review(work: Path, model: str, url: str) -> dict:
     )
     response = requests.post(
         url.rstrip("/") + "/api/generate",
-        json={"model": model, "prompt": prompt, "images": [image_data],
+        json={"model": model, "prompt": prompt, "images": image_data,
               "format": "json", "stream": False,
               "options": {"temperature": 0.1, "num_ctx": 8192, "num_predict": 1400}},
         timeout=(10, 300),
@@ -143,7 +148,7 @@ def _vision_review(work: Path, model: str, url: str) -> dict:
     if report.get("status") not in {"pass", "needs_work", "blocked"}:
         raise ValueError("vision reviewer returned an invalid status")
     report.update({"agent": "rendered_visual_inspector", "model": model,
-                   "evidence_files": ["render/contact-sheet.jpg"],
+                   "evidence_files": evidence_files,
                    "pixel_inspection": True})
     for key in ("critical_issues", "warnings", "strengths", "scene_notes"):
         report.setdefault(key, [])
