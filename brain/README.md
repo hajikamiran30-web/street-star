@@ -14,3 +14,7 @@ Repository code, rendered artifacts, workflow reports, and explicitly approved u
 
 ## GBrain
 When GBrain is installed locally, import this directory with its CLI. Do not install the unrelated npm package named `gbrain`. GBrain is an index over these Markdown files; this folder remains the source of truth.
+
+## Agent Village
+
+See [agent-village.md](agent-village.md) for role ownership, second-brain retrieval, independent code and video checks, and the fail-closed release rule.
