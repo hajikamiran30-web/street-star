@@ -34,7 +34,7 @@ The automated channel is the Roblox / voxel 3D family represented by references 
 
 ## Delivery and quality gates
 
-- Target final master: 1080x1920, 9:16, H.264, 24 or 30 fps as selected by the production profile. The uploaded references themselves are 30 fps.
+- Target final master: 1080x1920, 9:16, H.264, native 30fps to match the uploaded Roblox/voxel references. Render at 30fps in Blender; do not use frame interpolation to fake motion.
 - Preserve the configured high-quality production render profile; never silently publish a low-resolution preview.
 - Verify the encoded MP4, full decode, audio, caption timing, contact sheet, and hook / middle / ending keyframes.
 - Visual approval must inspect actual rendered frames for character continuity, articulation, clipping, lighting, camera variety, and caption readability.
