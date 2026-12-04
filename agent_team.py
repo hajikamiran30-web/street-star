@@ -11,11 +11,14 @@ import concurrent.futures
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
 import requests
+
+from independent_auditor import audit_reviews
 
 
 ROLES = {
@@ -70,10 +73,52 @@ def _parse_json(raw: str) -> dict:
     return data
 
 
+def _brain_context(role: str, focus: str, limit: int = 3) -> str:
+    """Retrieve production rules from GBrain or the shared Obsidian Markdown vault."""
+    query = f"{role} {focus}"
+    gbrain = shutil.which("gbrain")
+    if gbrain:
+        try:
+            result = subprocess.run(
+                [gbrain, "search", query],
+                capture_output=True, text=True, timeout=20, check=False,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return "SECOND BRAIN (GBrain cited search):\\n" + result.stdout[:7000]
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+    project = Path(__file__).resolve().parent
+    roots = [project / "brain"]
+    roots.extend(p for p in (project / "skills").glob("generative-media-*") if p.is_dir())
+    terms = {term.lower() for term in re.findall(r"[a-zA-Z0-9_-]{3,}", query)}
+    hits = []
+    for root in roots:
+        if not root.exists():
+            continue
+        for path in root.rglob("*.md"):
+            try:
+                body = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            low = body.lower()
+            score = sum(low.count(term) for term in terms)
+            if score:
+                hits.append((score, path.relative_to(project).as_posix(), body[:3000]))
+    hits.sort(key=lambda item: (-item[0], item[1]))
+    if not hits:
+        return "SECOND BRAIN: no matching note found; report a knowledge gap rather than inventing a rule."
+    return "\\n\\n".join(
+        f"SOURCE: {path} (lexical score {score})\\n{body}"
+        for score, path, body in hits[: max(1, min(limit, 5))]
+    )
+
+
 def _review(role: str, spec: dict, inputs: dict, model: str, url: str) -> dict:
     missing = [name for name, value in inputs.items() if isinstance(value, dict) and (value.get("missing") or value.get("parse_error"))]
     if missing:
         return {"agent": role, "status": "blocked", "critical_issues": [f"Required evidence unavailable: {name}" for name in missing], "warnings": [], "strengths": [], "scene_notes": [], "evidence_files": spec["files"]}
+    brain_context = _brain_context(role, spec["focus"])
     prompt = (
         "You are an independent specialist reviewer in a professional short-video studio. "
         "Review only the supplied evidence. Do not invent observations or claim to inspect pixels/audio. "
@@ -82,6 +127,7 @@ def _review(role: str, spec: dict, inputs: dict, model: str, url: str) -> dict:
         '"warnings":["..."],"strengths":["..."],"scene_notes":[{"scene":0,"issue":"...","fix":"..."}]}. '
         "Use status blocked only for a clear critical defect; needs_work for material but non-blocking improvements. "
         f"Your specialist responsibility: {spec['focus']} "
+        f"{brain_context} "
         f"Evidence: {json.dumps(inputs, ensure_ascii=False)[:26000]}"
     )
     response = requests.post(
@@ -267,17 +313,38 @@ def run_agent_team(work: Path, video: Path) -> dict:
     if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
         try:
             from openai_video_team import run_openai_team
-            reports["openai_executive_producer"] = run_openai_team(work, video)
+            openai_report = run_openai_team(work, video)
+            reports["openai_executive_producer"] = openai_report
+            reports["openai_independent_auditor"] = openai_report.get(
+                "independent_ai_auditor",
+                {
+                    "agent": "openai_independent_auditor",
+                    "status": "blocked",
+                    "critical_issues": ["OpenAI team did not return its independent AI audit."],
+                    "warnings": [],
+                },
+            )
+            reports["openai_independent_auditor"]["agent"] = "openai_independent_auditor"
         except Exception as exc:
+            failure = f"OpenAI team unavailable: {type(exc).__name__}: {exc}"
             reports["openai_executive_producer"] = {
-                "agent": "openai_executive_producer", "status": "skipped",
-                "critical_issues": [],
-                "warnings": [f"OpenAI team unavailable: {type(exc).__name__}: {exc}"],
+                "agent": "openai_executive_producer", "status": "blocked",
+                "critical_issues": [failure], "warnings": [],
                 "pixel_inspection": False,
             }
+            reports["openai_independent_auditor"] = {
+                "agent": "openai_independent_auditor", "status": "blocked",
+                "critical_issues": [failure], "warnings": [],
+            }
 
-    for role, report in reports.items():
-        (reports_dir / f"{role}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
+    if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
+        required_roles |= {"openai_executive_producer", "openai_independent_auditor"}
+
+    # Independent deterministic cross-check. It does not trust a coordinator's
+    # release_allowed value and independently inspects all required report evidence.
+    independent = audit_reviews(reports, required_roles, work, video)
+    reports["independent_quality_guardian"] = independent
 
     critical = []
     skipped = []
@@ -285,20 +352,31 @@ def run_agent_team(work: Path, video: Path) -> dict:
         critical.extend(f"{role}: {item}" for item in report.get("critical_issues", []))
         if report.get("status") in {"blocked", "skipped", "needs_work"}:
             skipped.append(role)
-    required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
-    if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
-        required_roles.add("openai_executive_producer")
-    complete = required_roles.issubset(reports.keys())
-    visual_review_available = reports.get("rendered_visual_inspector", {}).get("pixel_inspection") is True and reports.get("rendered_visual_inspector", {}).get("status") == "pass"
-    release_allowed = complete and not critical and not skipped and visual_review_available
+
+    for role, report in reports.items():
+        (reports_dir / f"{role}.json").write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+        )
+
+    complete = (required_roles | {"independent_quality_guardian"}).issubset(reports.keys())
+    visual_review_available = (
+        reports.get("rendered_visual_inspector", {}).get("pixel_inspection") is True
+        and reports.get("rendered_visual_inspector", {}).get("status") == "pass"
+    )
+    release_allowed = (
+        complete and not critical and not skipped
+        and visual_review_available and independent.get("status") == "pass"
+    )
+    reviewers = {role: report.get("status") for role, report in reports.items()}
     gate = {
         "status": "pass" if release_allowed else "blocked",
         "release_allowed": release_allowed,
         "reviewers_complete": complete,
-        "reviewers": {role: report.get("status") for role, report in reports.items()},
+        "reviewers": reviewers,
         "critical_issues": critical,
         "skipped_reviewers": skipped,
         "manual_visual_review_required": not visual_review_available,
+        "independent_quality_guardian": independent,
         "reason": (
             "All specialist reviewers and the actual rendered-image inspection passed."
             if release_allowed else
