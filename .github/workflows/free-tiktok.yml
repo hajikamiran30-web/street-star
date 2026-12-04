@@ -54,6 +54,9 @@ jobs:
           WHISPER_MODEL: small.en
           OLLAMA_MODEL: qwen2.5:1.5b
           OLLAMA_VISION_MODEL: qwen2.5vl:3b
+          OPENAI_AGENT_TEAM: ${{ vars.OPENAI_AGENT_TEAM || '0' }}
+          OPENAI_AGENT_MODEL: ${{ vars.OPENAI_AGENT_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
@@ -68,6 +71,11 @@ jobs:
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat "$RUNNER_TEMP/ollama.log"; exit 1; }
           ollama pull qwen2.5:1.5b
           ollama pull qwen2.5vl:3b
+          if [ "$OPENAI_AGENT_TEAM" = "1" ]; then
+            test -n "$OPENAI_API_KEY" || { echo "::error::OPENAI_API_KEY secret is missing"; exit 1; }
+            test -n "$OPENAI_AGENT_MODEL" || { echo "::error::OPENAI_AGENT_MODEL repository variable is missing"; exit 1; }
+            python -m pip install -r optional-requirements-openai.txt
+          fi
           python free_pipeline.py
 
       - name: Archive production run for QA
