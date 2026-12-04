@@ -75,7 +75,7 @@ class AgentTeamContractTests(unittest.TestCase):
                 gate = run_agent_team(Path(temp), Path(temp) / "final.mp4")
 
         self.assertTrue(gate["release_allowed"])
-        self.assertEqual(len(gate["reviewers"]), 6)
+        self.assertEqual(len(gate["reviewers"]), 7)
         self.assertEqual(gate["reviewers"]["rendered_visual_inspector"], "pass")
         self.assertEqual(gate["reviewers"]["independent_quality_guardian"], "pass")
 
