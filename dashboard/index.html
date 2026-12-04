@@ -30,9 +30,9 @@ a{color:var(--gold)}.wrap{max-width:1180px;margin:auto;padding:28px 22px 64px}.t
   <div class="live"><small>GitHub-Live-Status</small><strong id="live-status" class="loading">Lade letzten Workflow …</strong><span id="live-detail">Verbinde mit GitHub Actions</span></div>
 </section>
 <section class="stats" aria-label="Systemübersicht">
-  <div class="stat"><b>11</b><span>mögliche KI-Agentenrollen</span></div>
+  <div class="stat"><b>12</b><span>mögliche KI-Agentenrollen</span></div>
   <div class="stat"><b>5</b><span>lokale Prüf-Agenten</span></div>
-  <div class="stat"><b>6</b><span>optionale OpenAI-Rollen inkl. Leitung</span></div>
+  <div class="stat"><b>7</b><span>optionale OpenAI-Rollen inkl. Leitung und Zweitprüfer</span></div>
   <div class="stat"><b>2</b><span>unabhängige Prüfschichten</span></div>
 </section>
 <div class="sectionhead"><div><h3>Die Häuser im Dorf</h3><p>Rollen und Zuständigkeiten – keine erfundenen Aktivitätsanzeigen.</p></div><p>Aktivität: tatsächlicher Workflow unten</p></div>
@@ -44,9 +44,9 @@ a{color:var(--gold)}.wrap{max-width:1180px;margin:auto;padding:28px 22px 64px}.t
     <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🏃</span><span class="tag">Lokal · KI</span></div><h4>Bewegungs-Haus</h4><p>Motion Reviewer kontrolliert Kamera, Aktion, Timing und Wiederholungen.</p></article>
     <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🎧</span><span class="tag">Lokal · KI</span></div><h4>Ton & Untertitel</h4><p>Audio/Captions Reviewer prüft Metadaten, Untertitel-Reihenfolge und Lesbarkeit.</p></article>
     <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">👁️</span><span class="tag">Lokal · Vision-KI</span></div><h4>Bild-Prüfhaus</h4><p>Ein Bildmodell muss Kontaktbogen und Schlüsselbilder wirklich ansehen.</p></article>
-    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🧠</span><span class="tag optional">Optional · API</span></div><h4>OpenAI-Studio</h4><p>Fünf Spezialisten für Story, Look, Motion, Ton und Zuschauerbindung plus Executive Producer.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🧠</span><span class="tag optional">Optional · API</span></div><h4>OpenAI-Studio</h4><p>Fünf Spezialisten, Executive Producer und ein separater KI-Zweitprüfer für die Berichte.</p></article>
     <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">📚</span><span class="tag guard">Zweites Gehirn</span></div><h4>Wissens-Bibliothek</h4><p>Obsidian-Markdown, Produktionsregeln, Entscheidungen und Skills; GBrain kann sie lokal indexieren.</p></article>
-    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🛡️</span><span class="tag guard">Unabhängig</span></div><h4>Wächter-Turm</h4><p>Prüft Berichte, echte Bildnachweise, technische Checks und MP4-Datei erneut.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🛡️</span><span class="tag guard">Unabhängig</span></div><h4>Wächter-Turm</h4><p>Prüft Berichte, echte Bildnachweise, technische Checks und MP4-Datei erneut; ein separater CI-Lauf prüft Code und Richtlinien.</p></article>
   </div>
   <div class="connector">Artefakte und Prüfberichte fließen zum <b>Kontrollzentrum</b> · kein Prüfer darf seine eigene Arbeit allein freigeben</div>
   <div class="tower"><h4>🏰 Kontrollzentrum · Coordinator / Release Gate</h4><p>Vergleicht alle Ergebnisse. Fehlt ein Nachweis oder meldet ein Prüfer „needs work“, bleibt Veröffentlichung gesperrt.</p></div>
