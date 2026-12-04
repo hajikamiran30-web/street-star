@@ -100,3 +100,9 @@ The project also vendors video-motion and editing guidance from [HyperFrames](ve
 ## Story format
 
 The channel follows the uploaded `story_gen` and `visual_prompts` contracts: 105–155 spoken words, 24 visual storyboard beats across approximately 67 seconds, consistent character sheets, vertical 9:16 shot prompts, and an emotional payoff. The actual narration duration is measured after TTS and written back into the storyboard.
+
+### Controlled render validation
+- Push a commit with `[render-video]` in its message to run the full dry-run render after fast checks pass.
+- Add `[production]` to select the 900x1600 / 48-sample quality master instead of the preview smoke-test profile.
+- Add `[system-b]` to select the System B action-led camera; otherwise System A is used.
+- The validation workflow always sets `DRY_RUN=1` and `ENABLE_PUBLISH=0`; it never queues or publishes.
