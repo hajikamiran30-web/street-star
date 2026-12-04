@@ -19,7 +19,9 @@ from typing import Any
 from agents import Agent, Runner, function_tool
 
 
-BRAIN_ROOT = Path(__file__).resolve().parent / "brain"
+PROJECT_ROOT = Path(__file__).resolve().parent
+BRAIN_ROOT = PROJECT_ROOT / "brain"
+SKILLS_ROOT = PROJECT_ROOT / "skills"
 
 ROLE_SPECS = {
     "openai_story_editor": (
@@ -118,17 +120,19 @@ def _brain_search(query: str, limit: int = 5) -> str:
     if not terms:
         return gbrain_note + "\nNo search terms supplied."
     hits: list[tuple[int, str, str]] = []
-    if not BRAIN_ROOT.is_dir():
-        return gbrain_note + "\nSecond brain folder is unavailable."
-    for path in BRAIN_ROOT.rglob("*.md"):
-        try:
-            body = path.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        low = body.lower()
-        score = sum(low.count(term) for term in terms)
-        if score:
-            hits.append((score, path.relative_to(BRAIN_ROOT).as_posix(), body[:7000]))
+    roots = [(BRAIN_ROOT, "brain")]
+    roots.extend((p, f"skills/{p.name}") for p in SKILLS_ROOT.glob("generative-media-*") if p.is_dir())
+    for root, label in roots:
+        for path in root.rglob("*.md"):
+            try:
+                body = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            low = body.lower()
+            score = sum(low.count(term) for term in terms)
+            if score:
+                rel = path.relative_to(root).as_posix()
+                hits.append((score, f"{label}/{rel}", body[:7000]))
     hits.sort(key=lambda item: (-item[0], item[1]))
     if not hits:
         return gbrain_note + "\nNo matching brain notes. Report this as a knowledge gap; do not invent a rule."
