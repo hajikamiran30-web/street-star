@@ -10,7 +10,7 @@ class IndependentCodeAuditTests(unittest.TestCase):
             "sk-" + "a" * 24,
             "ghp_" + "b" * 30,
             "AKIA" + "0" * 16,
-            "-----BEGIN PRIVATE KEY-----",
+            "-----BEGIN " + "PRIVATE KEY-----",
         ]
         for value, pattern in zip(examples, SECRET_PATTERNS):
             with self.subTest(value=value[:8]):
