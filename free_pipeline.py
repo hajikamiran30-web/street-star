@@ -7,6 +7,8 @@ from agent_team import run_agent_team
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path("output")
+TARGET_SECONDS = 67
+SCENE_COUNT = 24
 BUFFER_URL = "https://api.buffer.com"
 
 # Original, reusable story frameworks. No paid text/image/voice API is called.
@@ -234,7 +236,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
     run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:3:3:0.12,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=300'",
       "-r","24","-c:v","libx264","-preset",master_preset,"-crf",master_crf,"-c:a","copy","-movflags","+faststart",str(final)])
     contact=render_dir/"contact-sheet.jpg"
-    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/5,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x4","-frames:v","1",str(contact)])
+    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=24/67,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=4x6","-frames:v","1",str(contact)])
     duration_probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
         "-of","default=noprint_wrappers=1:nokey=1",str(final)],check=True,capture_output=True,text=True)
     master_duration=float(duration_probe.stdout.strip())
@@ -368,12 +370,12 @@ def validate_video(video: Path):
         failures.append("master video must be 1080x1920")
     if abs(fps - 24.0) > 0.1:
         failures.append("master video must be 24 fps")
-    if duration < 45 or duration > 70:
-        failures.append("short-video duration must be between 45 and 70 seconds")
+    if duration < 64 or duration > 70:
+        failures.append("video duration must be between 64 and 70 seconds (target 67)")
     if not 105 <= word_count <= 155:
         failures.append("story must contain 105-155 spoken words")
-    if scene_count != 12:
-        failures.append("storyboard must contain exactly 12 scene beats")
+    if scene_count != SCENE_COUNT:
+        failures.append(f"storyboard must contain exactly {SCENE_COUNT} scene beats")
     if size < 300_000:
         failures.append("video file is unexpectedly small")
     if len(blocks) < 90 or one_word != len(blocks):
@@ -438,6 +440,23 @@ def choose_fallback_story(banned_titles):
     return random.choice(available or EGYPT_STORIES)
 
 
+def expand_fallback_story(story):
+    """Expand a curated 12-beat story into 24 distinct visual beats without repeating narration."""
+    expanded = dict(story)
+    beats = []
+    for index, beat in enumerate(story["scenes"]):
+        words = str(beat).split()
+        part_count = 1 if index == 0 else (3 if index == 1 else 2)
+        for part in range(part_count):
+            start = round(part * len(words) / part_count)
+            end = round((part + 1) * len(words) / part_count)
+            beats.append(" ".join(words[start:end]))
+    if len(beats) != SCENE_COUNT:
+        raise ValueError(f"Curated fallback must expand to exactly {SCENE_COUNT} scenes; got {len(beats)}")
+    expanded["scenes"] = beats
+    return expanded
+
+
 def publishing_enabled():
     return os.getenv("ENABLE_PUBLISH", "").strip().lower() in {"1", "true", "yes"}
 
@@ -447,7 +466,7 @@ def generate_story():
     banned=recent_release_titles()
     if not model:
         print("OLLAMA_MODEL not set; using curated fallback story.", flush=True)
-        return choose_fallback_story(banned)
+        return expand_fallback_story(choose_fallback_story(banned))
     themes=[
         "a forbidden mirror that shows a stolen future",
         "three knocks that open a city beneath the Sphinx",
@@ -465,15 +484,15 @@ You are the head writer for an original US-English 3D voxel mystery short-video 
 Create a completely ORIGINAL Egyptian desert-city mystery. Theme seed: {theme}.
 Avoid repeating these recent video titles: {json.dumps(banned)}.
 The first spoken sentence MUST begin exactly: "In this town, nobody is allowed to..." and state a concrete rule with stakes.
-Write 105-155 spoken words, natural US English, short speakable sentences, no filler.
+Write 105-155 spoken words for a video targeting 67 seconds, natural US English, short speakable sentences, no filler.
 Use a strong hook, establish rule and protagonist, break the rule with evidence, add a midpoint reversal, reveal a dilemma, and finish with an emotional payoff.
-Create exactly 12 scene objects, each a contiguous five-second target beat: scene 0 is 0-5, continuing through scene 11 at 55-60.
-The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 105-155 words.
+Create exactly 24 distinct visual scene objects covering 67 seconds. Each scene is a short 2-3 second beat; scene boundaries should be evenly distributed from 0 to 67 seconds.
+The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 105-155 words. Keep the first scene hook immediately understandable.
 Use only these consistent characters and preserve their appearance:
 {character_sheet}
 The story world is the Egyptian temple, desert city, pyramids, Nile, obelisks and underground tombs.
 Return valid JSON only, no Markdown fences, with keys:
-title, logline, target_seconds (60), story, scenes.
+title, logline, target_seconds (67), story, scenes.
 Each scenes item must contain start_sec, end_sec, narration_beat. Do not include image prompts; the pipeline builds those from the character bible.
 Do not use franchise characters, copied plots, fake true-crime claims, misleading hooks, modern props, readable text, logos or watermarks.
 """
@@ -492,12 +511,14 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
             raw=response.json().get("response","").strip()
             data=json.loads(raw)
             scene_items=data.get("scenes",[])
-            if len(scene_items)!=12:
-                raise ValueError(f"expected 12 scenes, got {len(scene_items)}")
+            if len(scene_items)!=SCENE_COUNT:
+                raise ValueError(f"expected {SCENE_COUNT} scenes, got {len(scene_items)}")
             lines=[]
             for i,item in enumerate(scene_items):
-                if int(item.get("start_sec",-1))!=i*5 or int(item.get("end_sec",-1))!=(i+1)*5:
-                    raise ValueError(f"scene {i} must cover {i*5}-{(i+1)*5} seconds")
+                expected_start = round(i * TARGET_SECONDS / SCENE_COUNT, 2)
+                expected_end = round((i + 1) * TARGET_SECONDS / SCENE_COUNT, 2)
+                if abs(float(item.get("start_sec",-1)) - expected_start) > 0.6 or abs(float(item.get("end_sec",-1)) - expected_end) > 0.6:
+                    raise ValueError(f"scene {i} must cover approximately {expected_start}-{expected_end} seconds")
                 beat=str(item.get("narration_beat","")).strip()
                 if not beat:
                     raise ValueError(f"scene {i} has no narration_beat")
@@ -519,7 +540,7 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
         except Exception as exc:
             last_error=str(exc)
             print(f"OLLAMA_STORY_ATTEMPT_{attempt+1}_FAILED:",last_error,flush=True)
-    fallback=choose_fallback_story(banned)
+    fallback=expand_fallback_story(choose_fallback_story(banned))
     print("OLLAMA_STORY_FALLBACK:",fallback["title"],flush=True)
     return {**fallback,"story":" ".join(fallback["scenes"]),"source":"curated-fallback"}
 
@@ -535,8 +556,8 @@ def main():
     title=selected["title"]
     caption=selected["logline"] + " #EgyptianMystery #3DAnimation #StoryTime"
     scene_lines=selected["scenes"]
-    if len(scene_lines) != 12:
-        raise RuntimeError("Story contract requires exactly 12 five-second scene beats.")
+    if len(scene_lines) != SCENE_COUNT:
+        raise RuntimeError(f"Story contract requires exactly {SCENE_COUNT} scene beats.")
     story_text=" ".join(scene_lines)
     word_count=len(story_text.split())
     if not 105 <= word_count <= 155:
@@ -548,18 +569,20 @@ def main():
     for i, beat in enumerate(scene_lines):
         context=" ".join(scene_lines[max(0,i-1):min(len(scene_lines),i+2)])
         prompt, motion, negative = visual_prompt_for(beat, i, context)
-        scene_objects.append({"start_sec":i*5,"end_sec":(i+1)*5,"narration":beat,"narration_beat":beat,
+        scene_start = round(i * TARGET_SECONDS / SCENE_COUNT, 3)
+        scene_end = round((i + 1) * TARGET_SECONDS / SCENE_COUNT, 3)
+        scene_objects.append({"start_sec":scene_start,"end_sec":scene_end,"narration":beat,"narration_beat":beat,
                               "visual_context":context,"prompt":prompt,"motion_prompt":motion,"negative_prompt":negative})
-        storyboard_shots.append({"scene_index":i,"start_sec":i*5,"end_sec":(i+1)*5,
+        storyboard_shots.append({"scene_index":i,"start_sec":scene_start,"end_sec":scene_end,
                                  "set":SET_NAMES[i%len(SET_NAMES)],"narration_beat":beat,
                                  "image_prompt":prompt,"motion_prompt":motion,"negative_prompt":negative,
                                  "camera_move":CAMERA_MOVES[i%len(CAMERA_MOVES)],
-                                 "transition":"hard cut, continuing leftward camera current"})
-    story={"title":title,"logline":selected["logline"],"target_seconds":60,"word_count":word_count,
+                                 "transition":"motivated cut with screen-direction continuity and match-on-action"})
+    story={"title":title,"logline":selected["logline"],"target_seconds":TARGET_SECONDS,"word_count":word_count,
            "story":story_text,"language":"en","source":selected.get("source","curated-fallback"),"characters":CHARACTERS,"style_bible":STYLE_BIBLE,
            "scenes":scene_objects}
     (work/"story.json").write_text(json.dumps(story,indent=2)+"\n",encoding="utf-8")
-    storyboard={"aspect_ratio":"9:16","target_seconds":60,"shots":storyboard_shots}
+    storyboard={"aspect_ratio":"9:16","target_seconds":TARGET_SECONDS,"shots":storyboard_shots}
     (work/"storyboard.json").write_text(json.dumps(storyboard,indent=2)+"\n",encoding="utf-8")
     scene_manifest={"renderer":"Blender Eevee","assets":"procedural voxel geometry","sets":SET_NAMES,
                     "shots":len(scene_objects),"characters":list(CHARACTERS.keys()),"style_bible":STYLE_BIBLE}
@@ -567,7 +590,7 @@ def main():
     motion_manifest={"dominant_camera_vector":"leftward","fps_master":24,"camera_motion":CAMERA_MOVES,
                      "shot_count":len(scene_objects),"idle_wobble":False}
     (work/"motion_manifest.json").write_text(json.dumps(motion_manifest,indent=2)+"\n",encoding="utf-8")
-    print(f"Creating a free 12-shot Egyptian mystery ({word_count} words):",title)
+    print(f"Creating a free {SCENE_COUNT}-shot Egyptian mystery targeting {TARGET_SECONDS}s ({word_count} words):",title)
     video=render(title,scene_objects,work)
     audio_data=json.loads((work/"audio_manifest.json").read_text(encoding="utf-8"))
     actual_cursor=0.0
