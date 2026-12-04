@@ -251,6 +251,64 @@ def run_openai_team(work: Path, video: Path | None = None) -> dict[str, Any]:
         if any(r.get("status") in {"blocked", "skipped", "needs_work"} for r in specialist_reports.values()):
             if summary.get("status") == "pass":
                 summary["status"] = "needs_work"
+
+        # A separate AI reviewer gets the raw evidence and prior reports, but
+        # not authority to change artifacts or waive the deterministic release gate.
+        auditor_model = os.getenv("OPENAI_AUDITOR_MODEL", "").strip() or model
+        auditor = Agent(
+            name="Independent Quality Auditor",
+            model=auditor_model,
+            instructions=(
+                "You are a second-opinion auditor, not the executive producer. "
+                "Re-evaluate the raw supplied evidence and every specialist report independently. "
+                "Look for contradictions, unsupported pass claims, missing files, story continuity "
+                "issues, weak evidence, and reviewers that claim capabilities they did not use. "
+                "Do not merely repeat the executive producer verdict. You cannot inspect pixels or "
+                "listen to audio. The local rendered-image inspector and deterministic technical QA "
+                "remain mandatory. Search the second brain for the relevant project rules. "
+                "Return JSON only with status (pass|needs_work|blocked), critical_issues, warnings, "
+                "strengths, unsupported_claims, and required_fixes. If evidence is missing or any "
+                "specialist has not passed, do not return pass."
+            ),
+            tools=[search_second_brain],
+        )
+        audit_input = {
+            "raw_evidence": evidence,
+            "specialist_reports": specialist_reports,
+            "executive_producer_report": summary,
+            "known_missing_evidence": missing,
+            "pixel_inspection_performed_by_this_agent": False,
+            "audio_listening_performed_by_this_agent": False,
+        }
+        try:
+            audit_run = await Runner.run(
+                auditor, json.dumps(audit_input, ensure_ascii=False)[:45000]
+            )
+            independent_audit = _parse_object(str(audit_run.final_output))
+            if independent_audit.get("status") not in {"pass", "needs_work", "blocked"}:
+                raise ValueError("independent auditor returned an invalid status")
+            for key in ("critical_issues", "warnings", "strengths", "unsupported_claims", "required_fixes"):
+                independent_audit.setdefault(key, [])
+        except Exception as exc:
+            independent_audit = {
+                "status": "blocked",
+                "critical_issues": ["Independent AI audit did not complete successfully."],
+                "warnings": [f"{type(exc).__name__}: {exc}"],
+                "strengths": [],
+                "unsupported_claims": [],
+                "required_fixes": ["Rerun the independent AI audit and inspect its output."],
+            }
+        independent_audit.update({
+            "agent": "openai_independent_auditor",
+            "model": auditor_model,
+            "runtime": "OpenAI Agents SDK",
+            "second_brain": "GBrain or Obsidian Markdown retrieval",
+            "pixel_inspection": False,
+            "audio_listening": False,
+        })
+        summary["independent_ai_auditor"] = independent_audit
+        if independent_audit.get("status") != "pass" and summary.get("status") == "pass":
+            summary["status"] = "needs_work"
         return summary
 
     try:
