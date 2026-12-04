@@ -30,3 +30,7 @@ scripts/independent_code_audit.py runs in a separate GitHub Actions job. It chec
 
 ## Release rule
 The release gate is fail-closed. Missing evidence, skipped reviewers, needs_work, critical findings, failed technical checks, absent visual proof, or a failed independent audit blocks publication. No dashboard card or AI opinion can bypass this rule.
+
+
+## KI-Town dashboard
+The read-only mobile dashboard at `dashboard/index.html` visualizes the production stations as an isometric town. GitHub Actions run and job-step metadata are the only live status source. A house card is a configured role, not proof of execution; internal agent completion requires an actual job/report artifact. User feedback typed into the dashboard is stored only in local browser storage until the user deliberately opens a prefilled GitHub issue. Suggestions must be reviewed before changing production skills or release rules.
