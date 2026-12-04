@@ -19,8 +19,8 @@
       "resolution": "1080x1920",
       "fps": 24,
       "render_strategy": "Production: Blender Eevee native 24fps at 900x1600 source resolution and 48 samples per shot, with articulated limbs and secondary torso/head motion; Lanczos finishing scale + restrained sharpening to 1080x1920 H.264 CRF16 slow. PR validation uses a separate 540x960 / 8-sample preview profile only.",
-      "target_duration_seconds": 60,
-      "scene_count": 12,
+      "target_duration_seconds": 67,
+      "scene_count": 24,
       "character_animation": "Articulated shoulder and hip pivots with alternating arm/leg gait, subtle torso weight bounce, and head follow-through keyframed on every native 24fps frame.",
       "quality_profiles": {
         "preview": {
@@ -311,8 +311,8 @@
   "story_contract": {
     "spoken_words_min": 105,
     "spoken_words_max": 155,
-    "scene_beats": 12,
-    "target_seconds": 60,
+    "scene_beats": 24,
+    "target_seconds": 67,
     "language": "en-US"
   },
   "story_engine": {
@@ -321,12 +321,12 @@
     "license": "Apache-2.0",
     "fallback": "three curated Egyptian stories",
     "deduplication": "exclude recent GitHub Release titles",
-    "validation": "12 contiguous five-second beats and 105-155 joined narration words"
+    "validation": "24 distinct scene beats across approximately 67 seconds and 105-155 joined narration words; final duration is measured from rendered audio"
   },
   "agent_team": {
     "runtime": "agent_team.py",
     "execution": "four concurrent local Ollama text reviewers, one concurrent rendered-image reviewer, optional OpenAI Agents SDK team launched concurrently, deterministic media QA, then independent guardian",
-    "reviewers": "four parallel text reviewers, one concurrent vision reviewer inspecting the 12-shot contact sheet plus hook/middle/ending keyframes, and deterministic technical media QA",
+    "reviewers": "four parallel text reviewers, one concurrent vision reviewer inspecting the 24-shot contact sheet plus hook/middle/ending keyframes, and deterministic technical media QA",
     "release_gate": "agent_reviews/release_gate.json",
     "publish_requires_all_reviews": true,
     "requires_image_capable_review_for_automatic_release": true,
