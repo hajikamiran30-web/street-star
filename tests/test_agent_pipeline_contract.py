@@ -111,6 +111,8 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("select_terms", source)
         self.assertIn("tile=4x6", source)
         self.assertIn("actual_visual_hold", source)
+        self.assertIn('f"{duration:.6f}"', source)
+        self.assertIn("int(round(args.duration * scene.render.fps))", (ROOT / "voxel_render.py").read_text())
         agent_team = (ROOT / "agent_team.py").read_text()
         self.assertIn('24 visual scene beats form one coherent story', agent_team)
         self.assertIn('24-shot contact sheet', agent_team)
