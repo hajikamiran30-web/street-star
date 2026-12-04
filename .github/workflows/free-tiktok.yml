@@ -56,6 +56,7 @@ jobs:
           OLLAMA_VISION_MODEL: qwen2.5vl:3b
           OPENAI_AGENT_TEAM: ${{ vars.OPENAI_AGENT_TEAM || '0' }}
           OPENAI_AGENT_MODEL: ${{ vars.OPENAI_AGENT_MODEL }}
+          OPENAI_AUDITOR_MODEL: ${{ vars.OPENAI_AUDITOR_MODEL }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
