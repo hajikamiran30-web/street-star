@@ -116,6 +116,9 @@ class AgentPipelineContractTests(unittest.TestCase):
         agent_team = (ROOT / "agent_team.py").read_text()
         self.assertIn('24 visual scene beats form one coherent story', agent_team)
         self.assertIn('24-shot contact sheet', agent_team)
+        technical_team = (ROOT / "agent_team.py").read_text()
+        self.assertIn('"fps_30": 29.8 <= fps <= 30.2', technical_team)
+        self.assertIn('"duration_64_to_70_seconds": 64 <= duration <= 70', technical_team)
 
     def test_story_bank_matches_egyptian_visual_world(self):
         source = (ROOT / "free_pipeline.py").read_text()
