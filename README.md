@@ -14,6 +14,13 @@ The free-first GitHub Actions worker now uses Blender for real voxel/block-world
 
 The 3D render is local and does not require OpenAI, fal.ai, ElevenLabs, or Cloudinary. Blender, FFmpeg, and espeak-ng are open-source tools. GitHub-hosted Actions usage may still be subject to GitHub account limits.
 
+## Agent Village dashboard
+
+The mobile-friendly dashboard visualizes the production crew, second brain, and independent release guardians. It reads public GitHub Actions run metadata and does not expose API keys:
+- Source: `dashboard/index.html`
+- The Pages workflow deploys it to the repository's GitHub Pages site after changes reach `main`.
+- Dashboard status reflects real workflow runs; role cards describe configured architecture and do not pretend an agent is currently running.
+
 ## Agent skills
 
 The repository contains a coordinator and specialist skill instructions in `skills/`:
