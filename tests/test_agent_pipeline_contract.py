@@ -97,6 +97,14 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('master_duration/2', pipeline)
         self.assertIn('master_duration-0.5', pipeline)
 
+    def test_camera_grammar_has_24_unique_motivated_profiles(self):
+        source = (ROOT / "voxel_render.py").read_text()
+        self.assertIn("Camera grammar requires 24 distinct shot profiles.", source)
+        self.assertIn('shot = shots[scene_index % len(shots)]', source)
+        self.assertIn('"name": "macro_artifact"', source)
+        self.assertIn('"name": "three_quarter_orbit"', source)
+        self.assertIn('"name": "symmetrical_closing"', source)
+
     def test_pipeline_builds_word_level_captions_and_slower_voice(self):
         source = (ROOT / "free_pipeline.py").read_text()
         self.assertIn('PIPER_MODEL', source)

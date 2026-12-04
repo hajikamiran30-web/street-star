@@ -216,38 +216,49 @@ def build_environment(seed, scene_index):
 
 
 def setup_camera(scene, frame_end, scene_index):
-    # Portrait-safe camera blocking: every move keeps the character group inside a
-    # conservative center frame instead of aiming at distant scenery and cropping heads.
-    target = Vector((0.0, 0.35, 1.55))
+    # Portrait-safe camera blocking with 24 distinct, motivated shot compositions.
+    # Every scene receives its own camera grammar instead of cycling six repeated angles.
     shots = [
-        {"start": (-3.4, -11.5, 4.6), "middle": (-2.8, -10.8, 4.25), "end": (-2.1, -10.0, 3.9), "lens": 48},
-        {"start": (3.8, -12.0, 4.2), "middle": (3.0, -11.2, 3.9), "end": (2.3, -10.4, 3.6), "lens": 50},
-        {"start": (-1.0, -9.5, 3.0), "middle": (-0.3, -9.0, 3.1), "end": (0.5, -8.7, 3.2), "lens": 55},
-        {"start": (4.2, -10.8, 5.0), "middle": (3.3, -10.0, 4.55), "end": (2.4, -9.2, 4.1), "lens": 46},
-        {"start": (-4.0, -12.5, 3.7), "middle": (-3.2, -11.6, 3.5), "end": (-2.4, -10.8, 3.3), "lens": 52},
-        {"start": (0.4, -13.0, 6.0), "middle": (0.2, -11.8, 5.0), "end": (0.0, -10.8, 4.2), "lens": 48},
+        {"name": "wide_establishing", "target": (0.0, 0.8, 1.55), "start": (-4.2, -16.0, 6.2), "middle": (-3.2, -15.0, 5.8), "end": (-2.2, -14.0, 5.2), "lens": 38},
+        {"name": "two_character_tracking", "target": (0.0, 0.0, 1.45), "start": (4.8, -12.0, 3.8), "middle": (4.0, -11.0, 3.5), "end": (3.0, -10.0, 3.1), "lens": 48},
+        {"name": "tight_facial_closeup", "target": (0.0, -0.2, 2.0), "start": (1.0, -7.2, 2.8), "middle": (0.5, -6.8, 2.6), "end": (0.0, -6.4, 2.5), "lens": 68},
+        {"name": "low_angle_hero", "target": (0.0, 0.2, 1.9), "start": (-4.0, -9.0, 1.3), "middle": (-3.0, -8.5, 1.4), "end": (-2.0, -8.0, 1.5), "lens": 50},
+        {"name": "high_overhead_reveal", "target": (0.0, 1.0, 0.3), "start": (0.0, -1.0, 12.0), "middle": (0.4, 0.0, 11.0), "end": (0.8, 1.0, 10.0), "lens": 40},
+        {"name": "over_shoulder_clue", "target": (0.4, 0.4, 1.8), "start": (2.6, -7.4, 3.1), "middle": (2.1, -7.0, 2.9), "end": (1.6, -6.6, 2.7), "lens": 58},
+        {"name": "macro_artifact", "target": (0.55, -0.35, 1.1), "start": (1.0, -4.8, 1.4), "middle": (0.8, -4.5, 1.35), "end": (0.6, -4.2, 1.3), "lens": 75},
+        {"name": "side_profile_tracking", "target": (0.0, 0.0, 1.4), "start": (6.0, -6.8, 2.7), "middle": (5.5, -6.0, 2.6), "end": (5.0, -5.2, 2.5), "lens": 48},
+        {"name": "crane_descent", "target": (0.0, 2.0, 1.5), "start": (-5.0, -12.0, 9.0), "middle": (-3.0, -10.0, 7.0), "end": (-1.0, -8.0, 5.0), "lens": 42},
+        {"name": "backlit_silhouette", "target": (0.0, 3.5, 2.0), "start": (0.0, -16.0, 6.5), "middle": (0.0, -15.0, 6.2), "end": (0.0, -14.0, 6.0), "lens": 35},
+        {"name": "face_dolly_in", "target": (0.0, -0.1, 1.95), "start": (-0.8, -9.0, 3.0), "middle": (-0.4, -7.8, 2.6), "end": (0.0, -6.8, 2.3), "lens": 65},
+        {"name": "three_quarter_orbit", "target": (0.0, 0.3, 1.55), "start": (-4.0, -9.0, 3.4), "middle": (0.0, -10.0, 3.0), "end": (4.0, -9.0, 3.4), "lens": 50},
+        {"name": "pov_doorway_glide", "target": (0.0, 4.0, 1.7), "start": (0.0, -2.5, 1.8), "middle": (0.4, -1.5, 1.9), "end": (0.8, -0.5, 2.0), "lens": 42},
+        {"name": "dutch_angle_suspense", "target": (0.0, 0.4, 1.55), "start": (3.8, -10.0, 3.0), "middle": (3.0, -9.0, 2.7), "end": (2.2, -8.0, 2.4), "lens": 48},
+        {"name": "reaction_closeup", "target": (0.0, -0.15, 2.0), "start": (-1.0, -7.0, 2.7), "middle": (-0.6, -6.6, 2.5), "end": (-0.2, -6.2, 2.3), "lens": 70},
+        {"name": "floor_level_tracking", "target": (0.0, 0.8, 0.9), "start": (-4.0, -8.0, 0.65), "middle": (-3.0, -7.0, 0.7), "end": (-2.0, -6.0, 0.8), "lens": 52},
+        {"name": "top_down_puzzle", "target": (0.0, 0.5, 0.0), "start": (0.0, -0.3, 13.0), "middle": (0.4, 0.2, 12.0), "end": (0.8, 0.7, 11.0), "lens": 48},
+        {"name": "telephoto_through_columns", "target": (0.0, 0.8, 1.8), "start": (-2.0, -19.0, 4.2), "middle": (-1.6, -18.0, 3.9), "end": (-1.2, -17.0, 3.6), "lens": 80},
+        {"name": "wide_environment_reveal", "target": (0.0, 6.0, 2.0), "start": (0.0, -18.0, 8.0), "middle": (0.0, -17.0, 7.4), "end": (0.0, -16.0, 6.8), "lens": 36},
+        {"name": "foreground_parallax", "target": (0.2, 0.5, 1.7), "start": (-5.0, -10.0, 3.2), "middle": (-3.0, -9.5, 3.0), "end": (-1.0, -9.0, 2.8), "lens": 52},
+        {"name": "decisive_hand_detail", "target": (0.55, -0.3, 1.2), "start": (1.2, -5.2, 1.6), "middle": (0.9, -4.8, 1.4), "end": (0.6, -4.4, 1.25), "lens": 72},
+        {"name": "aerial_river_drift", "target": (0.0, 5.0, 0.8), "start": (-8.0, -8.0, 11.0), "middle": (-6.0, -6.0, 10.0), "end": (-4.0, -4.0, 9.0), "lens": 38},
+        {"name": "rising_hero_reveal", "target": (0.0, 0.2, 1.7), "start": (-3.0, -11.0, 4.5), "middle": (-2.0, -10.0, 4.0), "end": (-1.0, -9.0, 3.6), "lens": 48},
+        {"name": "symmetrical_closing", "target": (0.0, 0.8, 1.6), "start": (0.0, -15.0, 5.2), "middle": (0.0, -14.0, 4.8), "end": (0.0, -13.0, 4.4), "lens": 42},
     ]
-    shot = dict(shots[scene_index % len(shots)])
-    cycle = scene_index // len(shots)
-    lens_scale = [1.0, 0.96, 1.04, 0.98][cycle % 4]
-    shot["lens"] *= lens_scale
-    cam = bpy.data.objects.new("cinematic_camera", bpy.data.cameras.new("cinematic_lens"))
+    if len(shots) != 24 or len({shot["name"] for shot in shots}) != 24:
+        raise RuntimeError("Camera grammar requires 24 distinct shot profiles.")
+    shot = shots[scene_index % len(shots)]
+    target = Vector(shot["target"])
+    cam = bpy.data.objects.new("cinematic_camera_" + shot["name"], bpy.data.cameras.new("cinematic_lens_" + shot["name"]))
     bpy.context.collection.objects.link(cam)
     cam.data.lens = shot["lens"]
     scene.camera = cam
     middle_frame = max(2, frame_end // 2)
-    keys = [
-        (1, shot["start"]),
-        (middle_frame, shot["middle"]),
-        (frame_end, shot["end"]),
-    ]
-    for frame, location in keys:
+    for frame, location in ((1, shot["start"]), (middle_frame, shot["middle"]), (frame_end, shot["end"])):
         cam.location = location
         cam.rotation_euler = (target - Vector(location)).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert(data_path="location", frame=frame)
         cam.keyframe_insert(data_path="rotation_euler", frame=frame)
     return cam
-
 def setup_lighting(scene):
     world = bpy.data.worlds.new("desert_twilight") if not bpy.data.worlds else bpy.data.worlds[0]
     scene.world = world
