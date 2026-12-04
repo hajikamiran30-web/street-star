@@ -16,7 +16,7 @@ The 3D render is local and does not require OpenAI, fal.ai, ElevenLabs, or Cloud
 
 ## Agent Village dashboard
 
-The mobile-first KI-Town dashboard presents the production pipeline as an isometric village. Tap a station to inspect its responsibility and source files. It reads public GitHub Actions run and job-step metadata, refreshes every 60 seconds, and distinguishes configured roles from proven live activity:
+The mobile-first KI-Town dashboard presents the production pipeline as an isometric village. Tap a station to inspect its responsibility and source files. It reads public GitHub Actions run and job-step metadata, refreshes workflow data every three minutes and System A/B PR status every fifteen minutes, and distinguishes configured roles from proven live activity:
 - Source: `dashboard/index.html`
 - Feedback notes are stored only in the visitor's browser; the GitHub issue link opens a prefilled suggestion for deliberate human review.
 - The Pages workflow deploys it to the repository's GitHub Pages site after changes reach `main`; a pull request alone does not publish it.
