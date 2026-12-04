@@ -261,6 +261,21 @@ def run_agent_team(work: Path, video: Path) -> dict:
                 }
 
     reports["technical_render_qa"] = _technical_report(video, work)
+
+    # Optional paid OpenAI Agents SDK creative review; never substitutes for
+    # actual rendered-image inspection or deterministic technical QA.
+    if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
+        try:
+            from openai_video_team import run_openai_team
+            reports["openai_executive_producer"] = run_openai_team(work, video)
+        except Exception as exc:
+            reports["openai_executive_producer"] = {
+                "agent": "openai_executive_producer", "status": "skipped",
+                "critical_issues": [],
+                "warnings": [f"OpenAI team unavailable: {type(exc).__name__}: {exc}"],
+                "pixel_inspection": False,
+            }
+
     for role, report in reports.items():
         (reports_dir / f"{role}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -271,6 +286,8 @@ def run_agent_team(work: Path, video: Path) -> dict:
         if report.get("status") in {"blocked", "skipped", "needs_work"}:
             skipped.append(role)
     required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
+    if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
+        required_roles.add("openai_executive_producer")
     complete = required_roles.issubset(reports.keys())
     visual_review_available = reports.get("rendered_visual_inspector", {}).get("pixel_inspection") is True and reports.get("rendered_visual_inspector", {}).get("status") == "pass"
     release_allowed = complete and not critical and not skipped and visual_review_available
