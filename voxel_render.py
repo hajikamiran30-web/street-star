@@ -310,7 +310,7 @@ def main():
     scene.render.resolution_y = profile["height"]
     scene.render.resolution_percentage = 100
     scene.render.fps = 30
-    frame_end = max(12, int(args.duration * scene.render.fps))
+    frame_end = max(12, int(round(args.duration * scene.render.fps)))
     scene.frame_start = 1
     scene.frame_end = frame_end
     # Render PNG frames first; Blender 5.x removed the legacy FFMPEG image format.
