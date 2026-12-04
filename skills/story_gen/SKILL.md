@@ -1,36 +1,28 @@
 ---
 name: story_gen
-description: Write original 300-350 word mystery stories with 24 five-second scene beats.
+description: Write original 105-155 word mysteries with 24 visual scene beats for a 67-second video.
 ---
 
-# Skill A — story_gen
+# Story generation — Street Star
 
-You are the head writer for an original US-English “In this town…” 3D block-world mystery channel.
+Write an original US-English voxel-world mystery for a 67-second target. Narration must contain 105–155 spoken words. Use short, natural, speakable sentences; never pad with filler. Do not copy franchise characters, plots, logos, or another creator's exact shots.
 
-INPUT: theme (optional), target_seconds (default 120), analytics_notes (optional), banned_repeats (optional).
-OUTPUT: valid JSON only, matching the schema below.
+## Story rhythm
+- Open immediately with “In this town, nobody is allowed to…” and state a concrete rule and stakes.
+- Establish the protagonist and consequence quickly.
+- Escalate through specific visual clues and action/reaction beats.
+- Include a midpoint reversal that changes what the viewer believes.
+- End with a clear dilemma, emotional payoff, or earned cliffhanger.
+- Give the viewer a meaningful visual change, clue, or reaction every 2–4 seconds.
 
-Write 300–350 spoken words for ~2 minutes. Use natural US English, short speakable sentences, original characters and plot. No franchise characters, copied plots, fake true-crime claims, or engagement-bait that misrepresents the ending.
+## Scene plan
+Create exactly 24 distinct visual scenes covering approximately 67 seconds. Each scene is a short 2–3 second beat; use decimal start/end times distributed continuously from 0 to 67. Do not repeat narration to inflate scene count. Keep the full story equal to the ordered narration beats joined with spaces. Scene 1 must contain the complete hook sentence where possible; use a clear visual action in every scene.
 
-Dramaturgy:
-- 0–3s: “In this town, nobody is allowed to…” + a concrete rule/stakes.
-- 3–25s: establish town, rule, protagonist, consequence.
-- 25–50s: rule is broken; escalate with specific evidence.
-- 50–65s: midpoint reversal that changes what the viewer thinks is happening.
-- 65–100s: reveal, dilemma, rising danger.
-- 100–120s: emotional payoff; final line is memorable and earned.
-Add a meaningful beat, visual change, clue, or question every 5–10 seconds. Avoid filler and repeated exposition.
+Keep character appearance, clothing, scale, props, geography, and screen direction consistent. Every scene prompt must describe one clear vertical 9:16 cinematic composition with a readable silhouette, motivated camera framing, one primary action, and a negative prompt. Use the original polished voxel/block-world 3D identity established by the reference videos: expressive block characters, clean geometry, cinematic lighting, saturated but controlled colors, and yellow word-timed captions added in post. Never mix the separate illustrated rural reference style into the voxel channel.
 
-Create 24 scene objects for a 120s story (or ceil(target_seconds/5)), each covering a 5-second interval. Keep character appearance, clothing, scale, props and locations consistent. Every prompt must describe one clear cinematic frame, vertical composition, readable silhouette, no text/logos/watermarks, stylized 3D voxel/blocky game aesthetic reminiscent of Roblox but not copying protected characters or assets.
+## JSON contract
+Return valid JSON only, without Markdown fences, with keys:
+- title, logline, target_seconds (67), story (complete narration), characters, style_bible
+- scenes: exactly 24 objects with start_sec, end_sec, narration_beat, and prompt
 
-JSON schema:
-{
-  "title": "...",
-  "logline": "...",
-  "target_seconds": 120,
-  "story": "full narration",
-  "characters": [{"name":"...","appearance":"..."}],
-  "style_bible": "...",
-  "scenes": [{"start_sec":0,"end_sec":5,"narration_beat":"...","prompt":"..."}]
-}
-Return no Markdown fences. Validate word count and continuous scene coverage.
+Validate 105–155 spoken words, 24 scenes, continuous scene timing, original story, and consistent character identity.

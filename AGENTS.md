@@ -35,17 +35,34 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 
 ## TikTok story and feedback loop
 
-- Every automated story must follow `skills/story_gen/SKILL.md`: 105–155 spoken words, 12 five-second beats, a clear rule/hook, midpoint reversal, dilemma, and emotional payoff.
+- Match the uploaded Roblox/voxel references at native 30fps; do not use frame interpolation as a substitute for real motion.
+- Every automated story must follow `skills/story_gen/SKILL.md`: 105–155 spoken words, exactly 24 distinct visual beats across a target of approximately 67 seconds, a clear rule/hook, midpoint reversal, dilemma, and emotional payoff. Final duration is measured from the rendered narration; QA accepts 64–70 seconds.
 - Every storyboard must follow `skills/visual_prompts/SKILL.md`: vertical 9:16 prompts, repeated character identity traits, shot variety, one clear action, and negative prompts.
 - Use `skills/optimizer/SKILL.md` only after at least five comparable videos have analytics. Never invent missing TikTok metrics; change one or two creative variables at a time and keep a control.
 - The executable pipeline uses Piper `en_US-john-medium` and Faster-Whisper `small.en` locally. No paid voice or image API is required.
 
-- For fresh automated scripts, use the local Ollama `qwen2.5:1.5b` model through `generate_story()`; validate the exact 12-beat/105–155-word contract and avoid recent GitHub Release titles. The three curated stories are only a logged fallback if local generation fails.
+- For fresh automated scripts, use the local Ollama `qwen2.5:1.5b` model through `generate_story()`; validate the exact 24-scene/67-second/105–155-word contract and avoid recent GitHub Release titles. The three curated stories are only a logged fallback if local generation fails.
 
 ## Executable AI review team
 
-- `agent_team.py` runs the story, visual-plan, motion, and audio/caption specialist reviews concurrently through the configured local Ollama model after rendering.
+- `agent_team.py` runs four text specialists and the image-capable rendered-contact-sheet inspector concurrently through the configured local Ollama models after rendering.
 - The technical reviewer independently runs ffprobe and a full FFmpeg decode, then checks master dimensions, fps, duration, audio, captions, and contact-sheet presence.
 - Each reviewer writes an isolated JSON report under `output/<run>/agent_reviews/`; the coordinator writes `release_gate.json`.
-- Production publishing is blocked unless every required review completes without critical findings and `OLLAMA_VISION_MODEL` is configured. The current text-only reviewers cannot approve actual rendered pixels. Do not bypass this gate merely to make the schedule run.
-- Reviewers run in parallel to shorten feedback; do not lower master resolution, frame rate, or scene quality to accelerate review.
+- Production publishing is blocked unless every required review completes without critical findings and `OLLAMA_VISION_MODEL` is configured. The text-only reviewers cannot approve actual rendered pixels; only the image-capable reviewer can do that. Do not bypass this gate merely to make the schedule run.
+- All five AI review tasks are submitted concurrently; Ollama may queue inference based on available memory. Do not claim a reviewer ran unless its report exists. Do not lower frame rate or bypass the visual release gate.
+
+
+## Video craft skill adapters (MIT source references)
+
+Use these local skill adapters before changing the visual pipeline:
+- skills/short-form-video/SKILL.md: hook, 2–4 second pattern interrupts, story retention, vertical safe zones.
+- skills/caption-animation/SKILL.md: genuine Whisper word timestamps, bold readable word captions, phone-safe placement.
+- skills/animation-principles/SKILL.md: weight, arcs, anticipation, follow-through, secondary motion and easing.
+- skills/color-motion/SKILL.md: consistent color management, contrast and cinematic grade.
+- skills/shot-composition/SKILL.md: portrait framing, subject scale, safe areas and shot variety.
+- skills/motion-art-direction/SKILL.md: coherent visual language and continuity.
+- skills/beat-sync-editing/SKILL.md: edit rhythm and sound accents.
+- skills/blender-quality-render/SKILL.md: high-quality source/master profile policy.
+- skills/rendered-video-verification/SKILL.md: frame/contact-sheet/MP4 verification loop.
+
+The uploaded motion-skills archive contains verification helpers, not all 56 upstream skill folders. The uploaded ui-skills archive is a catalog/site; its Videos collection references external video skills but does not vendor those skill files. Do not claim those external runtimes are installed.

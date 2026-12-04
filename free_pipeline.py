@@ -7,6 +7,8 @@ from agent_team import run_agent_team
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path("output")
+TARGET_SECONDS = 67
+SCENE_COUNT = 24
 BUFFER_URL = "https://api.buffer.com"
 
 # Original, reusable story frameworks. No paid text/image/voice API is called.
@@ -145,6 +147,24 @@ def generate_word_cues(audio: Path):
 
 def render(title: str, scenes: list[dict], work: Path) -> Path:
     clips=[]; audio_entries=[]
+    profiles = {
+        "preview": {"width": 540, "height": 960, "samples": 8},
+        "production": {"width": 900, "height": 1600, "samples": 48},
+    }
+    profile_name = os.getenv("VIDEO_RENDER_PROFILE", "production").strip().lower()
+    if profile_name not in profiles:
+        raise RuntimeError(f"Unknown VIDEO_RENDER_PROFILE: {profile_name}")
+    profile = profiles[profile_name]
+    (work / "quality_profile.json").write_text(json.dumps({
+        "profile": profile_name,
+        "source_resolution": f'{profile["width"]}x{profile["height"]}',
+        "eevee_samples": profile["samples"],
+        "native_fps": 30,
+        "master_resolution": "1080x1920",
+        "master_codec": "h264",
+        "master_crf": 16 if profile_name == "production" else 20,
+        "master_preset": "slow" if profile_name == "production" else "medium",
+    }, indent=2) + "\n", encoding="utf-8")
     audio_dir=work/"audio"; audio_dir.mkdir(parents=True,exist_ok=True)
     shots_dir=work/"shots"; shots_dir.mkdir(parents=True,exist_ok=True)
     render_dir=work/"render"; render_dir.mkdir(parents=True,exist_ok=True)
@@ -154,23 +174,68 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         raise RuntimeError("REQUIRE_3D is enabled but Blender is not installed.")
     mode = "BLENDER_VOXEL_3D" if blender else "STATIC_FALLBACK"
     print("RENDER_MODE:", mode, flush=True)
+    prepared=[]
+    piper_model=os.getenv("PIPER_MODEL","en_US-john-medium")
+    piper_data=os.getenv("PIPER_DATA_DIR",str(ROOT/".piper"))
     for i, scene in enumerate(scenes):
         narration = scene["narration"]
-        image=work/f"scene_{i}.jpg"; audio=audio_dir/f"voice_{i}.wav"; clip=shots_dir/f"clip_{i}.mp4"
+        audio=audio_dir/f"voice_{i}.wav"
         raw_audio=audio_dir/f"voice_{i}_raw.wav"
-        piper_model=os.getenv("PIPER_MODEL","en_US-john-medium")
-        piper_data=os.getenv("PIPER_DATA_DIR",str(ROOT/".piper"))
         subprocess.run(["python","-m","piper","-m",piper_model,"--data-dir",piper_data,
                         "--sentence-silence","0.12","-f",str(raw_audio),"--",narration],check=True)
         run_ffmpeg(["ffmpeg","-y","-i",str(raw_audio),"-af","atempo=0.95,apad=pad_dur=0.10",str(audio)])
         raw_audio.unlink(missing_ok=True)
         probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(audio)],check=True,capture_output=True,text=True)
-        duration=max(2.0,float(probe.stdout.strip()))
-        audio_entries.append({"scene_index":i,"path":f"audio/voice_{i}.wav","duration_seconds":round(duration,3),"voice":f"Piper {piper_model}","speech_rate":"0.95x"})
+        prepared.append({"scene_index":i,"scene":scene,"audio":audio,"base_duration":float(probe.stdout.strip())})
+
+    base_total=sum(max(2.0,item["base_duration"]) for item in prepared)
+    speed_factor=1.0
+    if base_total > TARGET_SECONDS:
+        speed_factor=base_total/TARGET_SECONDS
+        if speed_factor > 1.08:
+            raise RuntimeError(f"Narration takes {base_total:.2f}s before scene holds; shorten the script rather than rushing the voice.")
+        for item in prepared:
+            sped=audio_dir/f"voice_{item['scene_index']}_paced.wav"
+            run_ffmpeg(["ffmpeg","-y","-i",str(item["audio"]),"-af",f"atempo={speed_factor:.5f}",str(sped)])
+            sped.replace(item["audio"])
+            probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(item["audio"])],check=True,capture_output=True,text=True)
+            item["base_duration"]=float(probe.stdout.strip())
+        base_total=sum(max(2.0,item["base_duration"]) for item in prepared)
+
+    if base_total > 70:
+        raise RuntimeError(f"Narration still exceeds the 70-second hard limit after gentle pacing: {base_total:.2f}s.")
+    visual_hold=max(0.0,(TARGET_SECONDS-base_total)/len(prepared))
+    effective_speech_rate=0.95*speed_factor
+
+    for item in prepared:
+        i=item["scene_index"]
+        scene=item["scene"]
+        narration=scene["narration"]
+        audio=item["audio"]
+        image=work/f"scene_{i}.jpg"
+        clip=shots_dir/f"clip_{i}.mp4"
+        base_duration=item["base_duration"]
+        nominal_duration=max(2.0,base_duration)+visual_hold
+        duration=max(12,int(nominal_duration*30))/30.0
+        padding=max(0.0,duration-base_duration)
+        actual_visual_hold=max(0.0,duration-max(2.0,base_duration))
+        if padding > 0.001:
+            padded=audio_dir/f"voice_{i}_padded.wav"
+            run_ffmpeg(["ffmpeg","-y","-i",str(audio),"-af",f"apad=pad_dur={padding:.3f}","-t",f"{duration:.6f}",str(padded)])
+            padded.replace(audio)
+        audio_entries.append({
+            "scene_index":i,
+            "path":f"audio/voice_{i}.wav",
+            "duration_seconds":round(duration,6),
+            "speech_duration_seconds":round(base_duration,3),
+            "visual_hold_seconds":round(actual_visual_hold,3),
+            "voice":f"Piper {piper_model}",
+            "speech_rate":f"{effective_speech_rate:.3f}x"
+        })
         if blender:
             script=Path(__file__).with_name("voxel_render.py")
             cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
-                 "--duration",f"{duration:.3f}","--scene-index",str(i),
+                 "--duration",f"{duration:.6f}","--scene-index",str(i),
                  "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title,"--narration",scene.get("visual_context",narration)]
             try:
                 result=subprocess.run(cmd,check=True,capture_output=True,text=True)
@@ -184,7 +249,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
                 raise RuntimeError(f"Blender did not produce scene clip {i}.")
             with_audio=shots_dir/f"clip_{i}_audio.mp4"
             run_ffmpeg(["ffmpeg","-y","-i",str(clip),"-i",str(audio),"-map","0:v:0","-map","1:a:0",
-                "-t",f"{duration:.3f}","-c:v","copy","-c:a","aac","-b:a","128k",
+                "-t",f"{duration:.6f}","-c:v","copy","-c:a","aac","-b:a","128k",
                 "-shortest","-movflags","+faststart",str(with_audio)])
             clip=with_audio
         else:
@@ -193,11 +258,11 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
             make_scene(image, i, int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16), title)
             run_ffmpeg(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),
               "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
-              "-t",f"{duration:.3f}","-r","24","-c:v","libx264","-preset","ultrafast","-crf","28",
+              "-t",f"{duration:.6f}","-r","30","-c:v","libx264","-preset","ultrafast","-crf","28",
               "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
         clips.append(clip)
 
-    (work/"audio_manifest.json").write_text(json.dumps({"voice":os.getenv("PIPER_MODEL","en_US-john-medium"),"speech_rate":"0.95x","word_alignment_model":os.getenv("WHISPER_MODEL","small.en"),"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
+    (work/"audio_manifest.json").write_text(json.dumps({"voice":os.getenv("PIPER_MODEL","en_US-john-medium"),"speech_rate":f"{effective_speech_rate:.3f}x","target_seconds":TARGET_SECONDS,"word_alignment_model":os.getenv("WHISPER_MODEL","small.en"),"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
     audio_concat=work/"audio_concat.txt"
     audio_files=[audio_dir/f"voice_{i}.wav" for i in range(len(scenes))]
     audio_concat.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in audio_files),encoding="utf-8")
@@ -211,10 +276,32 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
     srt=work/"captions.srt"
     srt.write_text("\n".join(f"{i+1}\n{stamp(a)} --> {stamp(b)}\n{txt}\n" for i,(a,b,txt) in enumerate(cues)),encoding="utf-8")
     final=render_dir/"final.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
-    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=260'",
-      "-r","24","-c:v","libx264","-preset","medium","-crf","18","-c:a","copy","-movflags","+faststart",str(final)])
+    master_crf = "16" if profile_name == "production" else "20"
+    master_preset = "slow" if profile_name == "production" else "medium"
+    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:3:3:0.12,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=300'",
+      "-r","30","-c:v","libx264","-preset",master_preset,"-crf",master_crf,"-c:a","copy","-movflags","+faststart",str(final)])
+    duration_probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
+        "-of","default=noprint_wrappers=1:nokey=1",str(final)],check=True,capture_output=True,text=True)
+    master_duration=float(duration_probe.stdout.strip())
     contact=render_dir/"contact-sheet.jpg"
-    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=1/5,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=3x4","-frames:v","1",str(contact)])
+    scene_frame_samples=[]
+    scene_cursor=0.0
+    for audio_item in audio_entries:
+        scene_frame_samples.append(max(0,round((scene_cursor+audio_item["duration_seconds"]/2)*30)))
+        scene_cursor += audio_item["duration_seconds"]
+    select_terms=[f"eq(n\\,{frame})" for frame in scene_frame_samples]
+    contact_filter="select='" + "+".join(select_terms) + "',scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=4x6"
+    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf",contact_filter,"-frames:v","1",str(contact)])
+    keyframe_times=(("hook",min(0.5,master_duration/4)),
+                    ("middle",master_duration/2),
+                    ("ending",max(0.0,master_duration-0.5)))
+    keyframe_paths=[]
+    for label, second in keyframe_times:
+        still=render_dir/f"{label}.png"
+        run_ffmpeg(["ffmpeg","-y","-ss",str(second),"-i",str(final),"-vf","scale=360:640:flags=lanczos","-frames:v","1","-q:v","2",str(still)])
+        keyframe_paths.append(still)
+    subprocess.run(["bash",str(Path(__file__).resolve().parent/"scripts"/"contact-sheet.sh"),str(render_dir/"keyframes.jpg"),
+                    *[str(item) for item in keyframe_paths]],check=True,capture_output=True,text=True)
     return final
 
 def buffer_graphql(query: str, variables=None):
@@ -273,6 +360,8 @@ def publish(video: Path, caption: str, work: Path):
 
 
 def validate_video(video: Path):
+    subprocess.run(["bash", str(Path(__file__).resolve().parent / "scripts" / "probe-mp4.sh"),
+                    str(video), "1080x1920", "30"], check=True, capture_output=True, text=True)
     probe = subprocess.run([
         "ffprobe", "-v", "error", "-show_entries",
         "stream=codec_type,width,height,avg_frame_rate",
@@ -303,7 +392,21 @@ def validate_video(video: Path):
         lines = block.splitlines()
         if len(lines) >= 3 and len(" ".join(lines[2:]).split()) == 1:
             one_word += 1
+    quality_profile_path = video.parent.parent / "quality_profile.json"
+    if not quality_profile_path.is_file():
+        raise RuntimeError("Video QA failed: quality_profile.json is missing.")
+    quality_profile = json.loads(quality_profile_path.read_text(encoding="utf-8"))
+    expected_profiles = {
+        "preview": {"source_resolution": "540x960", "eevee_samples": 8},
+        "production": {"source_resolution": "900x1600", "eevee_samples": 48},
+    }
+    profile_contract = expected_profiles.get(quality_profile.get("profile"))
+    if not profile_contract or any(quality_profile.get(k) != v for k, v in profile_contract.items()):
+        raise RuntimeError("Video QA failed: render profile metadata does not match an approved profile.")
     checks = {
+        "render_profile": quality_profile.get("profile"),
+        "source_resolution": quality_profile.get("source_resolution"),
+        "eevee_samples": quality_profile.get("eevee_samples"),
         "resolution": f'{video_stream.get("width")}x{video_stream.get("height")}',
         "fps": round(fps, 3),
         "duration_seconds": round(duration, 2),
@@ -317,14 +420,14 @@ def validate_video(video: Path):
     failures = []
     if video_stream.get("width") != 1080 or video_stream.get("height") != 1920:
         failures.append("master video must be 1080x1920")
-    if abs(fps - 24.0) > 0.1:
-        failures.append("master video must be 24 fps")
-    if duration < 45 or duration > 70:
-        failures.append("short-video duration must be between 45 and 70 seconds")
+    if abs(fps - 30.0) > 0.1:
+        failures.append("master video must be 30 fps")
+    if duration < 64 or duration > 70:
+        failures.append("video duration must be between 64 and 70 seconds (target 67)")
     if not 105 <= word_count <= 155:
         failures.append("story must contain 105-155 spoken words")
-    if scene_count != 12:
-        failures.append("storyboard must contain exactly 12 scene beats")
+    if scene_count != SCENE_COUNT:
+        failures.append(f"storyboard must contain exactly {SCENE_COUNT} scene beats")
     if size < 300_000:
         failures.append("video file is unexpectedly small")
     if len(blocks) < 90 or one_word != len(blocks):
@@ -383,11 +486,39 @@ def recent_release_titles():
         return []
 
 
+def choose_fallback_story(banned_titles):
+    banned = {str(title).casefold() for title in banned_titles}
+    available = [story for story in EGYPT_STORIES if story["title"].casefold() not in banned]
+    return random.choice(available or EGYPT_STORIES)
+
+
+def expand_fallback_story(story):
+    """Expand a curated 12-beat story into 24 distinct visual beats without repeating narration."""
+    expanded = dict(story)
+    beats = []
+    for index, beat in enumerate(story["scenes"]):
+        words = str(beat).split()
+        part_count = 1 if index == 0 else (3 if index == 1 else 2)
+        for part in range(part_count):
+            start = round(part * len(words) / part_count)
+            end = round((part + 1) * len(words) / part_count)
+            beats.append(" ".join(words[start:end]))
+    if len(beats) != SCENE_COUNT:
+        raise ValueError(f"Curated fallback must expand to exactly {SCENE_COUNT} scenes; got {len(beats)}")
+    expanded["scenes"] = beats
+    return expanded
+
+
+def publishing_enabled():
+    return os.getenv("ENABLE_PUBLISH", "").strip().lower() in {"1", "true", "yes"}
+
+
 def generate_story():
     model=os.getenv("OLLAMA_MODEL","")
+    banned=recent_release_titles()
     if not model:
         print("OLLAMA_MODEL not set; using curated fallback story.", flush=True)
-        return random.choice(EGYPT_STORIES)
+        return expand_fallback_story(choose_fallback_story(banned))
     themes=[
         "a forbidden mirror that shows a stolen future",
         "three knocks that open a city beneath the Sphinx",
@@ -399,22 +530,21 @@ def generate_story():
         "a buried river that carries messages from the future",
     ]
     theme=random.choice(themes)
-    banned=recent_release_titles()
     character_sheet=json.dumps(CHARACTERS,ensure_ascii=False)
     prompt=f"""
 You are the head writer for an original US-English 3D voxel mystery short-video channel.
 Create a completely ORIGINAL Egyptian desert-city mystery. Theme seed: {theme}.
 Avoid repeating these recent video titles: {json.dumps(banned)}.
 The first spoken sentence MUST begin exactly: "In this town, nobody is allowed to..." and state a concrete rule with stakes.
-Write 105-155 spoken words, natural US English, short speakable sentences, no filler.
+Write 105-155 spoken words for a video targeting 67 seconds, natural US English, short speakable sentences, no filler.
 Use a strong hook, establish rule and protagonist, break the rule with evidence, add a midpoint reversal, reveal a dilemma, and finish with an emotional payoff.
-Create exactly 12 scene objects, each a contiguous five-second target beat: scene 0 is 0-5, continuing through scene 11 at 55-60.
-The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 105-155 words.
+Create exactly 24 distinct visual scene objects covering 67 seconds. Each scene is a short 2-3 second beat; scene boundaries should be evenly distributed from 0 to 67 seconds.
+The full story MUST equal the narration_beat strings joined in order. The joined narration beats must be 105-155 words. Keep the first scene hook immediately understandable.
 Use only these consistent characters and preserve their appearance:
 {character_sheet}
 The story world is the Egyptian temple, desert city, pyramids, Nile, obelisks and underground tombs.
 Return valid JSON only, no Markdown fences, with keys:
-title, logline, target_seconds (60), story, scenes.
+title, logline, target_seconds (67), story, scenes.
 Each scenes item must contain start_sec, end_sec, narration_beat. Do not include image prompts; the pipeline builds those from the character bible.
 Do not use franchise characters, copied plots, fake true-crime claims, misleading hooks, modern props, readable text, logos or watermarks.
 """
@@ -433,12 +563,14 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
             raw=response.json().get("response","").strip()
             data=json.loads(raw)
             scene_items=data.get("scenes",[])
-            if len(scene_items)!=12:
-                raise ValueError(f"expected 12 scenes, got {len(scene_items)}")
+            if len(scene_items)!=SCENE_COUNT:
+                raise ValueError(f"expected {SCENE_COUNT} scenes, got {len(scene_items)}")
             lines=[]
             for i,item in enumerate(scene_items):
-                if int(item.get("start_sec",-1))!=i*5 or int(item.get("end_sec",-1))!=(i+1)*5:
-                    raise ValueError(f"scene {i} must cover {i*5}-{(i+1)*5} seconds")
+                expected_start = round(i * TARGET_SECONDS / SCENE_COUNT, 2)
+                expected_end = round((i + 1) * TARGET_SECONDS / SCENE_COUNT, 2)
+                if abs(float(item.get("start_sec",-1)) - expected_start) > 0.6 or abs(float(item.get("end_sec",-1)) - expected_end) > 0.6:
+                    raise ValueError(f"scene {i} must cover approximately {expected_start}-{expected_end} seconds")
                 beat=str(item.get("narration_beat","")).strip()
                 if not beat:
                     raise ValueError(f"scene {i} has no narration_beat")
@@ -460,21 +592,24 @@ Do not use franchise characters, copied plots, fake true-crime claims, misleadin
         except Exception as exc:
             last_error=str(exc)
             print(f"OLLAMA_STORY_ATTEMPT_{attempt+1}_FAILED:",last_error,flush=True)
-    fallback=random.choice(EGYPT_STORIES)
+    fallback=expand_fallback_story(choose_fallback_story(banned))
     print("OLLAMA_STORY_FALLBACK:",fallback["title"],flush=True)
     return {**fallback,"story":" ".join(fallback["scenes"]),"source":"curated-fallback"}
 
 
 
 def main():
-    dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"}
+    dry_run=os.getenv("DRY_RUN","").lower() in {"1","true","yes"} or not publishing_enabled()
+    selected_profile=os.getenv("VIDEO_RENDER_PROFILE","production").strip().lower()
+    if not dry_run and selected_profile != "production":
+        raise RuntimeError("Publishing requires VIDEO_RENDER_PROFILE=production; preview renders cannot be published.")
     if not dry_run and not os.getenv("BUFFER_API_KEY"): raise RuntimeError("GitHub Actions secret BUFFER_API_KEY is missing.")
     selected=generate_story()
     title=selected["title"]
     caption=selected["logline"] + " #EgyptianMystery #3DAnimation #StoryTime"
     scene_lines=selected["scenes"]
-    if len(scene_lines) != 12:
-        raise RuntimeError("Story contract requires exactly 12 five-second scene beats.")
+    if len(scene_lines) != SCENE_COUNT:
+        raise RuntimeError(f"Story contract requires exactly {SCENE_COUNT} scene beats.")
     story_text=" ".join(scene_lines)
     word_count=len(story_text.split())
     if not 105 <= word_count <= 155:
@@ -486,26 +621,28 @@ def main():
     for i, beat in enumerate(scene_lines):
         context=" ".join(scene_lines[max(0,i-1):min(len(scene_lines),i+2)])
         prompt, motion, negative = visual_prompt_for(beat, i, context)
-        scene_objects.append({"start_sec":i*5,"end_sec":(i+1)*5,"narration":beat,"narration_beat":beat,
+        scene_start = round(i * TARGET_SECONDS / SCENE_COUNT, 3)
+        scene_end = round((i + 1) * TARGET_SECONDS / SCENE_COUNT, 3)
+        scene_objects.append({"start_sec":scene_start,"end_sec":scene_end,"narration":beat,"narration_beat":beat,
                               "visual_context":context,"prompt":prompt,"motion_prompt":motion,"negative_prompt":negative})
-        storyboard_shots.append({"scene_index":i,"start_sec":i*5,"end_sec":(i+1)*5,
+        storyboard_shots.append({"scene_index":i,"start_sec":scene_start,"end_sec":scene_end,
                                  "set":SET_NAMES[i%len(SET_NAMES)],"narration_beat":beat,
                                  "image_prompt":prompt,"motion_prompt":motion,"negative_prompt":negative,
                                  "camera_move":CAMERA_MOVES[i%len(CAMERA_MOVES)],
-                                 "transition":"hard cut, continuing leftward camera current"})
-    story={"title":title,"logline":selected["logline"],"target_seconds":60,"word_count":word_count,
+                                 "transition":"motivated cut with screen-direction continuity and match-on-action"})
+    story={"title":title,"logline":selected["logline"],"target_seconds":TARGET_SECONDS,"word_count":word_count,
            "story":story_text,"language":"en","source":selected.get("source","curated-fallback"),"characters":CHARACTERS,"style_bible":STYLE_BIBLE,
            "scenes":scene_objects}
     (work/"story.json").write_text(json.dumps(story,indent=2)+"\n",encoding="utf-8")
-    storyboard={"aspect_ratio":"9:16","target_seconds":60,"shots":storyboard_shots}
+    storyboard={"aspect_ratio":"9:16","target_seconds":TARGET_SECONDS,"shots":storyboard_shots}
     (work/"storyboard.json").write_text(json.dumps(storyboard,indent=2)+"\n",encoding="utf-8")
     scene_manifest={"renderer":"Blender Eevee","assets":"procedural voxel geometry","sets":SET_NAMES,
                     "shots":len(scene_objects),"characters":list(CHARACTERS.keys()),"style_bible":STYLE_BIBLE}
     (work/"scene_manifest.json").write_text(json.dumps(scene_manifest,indent=2)+"\n",encoding="utf-8")
-    motion_manifest={"dominant_camera_vector":"leftward","fps_master":24,"camera_motion":CAMERA_MOVES,
+    motion_manifest={"dominant_camera_vector":"leftward","fps_master":30,"camera_motion":CAMERA_MOVES,
                      "shot_count":len(scene_objects),"idle_wobble":False}
     (work/"motion_manifest.json").write_text(json.dumps(motion_manifest,indent=2)+"\n",encoding="utf-8")
-    print(f"Creating a free 12-shot Egyptian mystery ({word_count} words):",title)
+    print(f"Creating a free {SCENE_COUNT}-shot Egyptian mystery targeting {TARGET_SECONDS}s ({word_count} words):",title)
     video=render(title,scene_objects,work)
     audio_data=json.loads((work/"audio_manifest.json").read_text(encoding="utf-8"))
     actual_cursor=0.0

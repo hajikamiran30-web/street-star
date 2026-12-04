@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "In This Town — Voxel Video Studio",
-  "execution_model": "single-coordinator, sequential stage agents; parallelism only for isolated asset renders",
+  "execution_model": "single coordinator; sequential production stages; three independent review brains launched concurrently after rendering; fail-closed guardian reconciles evidence",
   "default_policy": {
     "free_first": true,
     "paid_apis_required": false,
@@ -17,10 +17,28 @@
     "story_world": "Egyptian temple, desert city, pyramids, Nile mythology and ancient mystery",
     "master_video": {
       "resolution": "1080x1920",
-      "fps": 24,
-      "render_strategy": "Blender 900x1600 at 8fps, 48 Eevee samples per shot, FFmpeg motion interpolation to 24fps and Lanczos upscale",
-      "target_duration_seconds": 60,
-      "scene_count": 12
+      "fps": 30,
+      "render_strategy": "Production: Blender Eevee native 30fps at 900x1600 source resolution and 48 samples per shot, with articulated limbs and secondary torso/head motion; Lanczos finishing scale + restrained sharpening to 1080x1920 H.264 CRF16 slow. PR validation uses a separate 540x960 / 8-sample preview profile only.",
+      "target_duration_seconds": 67,
+      "scene_count": 24,
+      "character_animation": "Articulated shoulder and hip pivots with alternating arm/leg gait, subtle torso weight bounce, and head follow-through keyframed on every native 30fps frame.",
+      "quality_profiles": {
+        "preview": {
+          "source_resolution": "540x960",
+          "eevee_samples": 8,
+          "usage": "CI smoke tests only; never scheduled for publication"
+        },
+        "production": {
+          "source_resolution": "900x1600",
+          "eevee_samples": 48,
+          "master_resolution": "1080x1920",
+          "fps": 30,
+          "codec": "H.264",
+          "crf": 16,
+          "preset": "slow",
+          "usage": "scheduled production render"
+        }
+      }
     },
     "captions": "Whisper small.en word timestamps, one word at a time, bold yellow with heavy black outline",
     "narration": "Local Piper en_US-john-medium slowed to 0.95x; Faster-Whisper small.en word timestamps; no paid speech API"
@@ -213,6 +231,65 @@
         "optimizer"
       ],
       "runtime_note": "Prompts only. The original image-generation/TTS pipeline required paid provider credentials; the current renderer uses the free Blender/FFmpeg path instead."
+    },
+    {
+      "name": "iart-ai-motion-craft",
+      "version": "upstream-main",
+      "source": "https://github.com/iart-ai/motion-skills",
+      "license": "MIT",
+      "installation_mode": "local skill adapters distilled from upstream skill docs; upstream links retained",
+      "skills": [
+        "short-form-video",
+        "caption-animation",
+        "animation-principles",
+        "color-motion",
+        "shot-composition",
+        "motion-art-direction",
+        "beat-sync-editing",
+        "blender-quality-render",
+        "rendered-video-verification"
+      ],
+      "runtime_note": "Agent guidance and review standards are vendored as prompt adapters; no paid iArt runtime or API is used."
+    },
+    {
+      "name": "ui-skills-video-catalog",
+      "version": "uploaded-archive",
+      "source": "https://github.com/ibelick/ui-skills",
+      "license": "MIT",
+      "installation_mode": "catalog reference only",
+      "skills": [
+        "video-shotcraft",
+        "hyperframes",
+        "motion-graphics",
+        "remotion-best-practices"
+      ],
+      "runtime_note": "The uploaded ZIP is a UI Skills website/catalog; it references video skills but does not contain their actual SKILL.md packages. No UI runtime is installed."
+    },
+    {
+      "name": "openai-agents-sdk",
+      "version": "optional-pip",
+      "source": "https://openai.github.io/openai-agents-python/",
+      "license": "MIT",
+      "installation_mode": "optional dependency via optional-requirements-openai.txt",
+      "runtime_note": "Optional API-backed specialist review team; requires OPENAI_API_KEY and an explicitly configured model; API usage may incur charges."
+    },
+    {
+      "name": "generative-media-skills",
+      "version": "upstream-main",
+      "source": "https://github.com/calesthio/generative-media-skills",
+      "license": "MIT",
+      "installs_on_skills_sh": 34100,
+      "installation_mode": "audited source SKILL.md files vendored into skills/generative-media-*",
+      "skills": [
+        "character-design-continuity",
+        "cinematic-shot-direction",
+        "storyboard-previsualization",
+        "editing-montage",
+        "sound-design-foley",
+        "generated-media-qa",
+        "social-short-production"
+      ],
+      "runtime_note": "Seven provider-independent production skill prompts copied with upstream MIT attribution. They guide agents; they do not install video models or guarantee identity/quality."
     }
   ],
   "feedback_loop": {
@@ -234,8 +311,8 @@
   "story_contract": {
     "spoken_words_min": 105,
     "spoken_words_max": 155,
-    "scene_beats": 12,
-    "target_seconds": 60,
+    "scene_beats": 24,
+    "target_seconds": 67,
     "language": "en-US"
   },
   "story_engine": {
@@ -244,19 +321,91 @@
     "license": "Apache-2.0",
     "fallback": "three curated Egyptian stories",
     "deduplication": "exclude recent GitHub Release titles",
-    "validation": "12 contiguous five-second beats and 105-155 joined narration words"
+    "validation": "24 distinct scene beats across approximately 67 seconds and 105-155 joined narration words; final duration is measured from rendered audio"
   },
   "agent_team": {
     "runtime": "agent_team.py",
-    "execution": "parallel local Ollama specialist reviews plus deterministic technical QA",
-    "reviewers": "four parallel text reviewers, technical media QA, and actual rendered-contact-sheet vision review",
+    "execution": "four concurrent local Ollama text reviewers, one concurrent rendered-image reviewer, optional OpenAI Agents SDK team launched concurrently, deterministic media QA, then independent guardian",
+    "reviewers": "four parallel text reviewers, one concurrent vision reviewer inspecting the 24-shot contact sheet plus hook/middle/ending keyframes, and deterministic technical media QA",
     "release_gate": "agent_reviews/release_gate.json",
     "publish_requires_all_reviews": true,
     "requires_image_capable_review_for_automatic_release": true,
     "report_directory": "agent_reviews/",
     "preserve_master_quality": true,
-    "status": "partially-implemented; CI validation pending",
+    "status": "pending-high-quality-production-render-validation",
     "vision_model_env": "OLLAMA_VISION_MODEL",
-    "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing"
+    "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing",
+    "independent_quality_guardian": {
+      "runtime": "independent_auditor.py",
+      "required": true,
+      "checks": [
+        "all required reviewer reports and statuses",
+        "actual image evidence files and pixel_inspection proof",
+        "technical QA checks object",
+        "final MP4 existence and nonzero size"
+      ],
+      "policy": "runs after specialists and before release_gate; may only block, never waive a failed review"
+    }
+  },
+  "second_brain": {
+    "format": "Obsidian-compatible Markdown",
+    "source_of_truth": "brain/",
+    "gbrain": {
+      "optional": true,
+      "setup_script": "scripts/setup-second-brain.sh",
+      "local_only": true,
+      "embedding_default": false
+    },
+    "skill_sources": [
+      "brain/*.md",
+      "skills/generative-media-*/SKILL.md"
+    ],
+    "retrieval": "OpenAI team prefers local GBrain CLI search; falls back to deterministic lexical retrieval across the Obsidian brain and vendored media skills."
+  },
+  "openai_agent_team": {
+    "runtime": "OpenAI Agents SDK",
+    "entrypoint": "openai_video_team.py",
+    "integration": "agent_team.py",
+    "enabled_by_default": false,
+    "enable_env": "OPENAI_AGENT_TEAM=1",
+    "model_env": "OPENAI_AGENT_MODEL",
+    "api_key_env": "OPENAI_API_KEY",
+    "specialists": [
+      "story_editor",
+      "visual_director",
+      "motion_director",
+      "audio_caption_editor",
+      "retention_editor"
+    ],
+    "coordinator": "executive_producer",
+    "scope": "text and JSON evidence only; no pixel inspection or audio listening",
+    "release_gate": "required only when explicitly enabled",
+    "independent_auditor": "openai_independent_auditor",
+    "auditor_model_env": "OPENAI_AUDITOR_MODEL"
+  },
+  "brain_triad": {
+    "brain_1_local_ollama": {
+      "purpose": "creative and production text review",
+      "execution": "four specialist reviewers submitted concurrently",
+      "model_env": "OLLAMA_MODEL"
+    },
+    "brain_2_openai_agents": {
+      "purpose": "independent strategy and specialist review",
+      "execution": "five specialists and executive producer; launched concurrently with local Ollama reviewers",
+      "optional": true,
+      "enable_env": "OPENAI_AGENT_TEAM=1",
+      "api_key_env": "OPENAI_API_KEY"
+    },
+    "brain_3_independent_quality": {
+      "purpose": "rendered visual inspection and independent technical evidence verification",
+      "execution": "vision reviewer runs concurrently; ffprobe/FFmpeg and deterministic guardian reconcile results afterward",
+      "required": true,
+      "fail_closed": true
+    },
+    "shared_memory": {
+      "source_of_truth": "brain/",
+      "format": "Obsidian-compatible Markdown",
+      "index": "GBrain optional local cited index"
+    }
   }
 }

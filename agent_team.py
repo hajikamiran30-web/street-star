@@ -11,17 +11,20 @@ import concurrent.futures
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
 import requests
 
+from independent_auditor import audit_reviews
+
 
 ROLES = {
     "story_editor": {
         "files": ["story.json"],
-        "focus": "Hook strength, story clarity, causal progression, midpoint reversal, emotional payoff, originality, and whether the 24 beats form one coherent story.",
+        "focus": "Hook strength, story clarity, causal progression, midpoint reversal, emotional payoff, originality, and whether the 24 visual scene beats form one coherent story.",
     },
     "visual_director": {
         "files": ["storyboard.json", "scene_manifest.json"],
@@ -70,10 +73,52 @@ def _parse_json(raw: str) -> dict:
     return data
 
 
+def _brain_context(role: str, focus: str, limit: int = 3) -> str:
+    """Retrieve production rules from GBrain or the shared Obsidian Markdown vault."""
+    query = f"{role} {focus}"
+    gbrain = shutil.which("gbrain")
+    if gbrain:
+        try:
+            result = subprocess.run(
+                [gbrain, "search", query],
+                capture_output=True, text=True, timeout=20, check=False,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return "SECOND BRAIN (GBrain cited search):\n" + result.stdout[:7000]
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+    project = Path(__file__).resolve().parent
+    roots = [project / "brain"]
+    roots.extend(p for p in (project / "skills").glob("generative-media-*") if p.is_dir())
+    terms = {term.lower() for term in re.findall(r"[a-zA-Z0-9_-]{3,}", query)}
+    hits = []
+    for root in roots:
+        if not root.exists():
+            continue
+        for path in root.rglob("*.md"):
+            try:
+                body = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            low = body.lower()
+            score = sum(low.count(term) for term in terms)
+            if score:
+                hits.append((score, path.relative_to(project).as_posix(), body[:3000]))
+    hits.sort(key=lambda item: (-item[0], item[1]))
+    if not hits:
+        return "SECOND BRAIN: no matching note found; report a knowledge gap rather than inventing a rule."
+    return "\n\n".join(
+        f"SOURCE: {path} (lexical score {score})\n{body}"
+        for score, path, body in hits[: max(1, min(limit, 5))]
+    )
+
+
 def _review(role: str, spec: dict, inputs: dict, model: str, url: str) -> dict:
     missing = [name for name, value in inputs.items() if isinstance(value, dict) and (value.get("missing") or value.get("parse_error"))]
     if missing:
         return {"agent": role, "status": "blocked", "critical_issues": [f"Required evidence unavailable: {name}" for name in missing], "warnings": [], "strengths": [], "scene_notes": [], "evidence_files": spec["files"]}
+    brain_context = _brain_context(role, spec["focus"])
     prompt = (
         "You are an independent specialist reviewer in a professional short-video studio. "
         "Review only the supplied evidence. Do not invent observations or claim to inspect pixels/audio. "
@@ -82,6 +127,7 @@ def _review(role: str, spec: dict, inputs: dict, model: str, url: str) -> dict:
         '"warnings":["..."],"strengths":["..."],"scene_notes":[{"scene":0,"issue":"...","fix":"..."}]}. '
         "Use status blocked only for a clear critical defect; needs_work for material but non-blocking improvements. "
         f"Your specialist responsibility: {spec['focus']} "
+        f"{brain_context} "
         f"Evidence: {json.dumps(inputs, ensure_ascii=False)[:26000]}"
     )
     response = requests.post(
@@ -114,15 +160,23 @@ def _review(role: str, spec: dict, inputs: dict, model: str, url: str) -> dict:
 def _vision_review(work: Path, model: str, url: str) -> dict:
     """Inspect the rendered contact sheet with a real Ollama vision request."""
     contact = work / "render" / "contact-sheet.jpg"
+    keyframes = work / "render" / "keyframes.jpg"
     if not contact.is_file() or contact.stat().st_size == 0:
         return {"agent": "rendered_visual_inspector", "status": "blocked",
                 "critical_issues": ["Rendered contact sheet is missing or empty."],
                 "warnings": [], "strengths": [], "scene_notes": []}
+    if not keyframes.is_file() or keyframes.stat().st_size == 0:
+        return {"agent": "rendered_visual_inspector", "status": "blocked",
+                "critical_issues": ["Hook/middle/ending keyframe sheet is missing or empty."],
+                "warnings": [], "strengths": [], "scene_notes": []}
     import base64
-    image_data = base64.b64encode(contact.read_bytes()).decode("ascii")
+    image_data = [base64.b64encode(contact.read_bytes()).decode("ascii")]
+    evidence_files = ["render/contact-sheet.jpg"]
+    image_data.append(base64.b64encode(keyframes.read_bytes()).decode("ascii"))
+    evidence_files.append("render/keyframes.jpg")
     prompt = (
         "You are the independent visual quality inspector for a polished vertical 3D voxel story video. "
-        "Actually inspect the attached contact sheet image. Evaluate image quality, character consistency, "
+        "Actually inspect both attached images when two are supplied: the 24-shot contact sheet and the hook/middle/ending keyframe sheet. Evaluate image quality, character consistency, "
         "scene variety, composition, lighting, visible rendering defects, clipping, duplicated/malformed "
         "characters, and whether scenes look like a coherent animated film rather than a slideshow. "
         "Be strict. Do not infer motion from still frames. Return JSON only: "
@@ -133,7 +187,7 @@ def _vision_review(work: Path, model: str, url: str) -> dict:
     )
     response = requests.post(
         url.rstrip("/") + "/api/generate",
-        json={"model": model, "prompt": prompt, "images": [image_data],
+        json={"model": model, "prompt": prompt, "images": image_data,
               "format": "json", "stream": False,
               "options": {"temperature": 0.1, "num_ctx": 8192, "num_predict": 1400}},
         timeout=(10, 300),
@@ -143,7 +197,7 @@ def _vision_review(work: Path, model: str, url: str) -> dict:
     if report.get("status") not in {"pass", "needs_work", "blocked"}:
         raise ValueError("vision reviewer returned an invalid status")
     report.update({"agent": "rendered_visual_inspector", "model": model,
-                   "evidence_files": ["render/contact-sheet.jpg"],
+                   "evidence_files": evidence_files,
                    "pixel_inspection": True})
     for key in ("critical_issues", "warnings", "strengths", "scene_notes"):
         report.setdefault(key, [])
@@ -168,9 +222,11 @@ def _technical_report(video: Path, work: Path) -> dict:
         "video_stream": bool(v),
         "audio_stream": bool(a),
         "resolution_1080x1920": (v.get("width"), v.get("height")) == (1080, 1920),
-        "fps_24": 23.8 <= fps <= 24.2,
-        "duration_45_to_70_seconds": 45 <= duration <= 70,
+        "fps_30": 29.8 <= fps <= 30.2,
+        "duration_64_to_70_seconds": 64 <= duration <= 70,
         "contact_sheet_exists": (work / "render" / "contact-sheet.jpg").exists(),
+        "keyframe_sheet_exists": (work / "render" / "keyframes.jpg").exists(),
+        "quality_profile_exists": (work / "quality_profile.json").exists(),
         "captions_exist": (work / "captions.srt").exists(),
         "audio_manifest_exists": (work / "audio_manifest.json").exists(),
     }
@@ -190,8 +246,14 @@ def _technical_report(video: Path, work: Path) -> dict:
                      "duration_seconds": round(duration, 3), "video_codec": v.get("codec_name"),
                      "audio_codec": a.get("codec_name"), "file_size_bytes": int(metadata.get("format", {}).get("size", 0))},
         "manual_visual_review_required": True,
-        "note": "The contact sheet is generated, but this pipeline has no image-capable reviewer configured. Metadata and text review do not count as pixel-level visual approval.",
+        "note": "The rendered contact sheet is separately inspected by the configured image-capable reviewer; this technical report covers stream metadata and full-file decoding only.",
     }
+
+
+def _run_openai_team(work: Path, video: Path) -> dict:
+    """Load and run the optional API-backed brain in its own worker thread."""
+    from openai_video_team import run_openai_team
+    return run_openai_team(work, video)
 
 
 def run_agent_team(work: Path, video: Path) -> dict:
@@ -202,51 +264,91 @@ def run_agent_team(work: Path, video: Path) -> dict:
     reports_dir.mkdir(parents=True, exist_ok=True)
     reports = {}
 
-    if not model:
-        for role in ROLES:
-            reports[role] = {
-                "agent": role, "status": "skipped", "critical_issues": [],
-                "warnings": ["OLLAMA_MODEL is not configured; no AI review was performed."],
-            }
-    else:
-        def run_one(role):
-            spec = ROLES[role]
-            return role, _review(role, spec, _load_inputs(work, spec["files"]), model, url)
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="video-agent") as pool:
-            futures = {pool.submit(run_one, role): role for role in ROLES}
-            for future in concurrent.futures.as_completed(futures):
-                role = futures[future]
-                try:
-                    _, report = future.result()
-                except Exception as exc:
-                    report = {
-                        "agent": role, "status": "skipped", "critical_issues": [],
-                        "warnings": [f"Reviewer unavailable or invalid response: {type(exc).__name__}: {exc}"],
-                    }
-                reports[role] = report
-
-    reports["technical_render_qa"] = _technical_report(video, work)
     vision_model = os.getenv("OLLAMA_VISION_MODEL", "").strip()
-    if vision_model:
-        try:
-            reports["rendered_visual_inspector"] = _vision_review(work, vision_model, url)
-        except Exception as exc:
+
+    def run_text(role):
+        spec = ROLES[role]
+        return role, _review(role, spec, _load_inputs(work, spec["files"]), model, url)
+
+    def run_vision():
+        return _vision_review(work, vision_model, url)
+
+    # Brain 1 (local Ollama), Brain 2 (optional OpenAI), and the rendered
+    # vision reviewer in Brain 3 are submitted together. The deterministic
+    # guardian runs only after every report has arrived and can only block.
+    openai_enabled = os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1"
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6, thread_name_prefix="video-brain") as pool:
+        futures = {}
+        if model:
+            for role in ROLES:
+                futures[pool.submit(run_text, role)] = role
+        else:
+            for role in ROLES:
+                reports[role] = {
+                    "agent": role, "status": "skipped", "critical_issues": [],
+                    "warnings": ["OLLAMA_MODEL is not configured; no local text review was performed."],
+                }
+        if vision_model:
+            futures[pool.submit(run_vision)] = "rendered_visual_inspector"
+        else:
             reports["rendered_visual_inspector"] = {
                 "agent": "rendered_visual_inspector", "status": "skipped",
                 "critical_issues": [],
-                "warnings": [f"Vision inspection failed: {type(exc).__name__}: {exc}"],
+                "warnings": ["OLLAMA_VISION_MODEL is not configured; rendered frames were not visually inspected."],
                 "pixel_inspection": False,
             }
-    else:
-        reports["rendered_visual_inspector"] = {
-            "agent": "rendered_visual_inspector", "status": "skipped",
-            "critical_issues": [],
-            "warnings": ["OLLAMA_VISION_MODEL is not configured; rendered frames were not visually inspected."],
-            "pixel_inspection": False,
-        }
-    for role, report in reports.items():
-        (reports_dir / f"{role}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        if openai_enabled:
+            futures[pool.submit(_run_openai_team, work, video)] = "openai_team"
+
+        for future in concurrent.futures.as_completed(futures):
+            role = futures[future]
+            try:
+                result = future.result()
+                if role == "openai_team":
+                    reports["openai_executive_producer"] = result
+                    reports["openai_independent_auditor"] = result.get(
+                        "independent_ai_auditor",
+                        {
+                            "agent": "openai_independent_auditor",
+                            "status": "blocked",
+                            "critical_issues": ["OpenAI team did not return its independent AI audit."],
+                            "warnings": [],
+                        },
+                    )
+                    reports["openai_independent_auditor"]["agent"] = "openai_independent_auditor"
+                elif role == "rendered_visual_inspector":
+                    reports[role] = result
+                else:
+                    _, reports[role] = result
+            except Exception as exc:
+                failure = f"Reviewer unavailable or invalid response: {type(exc).__name__}: {exc}"
+                if role == "openai_team":
+                    reports["openai_executive_producer"] = {
+                        "agent": "openai_executive_producer", "status": "blocked",
+                        "critical_issues": [f"OpenAI team unavailable: {failure}"], "warnings": [],
+                        "pixel_inspection": False,
+                    }
+                    reports["openai_independent_auditor"] = {
+                        "agent": "openai_independent_auditor", "status": "blocked",
+                        "critical_issues": [f"OpenAI team unavailable: {failure}"], "warnings": [],
+                    }
+                else:
+                    reports[role] = {
+                        "agent": role, "status": "skipped", "critical_issues": [],
+                        "warnings": [failure],
+                        **({"pixel_inspection": False} if role == "rendered_visual_inspector" else {}),
+                    }
+
+    reports["technical_render_qa"] = _technical_report(video, work)
+
+    required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
+    if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
+        required_roles |= {"openai_executive_producer", "openai_independent_auditor"}
+
+    # Independent deterministic cross-check. It does not trust a coordinator's
+    # release_allowed value and independently inspects all required report evidence.
+    independent = audit_reviews(reports, required_roles, work, video)
+    reports["independent_quality_guardian"] = independent
 
     critical = []
     skipped = []
@@ -254,18 +356,55 @@ def run_agent_team(work: Path, video: Path) -> dict:
         critical.extend(f"{role}: {item}" for item in report.get("critical_issues", []))
         if report.get("status") in {"blocked", "skipped", "needs_work"}:
             skipped.append(role)
-    required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
-    complete = required_roles.issubset(reports.keys())
-    visual_review_available = reports.get("rendered_visual_inspector", {}).get("pixel_inspection") is True and reports.get("rendered_visual_inspector", {}).get("status") == "pass"
-    release_allowed = complete and not critical and not skipped and visual_review_available
+
+    for role, report in reports.items():
+        (reports_dir / f"{role}.json").write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+
+    complete = (required_roles | {"independent_quality_guardian"}).issubset(reports.keys())
+    visual_review_available = (
+        reports.get("rendered_visual_inspector", {}).get("pixel_inspection") is True
+        and reports.get("rendered_visual_inspector", {}).get("status") == "pass"
+    )
+    release_allowed = (
+        complete and not critical and not skipped
+        and visual_review_available and independent.get("status") == "pass"
+    )
+    reviewers = {role: report.get("status") for role, report in reports.items()}
     gate = {
         "status": "pass" if release_allowed else "blocked",
         "release_allowed": release_allowed,
         "reviewers_complete": complete,
-        "reviewers": {role: report.get("status") for role, report in reports.items()},
+        "reviewers": reviewers,
         "critical_issues": critical,
         "skipped_reviewers": skipped,
         "manual_visual_review_required": not visual_review_available,
+        "independent_quality_guardian": independent,
+        "brain_triad": {
+            "brain_1_local_ollama": {
+                "enabled": bool(model),
+                "reviewers": {role: reports.get(role, {}).get("status", "missing") for role in ROLES},
+            },
+            "brain_2_openai_agents": {
+                "enabled": openai_enabled,
+                "status": reports.get("openai_executive_producer", {}).get("status", "disabled"),
+                "reviewers": {
+                    "executive_producer": reports.get("openai_executive_producer", {}).get("status", "disabled"),
+                    "independent_ai_auditor": reports.get("openai_independent_auditor", {}).get("status", "disabled"),
+                },
+            },
+            "brain_3_independent_quality": {
+                "enabled": True,
+                "independent": True,
+                "reviewers": {
+                    "rendered_visual_inspector": reports.get("rendered_visual_inspector", {}).get("status", "missing"),
+                    "technical_render_qa": reports.get("technical_render_qa", {}).get("status", "missing"),
+                    "deterministic_guardian": independent.get("status", "missing"),
+                },
+            },
+            "parallel_launch": ["brain_1_local_ollama", "brain_2_openai_agents", "brain_3_independent_quality.rendered_visual_inspector"],
+        },
         "reason": (
             "All specialist reviewers and the actual rendered-image inspection passed."
             if release_allowed else

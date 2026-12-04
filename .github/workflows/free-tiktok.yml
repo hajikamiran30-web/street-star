@@ -1,17 +1,15 @@
 name: Free TikTok automation
 on:
-  schedule:
-    - cron: "0 9,17 * * *"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: free-tiktok-publisher
-  cancel-in-progress: false
+  group: free-tiktok-render
+  cancel-in-progress: true
 jobs:
-  publish:
+  render-and-review:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Cache local voice and Whisper models
@@ -35,25 +33,21 @@ jobs:
         run: python -m pip install --upgrade pip -r requirements.txt
       - name: Download free neural narration voice
         run: python -m piper.download_voices en_US-john-medium --data-dir "$RUNNER_TEMP/piper"
-      - name: Check required configuration
+      - name: Render and review video (no Buffer publishing)
         env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-        run: |
-          test -n "$BUFFER_API_KEY" || { echo "::error::GitHub secret BUFFER_API_KEY is missing"; exit 1; }
-      - name: Create video and queue in Buffer
-        env:
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          BUFFER_ORGANIZATION_ID: ${{ secrets.BUFFER_ORGANIZATION_ID }}
-          BUFFER_TIKTOK_CHANNEL_ID: ${{ secrets.BUFFER_TIKTOK_CHANNEL_ID }}
-          BUFFER_SCHEDULING_TYPE: automatic
+          DRY_RUN: "1"
+          ENABLE_PUBLISH: "0"
+          VIDEO_RENDER_PROFILE: production
           REQUIRE_3D: "1"
           PIPER_MODEL: en_US-john-medium
           PIPER_DATA_DIR: ${{ runner.temp }}/piper
           WHISPER_MODEL: small.en
           OLLAMA_MODEL: qwen2.5:1.5b
           OLLAMA_VISION_MODEL: qwen2.5vl:3b
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          OPENAI_AGENT_TEAM: ${{ vars.OPENAI_AGENT_TEAM || '0' }}
+          OPENAI_AGENT_MODEL: ${{ vars.OPENAI_AGENT_MODEL }}
+          OPENAI_AUDITOR_MODEL: ${{ vars.OPENAI_AUDITOR_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           sudo systemctl stop ollama 2>/dev/null || true
           export OLLAMA_MODELS="$HOME/.ollama/models"
@@ -66,6 +60,11 @@ jobs:
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat "$RUNNER_TEMP/ollama.log"; exit 1; }
           ollama pull qwen2.5:1.5b
           ollama pull qwen2.5vl:3b
+          if [ "$OPENAI_AGENT_TEAM" = "1" ]; then
+            test -n "$OPENAI_API_KEY" || { echo "::error::OPENAI_API_KEY secret is missing"; exit 1; }
+            test -n "$OPENAI_AGENT_MODEL" || { echo "::error::OPENAI_AGENT_MODEL repository variable is missing"; exit 1; }
+            python -m pip install -r optional-requirements-openai.txt
+          fi
           python free_pipeline.py
 
       - name: Archive production run for QA

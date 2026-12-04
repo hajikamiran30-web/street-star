@@ -1,14 +1,62 @@
 name: Validate free video pipeline
 on:
   push:
-    branches: [main]
+    branches: [main, feature/fluid-character-animation]
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      full_preview:
+        description: "Run the slow Blender/Ollama video preview (not needed for normal code checks)"
+        required: false
+        type: boolean
+        default: false
+      system_variant:
+        description: "Camera system for the render"
+        required: false
+        type: choice
+        options: [A, B]
+        default: A
+      render_profile:
+        description: "Preview is a smoke test; production is the quality master"
+        required: false
+        type: choice
+        options: [preview, production]
+        default: preview
+
+# Fast checks run for every push and pull request. The expensive render is opt-in.
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  python-check:
+  independent-code-audit:
+    name: Fast code, contract and policy checks
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install minimal test dependency
+        run: python -m pip install requests
+      - name: Compile changed Python modules
+        run: python -m compileall -q agent_team.py independent_auditor.py openai_video_team.py scripts tests
+      - name: Run independent contract tests
+        run: python -m unittest discover -s tests -v
+      - name: Audit repository diff and release policies
+        run: python scripts/independent_code_audit.py
+
+  full-preview-render:
+    name: Optional full Blender/Ollama video render
+    needs: independent-code-audit
+    if: (github.event_name == 'workflow_dispatch' && inputs.full_preview == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[render-video]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Cache local voice and Whisper models
@@ -32,13 +80,12 @@ jobs:
         run: python -m pip install --upgrade pip -r requirements.txt
       - name: Download free neural narration voice
         run: python -m piper.download_voices en_US-john-medium --data-dir "$RUNNER_TEMP/piper"
-      - name: Check Python syntax
-        run: python -m compileall -q .
-      - name: Test agent and renderer contracts
-        run: python -m unittest discover -s tests -v
-      - name: Render a free sample video (no API calls)
+      - name: Render a free sample video (no API calls, no publishing)
         env:
           DRY_RUN: "1"
+          ENABLE_PUBLISH: "0"
+          VIDEO_RENDER_PROFILE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[production]') && 'production' || inputs.render_profile || 'preview' }}
+          SYSTEM_VARIANT: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[system-b]') && 'B' || inputs.system_variant || 'A' }}
           REQUIRE_3D: "1"
           PIPER_MODEL: en_US-john-medium
           PIPER_DATA_DIR: ${{ runner.temp }}/piper
@@ -62,7 +109,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: voxel-render-sample
+          name: voxel-render-${{ github.run_id }}
           path: output/**/*
           if-no-files-found: error
           retention-days: 7

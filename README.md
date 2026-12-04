@@ -5,13 +5,21 @@ Automated English-language Egyptian mythology/mystery short videos for the TikTo
 ## Production pipeline
 
 The free-first GitHub Actions worker now uses Blender for real voxel/block-world 3D scenes:
-1. Story framework selects an original six-beat mystery.
-2. Scene renderer builds block characters, Egyptian temple/city geometry, statues, props, materials, lights, and a cinematic camera in Blender.
-3. Blender creates 24 distinct shot beats with camera moves, consistent character models, and four Egyptian environment cycles. It renders 480×854 source frames at 4 fps; FFmpeg interpolates to 24 fps and creates a 1080×1920 vertical master.
-4. Piper creates local neural narration with the public-domain en_US-john-medium voice; Faster-Whisper aligns each spoken word for timed yellow captions with a heavy black outline.
-5. The video is uploaded as a GitHub Release asset and queued to the configured TikTok channel through Buffer.
+1. Ollama attempts an original 24-scene, 67-second mystery; three curated 12-beat fallback stories are deterministically expanded into 24 distinct visual beats without repeating narration if the small local model returns invalid output.
+2. Scene planning creates exactly 24 distinct visual beats across approximately 67 seconds, with consistent character descriptions and varied camera/set prompts.
+3. Blender builds actual block-world 3D geometry and articulated character rigs, rendering native 30 fps at a CI-feasible 540×960 source profile with 8 Eevee samples; FFmpeg upscales to a 1080×1920 vertical master.
+4. Piper creates local neural narration; Faster-Whisper aligns each spoken word for timed yellow captions with a heavy black outline.
+5. Technical QA checks duration, streams, resolution, frame rate, captions, and full-file decoding. Four text specialists and an image-capable reviewer inspect the render concurrently; the release gate blocks publishing unless all required reviews pass.
+6. Only after the release gate passes is the video uploaded as a GitHub Release asset and queued to Buffer. Queueing is not proof of TikTok publication.
 
 The 3D render is local and does not require OpenAI, fal.ai, ElevenLabs, or Cloudinary. Blender, FFmpeg, and espeak-ng are open-source tools. GitHub-hosted Actions usage may still be subject to GitHub account limits.
+
+## Agent Village dashboard
+
+The mobile-friendly dashboard visualizes the production crew, second brain, and independent release guardians. It reads public GitHub Actions run metadata and does not expose API keys:
+- Source: `dashboard/index.html`
+- The Pages workflow deploys it to the repository's GitHub Pages site after changes reach `main`.
+- Dashboard status reflects real workflow runs; role cards describe configured architecture and do not pretend an agent is currently running.
 
 ## Agent skills
 
@@ -29,6 +37,16 @@ The repository contains a coordinator and specialist skill instructions in `skil
 
 The executable Blender renderer is `voxel_render.py`; it creates actual 3D geometry and animated scene clips. The production integration is in `free_pipeline.py`.
 
+## Uploaded visual references
+
+The four uploaded MP4 references were inspected and documented in [`references/reference-video-style-analysis.md`](references/reference-video-style-analysis.md). The first three define the Roblox / voxel 3D channel style; the fourth is a separate illustrated rural-story style and must not be mixed into the Roblox visual identity.
+
+## Video quality profiles
+
+- Scheduled production: Blender Eevee at 900×1600 source resolution, 48 samples, native 30fps; final H.264 master 1080×1920 at CRF16 / slow preset.
+- Pull-request validation: 540×960 / 8 samples for a quick smoke test only. A preview is not a production deliverable.
+- The release gate checks the encoded MP4, full decode, a 24-shot contact sheet, and hook/middle/ending keyframes. The actual high-quality production render still needs a fresh visual inspection.
+
 ## Requirements and local development
 
 Python 3.12+, Blender (Eevee Next), FFmpeg, espeak-ng, and DejaVu fonts.
@@ -37,6 +55,8 @@ Run a local test without publishing:
 ```bash
 DRY_RUN=1 REQUIRE_3D=1 python free_pipeline.py
 ```
+
+Publishing is disabled by default. The scheduled production workflow explicitly opts in with `ENABLE_PUBLISH=1` after the render and AI release gate pass.
 
 The `REQUIRE_3D=1` setting prevents a silent fallback to static images. If Blender is unavailable, the job fails instead of falsely claiming to have rendered 3D animation.
 
@@ -57,14 +77,16 @@ Never commit secrets or paste API keys into chat. A successful Buffer response m
 
 ## Schedule
 
-The free GitHub Actions workflow is configured for 09:00 and 17:00 UTC. This corresponds to 10:00 and 18:00 in Germany during winter time, and 11:00 and 19:00 during summer time.
+Automatic scheduling is disabled while render quality is being validated. The production workflow is manual-only (`workflow_dispatch`) and runs with `DRY_RUN=1` and `ENABLE_PUBLISH=0`; it cannot contact Buffer or publish. Re-enable scheduling or publishing only after explicit approval and a successful visual quality review.
 
 ## Current implementation status
 
 - Specialist agent skill contracts and coordinator manifest: present.
 - Blender-based 3D scene renderer: present.
 - Free pipeline integration with a strict 3D requirement in GitHub Actions: present.
-- First 3D test render: successful, but visually repetitive; the current branch contains shot, story, resolution, and caption improvements that still require a fresh rendered preview.
+- A previous 3D sample rendered but was visually repetitive and did not pass the visual review.
+- The first native-24fps CI attempt passed syntax and unit tests but spent about 76 minutes rendering one short scene before the run was cancelled; the optimized source profile is awaiting a fresh full render.
+- No new final MP4 or TikTok publication is currently verified.
 - Buffer/TikTok publication: separate from rendering and must be verified in Buffer.
 
 ## Imported knowledge-management skills
@@ -77,4 +99,10 @@ The project also vendors video-motion and editing guidance from [HyperFrames](ve
 
 ## Story format
 
-The channel follows the uploaded `story_gen` and `visual_prompts` contracts: 105–155 spoken words, 12 five-second storyboard beats, consistent character sheets, vertical 9:16 shot prompts, and an emotional payoff. The actual narration duration is measured after TTS and written back into the storyboard.
+The channel follows the uploaded `story_gen` and `visual_prompts` contracts: 105–155 spoken words, 24 visual storyboard beats across approximately 67 seconds, consistent character sheets, vertical 9:16 shot prompts, and an emotional payoff. The actual narration duration is measured after TTS and written back into the storyboard.
+
+### Controlled render validation
+- Push a commit with `[render-video]` in its message to run the full dry-run render after fast checks pass.
+- Add `[production]` to select the 900x1600 / 48-sample quality master instead of the preview smoke-test profile.
+- Add `[system-b]` to select the System B action-led camera; otherwise System A is used.
+- The validation workflow always sets `DRY_RUN=1` and `ENABLE_PUBLISH=0`; it never queues or publishes.
