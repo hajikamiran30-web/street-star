@@ -27,6 +27,19 @@ Every stage writes a structured artifact to the job workspace:
 
 Do not start a downstream stage when its required input is missing or invalid.
 
+## Specialist production skills
+
+For the corresponding stage, load and apply these imported provider-independent production skills in addition to the existing voxel skills:
+- `pro-social-short-production`: audience promise, retention structure, vertical-platform contract, accessibility and delivery.
+- `pro-character-design-continuity`: character bible, locked/flexible traits, reference pack and cross-shot continuity.
+- `pro-storyboard-previsualization`: beat-to-shot board, scene geography, action, camera, audio and continuity plan.
+- `pro-cinematic-shot-direction`: motivated framing, lens, camera position, movement and coverage.
+- `pro-editing-montage`: pacing, shot selection, transitions, rhythm and editorial continuity.
+- `pro-sound-design-foley`: ambience, Foley, sound effects, mix priorities and audio QA.
+- `pro-generated-media-qa`: evidence-based visual, motion, audio, caption, provenance and release gates.
+
+Use the existing project-specific voxel skills for implementation details; use the imported skills as the professional direction and review standards. Do not treat skill installation as proof of output quality. A release still requires inspection of the actual rendered video and passing QA.
+
 ## Stage order
 Story → Storyboard → Visual assets → Animation → Voice/audio → Captions → Edit/render → QA → optional publishing.
 
