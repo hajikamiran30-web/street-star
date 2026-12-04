@@ -84,7 +84,7 @@ def _brain_context(role: str, focus: str, limit: int = 3) -> str:
                 capture_output=True, text=True, timeout=20, check=False,
             )
             if result.returncode == 0 and result.stdout.strip():
-                return "SECOND BRAIN (GBrain cited search):\\n" + result.stdout[:7000]
+                return "SECOND BRAIN (GBrain cited search):\n" + result.stdout[:7000]
         except (OSError, subprocess.TimeoutExpired):
             pass
 
@@ -108,8 +108,8 @@ def _brain_context(role: str, focus: str, limit: int = 3) -> str:
     hits.sort(key=lambda item: (-item[0], item[1]))
     if not hits:
         return "SECOND BRAIN: no matching note found; report a knowledge gap rather than inventing a rule."
-    return "\\n\\n".join(
-        f"SOURCE: {path} (lexical score {score})\\n{body}"
+    return "\n\n".join(
+        f"SOURCE: {path} (lexical score {score})\n{body}"
         for score, path, body in hits[: max(1, min(limit, 5))]
     )
 
@@ -355,7 +355,7 @@ def run_agent_team(work: Path, video: Path) -> dict:
 
     for role, report in reports.items():
         (reports_dir / f"{role}.json").write_text(
-            json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
 
     complete = (required_roles | {"independent_quality_guardian"}).issubset(reports.keys())
