@@ -35,6 +35,7 @@ Build original vertical mystery/fantasy story videos for "In This Town..." using
 
 ## TikTok story and feedback loop
 
+- Match the uploaded Roblox/voxel references at native 30fps; do not use frame interpolation as a substitute for real motion.
 - Every automated story must follow `skills/story_gen/SKILL.md`: 105–155 spoken words, exactly 24 distinct visual beats across a target of approximately 67 seconds, a clear rule/hook, midpoint reversal, dilemma, and emotional payoff. Final duration is measured from the rendered narration; QA accepts 64–70 seconds.
 - Every storyboard must follow `skills/visual_prompts/SKILL.md`: vertical 9:16 prompts, repeated character identity traits, shot variety, one clear action, and negative prompts.
 - Use `skills/optimizer/SKILL.md` only after at least five comparable videos have analytics. Never invent missing TikTok metrics; change one or two creative variables at a time and keep a control.
