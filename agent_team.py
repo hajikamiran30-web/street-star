@@ -264,6 +264,11 @@ def run_agent_team(work: Path, video: Path) -> dict:
     reports_dir = work / "agent_reviews"
     reports_dir.mkdir(parents=True, exist_ok=True)
     reports = {}
+    run_id = os.getenv("GITHUB_RUN_ID", "").strip()
+    run_url = f"https://github.com/{os.getenv('GITHUB_REPOSITORY', '')}/actions/runs/{run_id}" if run_id else None
+    for role in CONTEXTS:
+        if role != "independent_quality_guardian":
+            publish_agent_status(role, "pending", "Wartet auf den konkreten Prüfbericht.", target_url=run_url)
 
     vision_model = os.getenv("OLLAMA_VISION_MODEL", "").strip()
 
@@ -371,6 +376,13 @@ def run_agent_team(work: Path, video: Path) -> dict:
             skipped.append(role)
 
     for role, report in reports.items():
+        if role in CONTEXTS and role not in {"technical_render_qa", "independent_quality_guardian"}:
+            publish_agent_status(
+                role,
+                report.get("status", "blocked"),
+                "Agentenbericht: " + report.get("status", "unbekannt"),
+                target_url=run_url,
+            )
         (reports_dir / f"{role}.json").write_text(
             json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
