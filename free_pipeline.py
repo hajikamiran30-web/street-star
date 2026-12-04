@@ -159,7 +159,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         "profile": profile_name,
         "source_resolution": f'{profile["width"]}x{profile["height"]}',
         "eevee_samples": profile["samples"],
-        "native_fps": 24,
+        "native_fps": 30,
         "master_resolution": "1080x1920",
         "master_codec": "h264",
         "master_crf": 16 if profile_name == "production" else 20,
@@ -256,7 +256,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
             make_scene(image, i, int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16), title)
             run_ffmpeg(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),
               "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
-              "-t",f"{duration:.3f}","-r","24","-c:v","libx264","-preset","ultrafast","-crf","28",
+              "-t",f"{duration:.3f}","-r","30","-c:v","libx264","-preset","ultrafast","-crf","28",
               "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
         clips.append(clip)
 
@@ -277,12 +277,12 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
     master_crf = "16" if profile_name == "production" else "20"
     master_preset = "slow" if profile_name == "production" else "medium"
     run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:3:3:0.12,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=300'",
-      "-r","24","-c:v","libx264","-preset",master_preset,"-crf",master_crf,"-c:a","copy","-movflags","+faststart",str(final)])
+      "-r","30","-c:v","libx264","-preset",master_preset,"-crf",master_crf,"-c:a","copy","-movflags","+faststart",str(final)])
     duration_probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
         "-of","default=noprint_wrappers=1:nokey=1",str(final)],check=True,capture_output=True,text=True)
     master_duration=float(duration_probe.stdout.strip())
     contact=render_dir/"contact-sheet.jpg"
-    contact_fps = f"fps=24/{master_duration:.6f}"
+    contact_fps = f"fps=30/{master_duration:.6f}"
     run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf",f"{contact_fps},scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=4x6","-frames:v","24",str(contact)])
     keyframe_times=(("hook",min(0.5,master_duration/4)),
                     ("middle",master_duration/2),
@@ -353,7 +353,7 @@ def publish(video: Path, caption: str, work: Path):
 
 def validate_video(video: Path):
     subprocess.run(["bash", str(Path(__file__).resolve().parent / "scripts" / "probe-mp4.sh"),
-                    str(video), "1080x1920", "24"], check=True, capture_output=True, text=True)
+                    str(video), "1080x1920", "30"], check=True, capture_output=True, text=True)
     probe = subprocess.run([
         "ffprobe", "-v", "error", "-show_entries",
         "stream=codec_type,width,height,avg_frame_rate",
@@ -412,8 +412,8 @@ def validate_video(video: Path):
     failures = []
     if video_stream.get("width") != 1080 or video_stream.get("height") != 1920:
         failures.append("master video must be 1080x1920")
-    if abs(fps - 24.0) > 0.1:
-        failures.append("master video must be 24 fps")
+    if abs(fps - 30.0) > 0.1:
+        failures.append("master video must be 30 fps")
     if duration < 64 or duration > 70:
         failures.append("video duration must be between 64 and 70 seconds (target 67)")
     if not 105 <= word_count <= 155:
@@ -631,7 +631,7 @@ def main():
     scene_manifest={"renderer":"Blender Eevee","assets":"procedural voxel geometry","sets":SET_NAMES,
                     "shots":len(scene_objects),"characters":list(CHARACTERS.keys()),"style_bible":STYLE_BIBLE}
     (work/"scene_manifest.json").write_text(json.dumps(scene_manifest,indent=2)+"\n",encoding="utf-8")
-    motion_manifest={"dominant_camera_vector":"leftward","fps_master":24,"camera_motion":CAMERA_MOVES,
+    motion_manifest={"dominant_camera_vector":"leftward","fps_master":30,"camera_motion":CAMERA_MOVES,
                      "shot_count":len(scene_objects),"idle_wobble":False}
     (work/"motion_manifest.json").write_text(json.dumps(motion_manifest,indent=2)+"\n",encoding="utf-8")
     print(f"Creating a free {SCENE_COUNT}-shot Egyptian mystery targeting {TARGET_SECONDS}s ({word_count} words):",title)
