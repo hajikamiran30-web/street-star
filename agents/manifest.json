@@ -334,7 +334,18 @@
     "preserve_master_quality": true,
     "status": "pending-high-quality-production-render-validation",
     "vision_model_env": "OLLAMA_VISION_MODEL",
-    "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing"
+    "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing",
+    "independent_quality_guardian": {
+      "runtime": "independent_auditor.py",
+      "required": true,
+      "checks": [
+        "all required reviewer reports and statuses",
+        "actual image evidence files and pixel_inspection proof",
+        "technical QA checks object",
+        "final MP4 existence and nonzero size"
+      ],
+      "policy": "runs after specialists and before release_gate; may only block, never waive a failed review"
+    }
   },
   "second_brain": {
     "format": "Obsidian-compatible Markdown",
@@ -368,6 +379,8 @@
     ],
     "coordinator": "executive_producer",
     "scope": "text and JSON evidence only; no pixel inspection or audio listening",
-    "release_gate": "required only when explicitly enabled"
+    "release_gate": "required only when explicitly enabled",
+    "independent_auditor": "openai_independent_auditor",
+    "auditor_model_env": "OPENAI_AUDITOR_MODEL"
   }
 }
