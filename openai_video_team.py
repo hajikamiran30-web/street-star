@@ -11,6 +11,8 @@ import asyncio
 import json
 import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -96,13 +98,28 @@ def _parse_object(value: str) -> dict[str, Any]:
 
 
 def _brain_search(query: str, limit: int = 5) -> str:
-    """Small deterministic lexical retrieval over the Obsidian-compatible brain."""
+    """Prefer GBrain's cited index; fall back to local Obsidian Markdown retrieval."""
+    gbrain = shutil.which("gbrain")
+    if gbrain:
+        try:
+            result = subprocess.run(
+                [gbrain, "search", query],
+                capture_output=True, text=True, timeout=20, check=False,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return "GBRAIN SEARCH RESULTS (source citations preserved):\\n" + result.stdout[:12000]
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            gbrain_note = f"GBrain search unavailable: {type(exc).__name__}: {exc}"
+        else:
+            gbrain_note = "GBrain CLI returned no usable search results."
+    else:
+        gbrain_note = "GBrain CLI is not installed; using local Obsidian Markdown fallback."
     terms = {t.lower() for t in re.findall(r"[a-zA-Z0-9_-]{3,}", query)}
     if not terms:
-        return "No search terms supplied."
+        return gbrain_note + "\\nNo search terms supplied."
     hits: list[tuple[int, str, str]] = []
     if not BRAIN_ROOT.is_dir():
-        return "Second brain folder is unavailable."
+        return gbrain_note + "\\nSecond brain folder is unavailable."
     for path in BRAIN_ROOT.rglob("*.md"):
         try:
             body = path.read_text(encoding="utf-8")
@@ -114,7 +131,7 @@ def _brain_search(query: str, limit: int = 5) -> str:
             hits.append((score, path.relative_to(BRAIN_ROOT).as_posix(), body[:7000]))
     hits.sort(key=lambda item: (-item[0], item[1]))
     if not hits:
-        return "No matching brain notes. Report this as a knowledge gap; do not invent a rule."
+        return gbrain_note + "\\nNo matching brain notes. Report this as a knowledge gap; do not invent a rule."
     return "\n\n".join(
         f"SOURCE: brain/{rel} (lexical score {score})\n{body}"
         for score, rel, body in hits[: max(1, min(limit, 8))]
