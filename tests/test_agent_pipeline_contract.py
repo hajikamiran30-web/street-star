@@ -44,14 +44,18 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertEqual(
             {package["name"] for package in packages},
             {"claude-obsidian", "hyperframes", "claudex-loop", "impeccable",
-             "youtube-agent-skill-pack", "iart-ai-motion-craft", "ui-skills-video-catalog"},
+             "youtube-agent-skill-pack", "iart-ai-motion-craft", "ui-skills-video-catalog",
+             "openai-agents-sdk", "generative-media-skills"},
         )
         installed = [p for p in packages if p["installation_mode"] != "catalog reference only"]
-        self.assertEqual(sum(len(package["skills"]) for package in installed), 38)
+        self.assertEqual(sum(len(package.get("skills", [])) for package in installed), 45)
         for package in installed:
             with self.subTest(package=package["name"]):
-                for name in package["skills"]:
-                    skill_file = ROOT / "skills" / name / "SKILL.md"
+                for name in package.get("skills", []):
+                    if package["name"] == "generative-media-skills":
+                        skill_file = ROOT / "skills" / f"generative-media-{name}" / "SKILL.md"
+                    else:
+                        skill_file = ROOT / "skills" / name / "SKILL.md"
                     self.assertTrue(skill_file.is_file(), name)
         catalog = next(p for p in packages if p["name"] == "ui-skills-video-catalog")
         self.assertEqual(catalog["installation_mode"], "catalog reference only")
