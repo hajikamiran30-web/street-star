@@ -145,7 +145,7 @@ def block_character(name, origin, outfit, skin, accent, is_pharaoh=False, scarf_
     return root
 
 
-def animate_walk_cycle(name, frame_end, fps=24):
+def animate_walk_cycle(name, frame_end, fps=30):
     """Keyframe a continuous alternating arm/leg gait on the character's local rig."""
     rig = CHARACTER_RIGS.get(name, [])
     if not rig:
@@ -305,11 +305,11 @@ def main():
     profile = profiles[profile_name]
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = profile["samples"]
-    # Production renders 900x1600 at 48 Eevee samples, native 24 fps.
+    # Production renders 900x1600 at 48 Eevee samples, native 30 fps.
     scene.render.resolution_x = profile["width"]
     scene.render.resolution_y = profile["height"]
     scene.render.resolution_percentage = 100
-    scene.render.fps = 24
+    scene.render.fps = 30
     frame_end = max(12, int(args.duration * scene.render.fps))
     scene.frame_start = 1
     scene.frame_end = frame_end
@@ -451,7 +451,7 @@ def main():
             "-framerate", str(scene.render.fps),
             "-i", str(Path(frame_dir) / "frame_%04d.png"),
             "-vf", "scale=1080:1920:flags=lanczos,unsharp=5:5:0.35:3:3:0.15,format=yuv420p",
-            "-r", "24", "-fps_mode", "cfr",
+            "-r", "30", "-fps_mode", "cfr",
             "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"],
             "-pix_fmt", "yuv420p", str(output_path),
         ], check=True)
