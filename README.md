@@ -77,7 +77,7 @@ Never commit secrets or paste API keys into chat. A successful Buffer response m
 
 ## Schedule
 
-The free GitHub Actions workflow is configured for 09:00 and 17:00 UTC. This corresponds to 10:00 and 18:00 in Germany during winter time, and 11:00 and 19:00 during summer time.
+Automatic scheduling is disabled while render quality is being validated. The production workflow is manual-only (`workflow_dispatch`) and runs with `DRY_RUN=1` and `ENABLE_PUBLISH=0`; it cannot contact Buffer or publish. Re-enable scheduling or publishing only after explicit approval and a successful visual quality review.
 
 ## Current implementation status
 

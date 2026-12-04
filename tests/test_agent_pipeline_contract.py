@@ -175,6 +175,16 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("duration must be between 64 and 70 seconds", source)
         self.assertIn("one_word_caption_events", source)
         self.assertIn("validate_video(video)", source)
+    def test_free_tiktok_workflow_is_manual_dry_run_without_buffer(self):
+        workflow = (ROOT / ".github" / "workflows" / "free-tiktok.yml").read_text()
+        self.assertIn("workflow_dispatch", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertIn('DRY_RUN: "1"', workflow)
+        self.assertIn('ENABLE_PUBLISH: "0"', workflow)
+        self.assertNotIn("BUFFER_API_KEY", workflow)
+        self.assertNotIn("BUFFER_ORGANIZATION_ID", workflow)
+        self.assertNotIn("BUFFER_TIKTOK_CHANNEL_ID", workflow)
+
     def test_publishing_requires_explicit_opt_in_and_fallback_avoids_recent_titles(self):
         source = (ROOT / "free_pipeline.py").read_text()
         self.assertIn('def publishing_enabled()', source)
