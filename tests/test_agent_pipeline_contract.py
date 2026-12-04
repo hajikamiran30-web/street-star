@@ -102,8 +102,11 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('def generate_word_cues', source)
         self.assertIn('FontSize=58', source)
         self.assertIn('Outline=6', source)
-        self.assertIn('fps=24/67', source)
+        self.assertIn('contact_fps = f"fps=24/{master_duration:.6f}"', source)
         self.assertIn('tile=4x6', source)
+        agent_team = (ROOT / "agent_team.py").read_text()
+        self.assertIn('24 visual scene beats form one coherent story', agent_team)
+        self.assertIn('24-shot contact sheet', agent_team)
 
     def test_story_bank_matches_egyptian_visual_world(self):
         source = (ROOT / "free_pipeline.py").read_text()
