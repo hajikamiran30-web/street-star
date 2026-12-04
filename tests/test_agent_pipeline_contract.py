@@ -67,7 +67,8 @@ class AgentPipelineContractTests(unittest.TestCase):
     def test_renderer_has_distinct_shots_and_vertical_master_output(self):
         source = (ROOT / "voxel_render.py").read_text()
         self.assertIn('Portrait-safe camera blocking', source)
-        self.assertIn('target = Vector((0.0, 0.35, 1.55))', source)
+        self.assertIn("Camera grammar requires 24 distinct shot profiles.", source)
+        self.assertIn('shot = shots[scene_index % len(shots)]', source)
         self.assertIn('"preview": {"width": 540, "height": 960, "samples": 8', source)
         self.assertIn('"production": {"width": 900, "height": 1600, "samples": 48', source)
         self.assertIn('profile["width"]', source)
