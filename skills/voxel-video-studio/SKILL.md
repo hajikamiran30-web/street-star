@@ -17,6 +17,7 @@ Use this skill as the single coordinator for a complete original short-video pro
 
 ## Production contract
 - Target duration: approximately 67 seconds; exactly 24 distinct visual scenes; final MP4 must measure 64–70 seconds.
+- Render native 30fps to match the uploaded Roblox/voxel reference clips; do not interpolate from a lower frame rate.
 Every stage writes a structured artifact to the job workspace:
 1. `story.json`
 2. `storyboard.json`
