@@ -98,6 +98,8 @@ class AgentPipelineContractTests(unittest.TestCase):
         source = (ROOT / "free_pipeline.py").read_text()
         self.assertIn('PIPER_MODEL', source)
         self.assertIn('atempo=0.95', source)
+        self.assertIn('visual_hold_seconds', source)
+        self.assertIn('effective_speech_rate', source)
         self.assertIn('word_timestamps=True', source)
         self.assertIn('def generate_word_cues', source)
         self.assertIn('FontSize=58', source)
