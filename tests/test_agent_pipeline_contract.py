@@ -102,8 +102,8 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('def generate_word_cues', source)
         self.assertIn('FontSize=58', source)
         self.assertIn('Outline=6', source)
-        self.assertIn('fps=1/5', source)
-        self.assertIn('tile=3x4', source)
+        self.assertIn('fps=24/67', source)
+        self.assertIn('tile=4x6', source)
 
     def test_story_bank_matches_egyptian_visual_world(self):
         source = (ROOT / "free_pipeline.py").read_text()
@@ -112,23 +112,30 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("return random.choice(available or EGYPT_STORIES)", source)
         self.assertGreaterEqual(source.count("The Pharaoh's Last Reflection"), 1)
         self.assertIn("The City Beneath the Sphinx", source)
-        self.assertIn('"target_seconds":60', source)
-        self.assertIn('if len(scene_lines) != 12', source)
+        self.assertIn('TARGET_SECONDS = 67', source)
+        self.assertIn('SCENE_COUNT = 24', source)
+        self.assertIn('if len(scene_lines) != SCENE_COUNT', source)
         self.assertIn("The Lantern That Remembered", source)
 
-    def test_fallback_stories_satisfy_sixty_second_contract(self):
+    def test_fallback_stories_expand_to_24_scenes_without_repeating_narration(self):
         import ast
         source = (ROOT / "free_pipeline.py").read_text()
         tree = ast.parse(source)
-        node = next(item for item in tree.body if isinstance(item, ast.Assign)
-                    and any(isinstance(target, ast.Name) and target.id == "EGYPT_STORIES"
-                            for target in item.targets))
-        stories = ast.literal_eval(node.value)
+        story_node = next(item for item in tree.body if isinstance(item, ast.Assign)
+                          and any(isinstance(target, ast.Name) and target.id == "EGYPT_STORIES"
+                                  for target in item.targets))
+        stories = ast.literal_eval(story_node.value)
+        helper_node = next(item for item in tree.body if isinstance(item, ast.FunctionDef)
+                           and item.name == "expand_fallback_story")
+        namespace = {}
+        exec(compile(ast.Module(body=[helper_node], type_ignores=[]), "free_pipeline.py", "exec"), namespace)
         self.assertEqual(len(stories), 3)
         for story in stories:
             with self.subTest(title=story["title"]):
-                self.assertEqual(len(story["scenes"]), 12)
-                text = " ".join(story["scenes"])
+                expanded = namespace["expand_fallback_story"](story)
+                self.assertEqual(len(expanded["scenes"]), 24)
+                text = " ".join(expanded["scenes"])
+                self.assertEqual(text, " ".join(story["scenes"]))
                 self.assertGreaterEqual(len(text.split()), 105)
                 self.assertLessEqual(len(text.split()), 155)
                 self.assertTrue(text.lower().startswith(
@@ -141,7 +148,8 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("master video must be 1080x1920", source)
         self.assertIn("master video must be 24 fps", source)
         self.assertIn("story must contain 105-155 spoken words", source)
-        self.assertIn("storyboard must contain exactly 12 scene beats", source)
+        self.assertIn("storyboard must contain exactly {SCENE_COUNT} scene beats", source)
+        self.assertIn("duration must be between 64 and 70 seconds", source)
         self.assertIn("one_word_caption_events", source)
         self.assertIn("validate_video(video)", source)
     def test_publishing_requires_explicit_opt_in_and_fallback_avoids_recent_titles(self):
