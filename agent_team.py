@@ -19,6 +19,7 @@ from pathlib import Path
 import requests
 
 from independent_auditor import audit_reviews
+from agent_status import CONTEXTS, publish_agent_status
 
 
 ROLES = {
@@ -340,6 +341,12 @@ def run_agent_team(work: Path, video: Path) -> dict:
                     }
 
     reports["technical_render_qa"] = _technical_report(video, work)
+    publish_agent_status(
+        "technical_render_qa",
+        reports["technical_render_qa"].get("status", "blocked"),
+        "Technische MP4-Prüfung: " + reports["technical_render_qa"].get("status", "unbekannt"),
+        target_url=run_url,
+    )
 
     required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
     if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
@@ -349,6 +356,12 @@ def run_agent_team(work: Path, video: Path) -> dict:
     # release_allowed value and independently inspects all required report evidence.
     independent = audit_reviews(reports, required_roles, work, video)
     reports["independent_quality_guardian"] = independent
+    publish_agent_status(
+        "independent_quality_guardian",
+        independent.get("status", "blocked"),
+        "Unabhängige Qualitätsfreigabe: " + independent.get("status", "unbekannt"),
+        target_url=run_url,
+    )
 
     critical = []
     skipped = []
