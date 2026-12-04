@@ -16,7 +16,7 @@
 .activity{display:grid;gap:8px}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #34466b;border-radius:11px;background:#1d2b4a}.activity-row strong{display:block;font-size:12px}.activity-row small{display:block;color:var(--muted);font-size:10px}.pill{white-space:nowrap;align-self:start;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:800;background:#34415d;color:#d7e1f3}.pill.success{background:#1d4a43;color:#9be8c7}.pill.failure{background:#562d42;color:#ffabb4}.pill.running{background:#5b4b28;color:#ffe08b}.pill.queued{background:#334766;color:#b9d7ff}.empty{color:var(--muted);font-size:12px;padding:10px 0}
 .columns{display:grid;grid-template-columns:1.1fr .9fr;gap:13px}.flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.step{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #34466b;border-radius:12px;background:#1d2b4a}.num{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:8px;background:#35476e;color:var(--gold);font-weight:900;font-size:11px}.step b{display:block;font-size:12px}.step small{display:block;color:var(--muted);font-size:10px}
 .memory{border:1px solid #7d6a45;background:linear-gradient(145deg,#3b3442,#242a43);border-radius:18px;padding:17px}.memory p{color:#d5d4e5;font-size:12px;margin:6px 0 12px}.memory .saved{font-size:11px;color:var(--mint)}textarea{width:100%;min-height:84px;resize:vertical;border:1px solid #566487;background:#131d35;color:var(--ink);border-radius:11px;padding:10px;font-size:13px}button{border:0;border-radius:10px;padding:9px 12px;background:var(--gold);color:#22223a;font-size:12px;font-weight:900;cursor:pointer}button.secondary{background:#33456b;color:#edf2ff}.feedback-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.feedback-list{display:grid;gap:7px;margin-top:10px}.feedback-item{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:#1a2742;border:1px solid #3b4c6c;border-radius:9px;font-size:11px}.feedback-item button{padding:3px 7px;background:#3d4965;color:#fff}.fine{color:var(--muted);font-size:10px;margin-top:9px}.footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:25px}
-@media(max-width:780px){.hero{align-items:stretch;flex-direction:column}.connection{min-width:0}.stats{grid-template-columns:repeat(2,1fr)}.town-details,.columns{grid-template-columns:1fr}.town-map{min-height:320px}.links{width:100%}.links a{flex:1;text-align:center}}
+@media(max-width:780px){.systems{grid-template-columns:1fr}.hero{align-items:stretch;flex-direction:column}.connection{min-width:0}.stats{grid-template-columns:repeat(2,1fr)}.town-details,.columns{grid-template-columns:1fr}.town-map{min-height:320px}.links{width:100%}.links a{flex:1;text-align:center}}
 @media(max-width:470px){.wrap{padding:17px 12px 40px}.top{align-items:flex-start;flex-direction:column}.brand h1{font-size:25px}.town-shell{padding:10px;border-radius:18px}.town-map{min-height:250px}.town-head{align-items:flex-start;flex-direction:column}.flow{grid-template-columns:1fr}.stat{padding:12px}.stat b{font-size:24px}}
 </style>
 </head>
@@ -33,7 +33,7 @@
 <section class="stats" aria-label="Projektstatus">
  <div class="stat"><b id="stat-active">—</b><span>Aktive Workflows</span></div>
  <div class="stat"><b id="stat-passed">—</b><span>Erfolgreiche letzte Läufe</span></div>
- <div class="stat"><b id="stat-queued">—</b><span>Wartende / laufende Jobs</span></div>
+ <div class="stat"><b id="stat-queued">—</b><span>Wartende / laufende Workflows</span></div>
  <div class="stat"><b id="stat-agents">9</b><span>Produktionsstationen im Dorf</span></div>
 </section>
 <section class="systems" aria-label="System A und System B Vergleich">
@@ -43,7 +43,7 @@
 <div class="section"><div><h3>Die Stadt von oben</h3><p>Tippe ein Haus an, um Aufgabe und Datenquelle zu sehen.</p></div><span class="hint">Isometrische Town-Ansicht · mobil bedienbar</span></div>
 <section class="town-shell">
  <div class="town-head"><strong>🏘️ IN THIS TOWN · PRODUKTIONSVIERTEL</strong><span>Story → 3D-Welt → Stimme → Schnitt → QA</span></div>
- <svg class="town-map" viewBox="0 0 900 570" role="group" aria-label="Isometrische Karte der KI-Produktionsstadt">
+ <svg class="town-map" viewBox="0 0 900 590" role="group" aria-label="Isometrische Karte der KI-Produktionsstadt">
   <path class="ground" d="M450 4 888 245 450 555 12 300Z"/>
   <path class="road-edge" d="M80 165 450 370 820 165M450 80 450 500"/>
   <path class="road" d="M80 165 450 370 820 165M450 80 450 500"/>
@@ -75,7 +75,7 @@
    <polygon class="tile" points="0,75 60,45 120,75 60,105"/><polygon class="wall-a" points="0,75 60,105 60,158 0,128"/><polygon class="wall-b" points="60,105 120,75 120,128 60,158"/><polygon class="roof" points="0,75 60,45 120,75 60,105"/><rect class="window" x="19" y="95" width="13" height="17"/><rect class="window" x="80" y="111" width="13" height="17"/><text x="60" y="184" class="name">Memory Library</text><circle class="dot idle" cx="105" cy="51" r="8"/>
   </g>
  </svg>
- <div class="town-legend"><span class="key"><i></i> Eingerichtet / wartet</span><span class="key"><i class="active"></i> Workflow aktiv</span><span class="key"><i class="done"></i> Schritt bestanden</span><span class="key"><i class="failed"></i> Fehler</span></div>
+ <div class="town-legend"><span class="key"><i></i> Eingerichtete Rolle</span><span>Aktuelle Workflow-Aktivität und Prüfschritte erscheinen rechts mit echtem GitHub-Nachweis.</span></div>
 </section>
 <section class="town-details">
  <article class="panel" id="station-detail"><div class="detail-title"><span class="detail-icon" id="detail-icon">📜</span><div><strong id="detail-name">Story Lab</strong><small id="detail-state">Eingerichtete Rolle · wartet auf Produktionslauf</small></div></div><p class="detail-copy" id="detail-copy">Entwickelt den Hook, die Story-Logik, die Wendung und das emotionale Ende.</p><div class="detail-meta" id="detail-meta">Quelle: agents/manifest.json · skills/story_gen</div></article>
@@ -148,9 +148,7 @@ async function refresh(){
   const jobRes=await fetch(API+"/actions/runs/"+latest.id+"/jobs?per_page=50",{headers:{"Accept":"application/vnd.github+json"}});
   if(jobRes.ok){
    const jobData=await jobRes.json(),jobs=jobData.jobs||[];
-   let waiting=0;
    for(const job of jobs){
-    if(job.status!=="completed")waiting++;
     addActivity(activity,job.name,"Job · "+time(job.started_at||job.created_at),statusLabel(job),statusClass(job),latest.html_url);
     (job.steps||[]).filter(step=>step.status==="in_progress"||step.conclusion==="failure").forEach(step=>addActivity(activity,"↳ "+step.name,"Echter Workflow-Schritt",step.status==="in_progress"?"Läuft":statusLabel(step),step.status==="in_progress"?"running":"failure",latest.html_url));
    }
