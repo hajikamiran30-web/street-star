@@ -19,6 +19,7 @@ from pathlib import Path
 import requests
 
 from independent_auditor import audit_reviews
+from agent_status import CONTEXTS, publish_agent_status
 
 
 ROLES = {
@@ -263,6 +264,11 @@ def run_agent_team(work: Path, video: Path) -> dict:
     reports_dir = work / "agent_reviews"
     reports_dir.mkdir(parents=True, exist_ok=True)
     reports = {}
+    run_id = os.getenv("GITHUB_RUN_ID", "").strip()
+    run_url = f"https://github.com/{os.getenv('GITHUB_REPOSITORY', '')}/actions/runs/{run_id}" if run_id else None
+    for role in CONTEXTS:
+        if role != "independent_quality_guardian":
+            publish_agent_status(role, "pending", "Wartet auf den konkreten Prüfbericht.", target_url=run_url)
 
     vision_model = os.getenv("OLLAMA_VISION_MODEL", "").strip()
 
@@ -340,6 +346,12 @@ def run_agent_team(work: Path, video: Path) -> dict:
                     }
 
     reports["technical_render_qa"] = _technical_report(video, work)
+    publish_agent_status(
+        "technical_render_qa",
+        reports["technical_render_qa"].get("status", "blocked"),
+        "Technische MP4-Prüfung: " + reports["technical_render_qa"].get("status", "unbekannt"),
+        target_url=run_url,
+    )
 
     required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
     if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
@@ -349,6 +361,12 @@ def run_agent_team(work: Path, video: Path) -> dict:
     # release_allowed value and independently inspects all required report evidence.
     independent = audit_reviews(reports, required_roles, work, video)
     reports["independent_quality_guardian"] = independent
+    publish_agent_status(
+        "independent_quality_guardian",
+        independent.get("status", "blocked"),
+        "Unabhängige Qualitätsfreigabe: " + independent.get("status", "unbekannt"),
+        target_url=run_url,
+    )
 
     critical = []
     skipped = []
@@ -358,6 +376,13 @@ def run_agent_team(work: Path, video: Path) -> dict:
             skipped.append(role)
 
     for role, report in reports.items():
+        if role in CONTEXTS and role not in {"technical_render_qa", "independent_quality_guardian"}:
+            publish_agent_status(
+                role,
+                report.get("status", "blocked"),
+                "Agentenbericht: " + report.get("status", "unbekannt"),
+                target_url=run_url,
+            )
         (reports_dir / f"{role}.json").write_text(
             json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )

@@ -16,10 +16,11 @@ The 3D render is local and does not require OpenAI, fal.ai, ElevenLabs, or Cloud
 
 ## Agent Village dashboard
 
-The mobile-friendly dashboard visualizes the production crew, second brain, and independent release guardians. It reads public GitHub Actions run metadata and does not expose API keys:
+The mobile-first KI-Town dashboard presents the production pipeline as an isometric village. Tap a station to inspect its responsibility and source files. It reads public GitHub Actions run/job metadata plus run-scoped commit statuses emitted by the production reviewer coordinator. The seven mapped stations show pending, passed, needs-work, or blocked only when a report-backed GitHub status exists. Workflow data refreshes every three minutes and System A/B PR status every fifteen minutes:
 - Source: `dashboard/index.html`
-- The Pages workflow deploys it to the repository's GitHub Pages site after changes reach `main`.
-- Dashboard status reflects real workflow runs; role cards describe configured architecture and do not pretend an agent is currently running.
+- Feedback notes are stored only in the visitor's browser; the GitHub issue link opens a prefilled suggestion for deliberate human review.
+- The Pages workflow deploys it to the repository's GitHub Pages site after changes reach `main`; a pull request alone does not publish it.
+- The production workflow grants only the GitHub token's `statuses: write` permission for these report-backed status updates; the token is never sent to the browser. No secrets or publishing controls are exposed in the dashboard.
 
 ## Agent skills
 
