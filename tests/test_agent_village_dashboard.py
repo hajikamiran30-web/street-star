@@ -46,7 +46,12 @@ class AgentVillageDashboardTests(unittest.TestCase):
         self.assertIn('"/actions/runs/"+latest.id+"/jobs?per_page=50"', self.html)
         self.assertIn("job.steps", self.html)
         self.assertIn("Interne Agenten gelten erst", self.html)
-        self.assertIn("setInterval(refresh,60000)", self.html)
+        self.assertIn("setInterval(refresh,180000)", self.html)
+        self.assertIn("loadSystems()", self.html)
+        self.assertIn("/pulls/"+number, self.html)
+        self.assertIn("System A · Kontrollsystem", self.html)
+        self.assertIn("System B · Kamera-Experiment", self.html)
+        self.assertIn("Notion-Projektwissen", self.html)
 
     def test_feedback_is_local_and_github_issue_is_user_confirmed(self):
         self.assertIn("in-this-town-feedback-v1", self.html)
