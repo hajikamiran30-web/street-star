@@ -48,7 +48,7 @@ class AgentVillageDashboardTests(unittest.TestCase):
         self.assertIn("Interne Agenten gelten erst", self.html)
         self.assertIn("setInterval(refresh,180000)", self.html)
         self.assertIn("loadSystems()", self.html)
-        self.assertIn("/pulls/"+number, self.html)
+        self.assertIn('API+"/pulls/"+number', self.html)
         self.assertIn("System A · Kontrollsystem", self.html)
         self.assertIn("System B · Kamera-Experiment", self.html)
         self.assertIn("Notion-Projektwissen", self.html)
