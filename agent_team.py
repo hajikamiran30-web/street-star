@@ -24,7 +24,7 @@ from independent_auditor import audit_reviews
 ROLES = {
     "story_editor": {
         "files": ["story.json"],
-        "focus": "Hook strength, story clarity, causal progression, midpoint reversal, emotional payoff, originality, and whether the 12 beats form one coherent story.",
+        "focus": "Hook strength, story clarity, causal progression, midpoint reversal, emotional payoff, originality, and whether the 24 visual scene beats form one coherent story.",
     },
     "visual_director": {
         "files": ["storyboard.json", "scene_manifest.json"],
@@ -176,7 +176,7 @@ def _vision_review(work: Path, model: str, url: str) -> dict:
     evidence_files.append("render/keyframes.jpg")
     prompt = (
         "You are the independent visual quality inspector for a polished vertical 3D voxel story video. "
-        "Actually inspect both attached images when two are supplied: the 12-shot contact sheet and the hook/middle/ending keyframe sheet. Evaluate image quality, character consistency, "
+        "Actually inspect both attached images when two are supplied: the 24-shot contact sheet and the hook/middle/ending keyframe sheet. Evaluate image quality, character consistency, "
         "scene variety, composition, lighting, visible rendering defects, clipping, duplicated/malformed "
         "characters, and whether scenes look like a coherent animated film rather than a slideshow. "
         "Be strict. Do not infer motion from still frames. Return JSON only: "
