@@ -65,12 +65,19 @@ class AgentTeamContractTests(unittest.TestCase):
                 "OLLAMA_VISION_MODEL": "test-vision-model",
             }), patch("agent_team._review", side_effect=text_review), \
                  patch("agent_team._vision_review", side_effect=vision_review), \
-                 patch("agent_team._technical_report", return_value=technical):
+                 patch("agent_team._technical_report", return_value=technical), \
+                 patch("agent_team.audit_reviews", return_value={
+                     "agent": "independent_quality_guardian",
+                     "status": "pass",
+                     "independent": True,
+                     "critical_issues": [],
+                 }):
                 gate = run_agent_team(Path(temp), Path(temp) / "final.mp4")
 
         self.assertTrue(gate["release_allowed"])
         self.assertEqual(len(gate["reviewers"]), 6)
         self.assertEqual(gate["reviewers"]["rendered_visual_inspector"], "pass")
+        self.assertEqual(gate["reviewers"]["independent_quality_guardian"], "pass")
 
     def test_visual_inspector_blocks_missing_keyframe_evidence(self):
         with tempfile.TemporaryDirectory() as temp:
