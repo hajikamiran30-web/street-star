@@ -6,6 +6,8 @@
 - **Second brain** is the `brain/` Markdown folder. It is an Obsidian-compatible vault and includes a small deterministic lexical retrieval tool used by the OpenAI agents.
 - **GBrain** can index the same notes locally for cited cross-agent retrieval.
 - Existing Ollama rendered-vision inspection and deterministic ffprobe/FFmpeg QA remain separate required checks.
+- An independent OpenAI Quality Auditor receives the raw evidence and specialist reports in a separate run. It cannot inspect pixels or audio and cannot waive local visual or technical checks.
+- An always-on deterministic guardian (`independent_auditor.py`) cross-checks report files, evidence paths, QA booleans, and the MP4 before the release gate can pass.
 
 The OpenAI team reviews text/JSON production evidence. It does not inspect rendered pixels, listen to audio, render video, or replace human visual review.
 
@@ -16,7 +18,8 @@ The default remains free/local and makes no OpenAI calls.
 1. Add repository secret `OPENAI_API_KEY`.
 2. Add repository variable `OPENAI_AGENT_TEAM=1` to explicitly enable the paid agent run.
 3. Add repository variable `OPENAI_AGENT_MODEL` with a model available to the API project.
-4. The workflow then installs `optional-requirements-openai.txt` and runs the team as part of the existing QA gate. If any specialist is skipped or needs work, publishing remains blocked.
+4. Optionally add `OPENAI_AUDITOR_MODEL` to use a different model for the second opinion. When omitted, the auditor uses `OPENAI_AGENT_MODEL`.
+5. The workflow then installs `optional-requirements-openai.txt` and runs the team as part of the existing QA gate. If any specialist is skipped or needs work, publishing remains blocked.
 
 API usage may incur charges. Never put the key in Git, the Obsidian vault, logs, or chat messages.
 
