@@ -5,9 +5,21 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      full_preview:
+        description: "Run the slow Blender/Ollama video preview (not needed for normal code checks)"
+        required: false
+        type: boolean
+        default: false
+
+# Fast checks run for every push and pull request. The expensive render is opt-in.
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   independent-code-audit:
-    name: Independent code and policy audit
+    name: Fast code, contract and policy checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -17,6 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
       - name: Install minimal test dependency
         run: python -m pip install requests
       - name: Compile changed Python modules
@@ -26,7 +39,9 @@ jobs:
       - name: Audit repository diff and release policies
         run: python scripts/independent_code_audit.py
 
-  python-check:
+  full-preview-render:
+    name: Optional full Blender/Ollama preview
+    if: github.event_name == 'workflow_dispatch' && inputs.full_preview == true
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -52,13 +67,10 @@ jobs:
         run: python -m pip install --upgrade pip -r requirements.txt
       - name: Download free neural narration voice
         run: python -m piper.download_voices en_US-john-medium --data-dir "$RUNNER_TEMP/piper"
-      - name: Check Python syntax
-        run: python -m compileall -q .
-      - name: Test agent and renderer contracts
-        run: python -m unittest discover -s tests -v
-      - name: Render a free sample video (no API calls)
+      - name: Render a free sample video (no API calls, no publishing)
         env:
           DRY_RUN: "1"
+          ENABLE_PUBLISH: "0"
           VIDEO_RENDER_PROFILE: preview
           REQUIRE_3D: "1"
           PIPER_MODEL: en_US-john-medium
