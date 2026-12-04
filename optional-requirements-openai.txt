@@ -1,0 +1,2 @@
+# Optional paid AI orchestration; install only when OPENAI_AGENT_TEAM=1
+openai-agents
