@@ -50,3 +50,10 @@ This installs GBrain from its upstream GitHub repository (not the unrelated npm 
 - OpenHuman is a separate full-stack app, not a pip dependency or a skill file. Its orchestration and media-generation design informed the role separation, but its Rust/Tauri runtime is not deployed by this change.
 - OpenAI model access, image-generation providers, and GBrain embeddings depend on account/configuration and may cost money.
 - No agent can guarantee exact 1:1 replication or virality. Quality must be demonstrated by rendered output and review evidence.
+
+
+## Parallel execution with the three-brain coordinator
+
+When `OPENAI_AGENT_TEAM=1`, `agent_team.py` submits this provider team to the same worker pool as the local Ollama text reviewers and the local rendered-image inspector. The OpenAI specialists do not wait for the local team to finish. After all concurrent reports return, technical media checks and the independent deterministic guardian run; neither OpenAI nor the executive producer can waive those checks.
+
+The three lanes are: local Ollama creative review, this independent OpenAI strategy/review team, and the rendered-vision plus deterministic quality lane. Their per-run status is written to `agent_reviews/release_gate.json` under `brain_triad`.
