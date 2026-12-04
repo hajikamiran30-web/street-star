@@ -5,8 +5,8 @@ Automated English-language Egyptian mythology/mystery short videos for the TikTo
 ## Production pipeline
 
 The free-first GitHub Actions worker now uses Blender for real voxel/block-world 3D scenes:
-1. Ollama attempts an original 12-beat mystery; three validated fallback stories are used if the small local model returns invalid output.
-2. Scene planning creates 12 contiguous five-second beats with consistent character descriptions and varied camera/set prompts.
+1. Ollama attempts an original 24-scene, 67-second mystery; three curated 12-beat fallback stories are deterministically expanded into 24 distinct visual beats without repeating narration if the small local model returns invalid output.
+2. Scene planning creates exactly 24 distinct visual beats across approximately 67 seconds, with consistent character descriptions and varied camera/set prompts.
 3. Blender builds actual block-world 3D geometry and articulated character rigs, rendering native 24 fps at a CI-feasible 540×960 source profile with 8 Eevee samples; FFmpeg upscales to a 1080×1920 vertical master.
 4. Piper creates local neural narration; Faster-Whisper aligns each spoken word for timed yellow captions with a heavy black outline.
 5. Technical QA checks duration, streams, resolution, frame rate, captions, and full-file decoding. Four text specialists and an image-capable reviewer inspect the render concurrently; the release gate blocks publishing unless all required reviews pass.
@@ -45,7 +45,7 @@ The four uploaded MP4 references were inspected and documented in [`references/r
 
 - Scheduled production: Blender Eevee at 900×1600 source resolution, 48 samples, native 24fps; final H.264 master 1080×1920 at CRF16 / slow preset.
 - Pull-request validation: 540×960 / 8 samples for a quick smoke test only. A preview is not a production deliverable.
-- The release gate checks the encoded MP4, full decode, a 12-shot contact sheet, and hook/middle/ending keyframes. The actual high-quality production render still needs a fresh visual inspection.
+- The release gate checks the encoded MP4, full decode, a 24-shot contact sheet, and hook/middle/ending keyframes. The actual high-quality production render still needs a fresh visual inspection.
 
 ## Requirements and local development
 
@@ -99,4 +99,4 @@ The project also vendors video-motion and editing guidance from [HyperFrames](ve
 
 ## Story format
 
-The channel follows the uploaded `story_gen` and `visual_prompts` contracts: 105–155 spoken words, 12 five-second storyboard beats, consistent character sheets, vertical 9:16 shot prompts, and an emotional payoff. The actual narration duration is measured after TTS and written back into the storyboard.
+The channel follows the uploaded `story_gen` and `visual_prompts` contracts: 105–155 spoken words, 24 visual storyboard beats across approximately 67 seconds, consistent character sheets, vertical 9:16 shot prompts, and an emotional payoff. The actual narration duration is measured after TTS and written back into the storyboard.
