@@ -33,7 +33,7 @@
 <section class="stats" aria-label="Projektstatus">
  <div class="stat"><b id="stat-active">—</b><span>Aktive Workflows</span></div>
  <div class="stat"><b id="stat-passed">—</b><span>Erfolgreiche letzte Läufe</span></div>
- <div class="stat"><b id="stat-queued">—</b><span>Wartende / laufende Workflows</span></div>
+ <div class="stat"><b id="stat-queued">—</b><span>Wartende Workflows</span></div>
  <div class="stat"><b id="stat-agents">9</b><span>Produktionsstationen im Dorf</span></div>
 </section>
 <section class="systems" aria-label="System A und System B Vergleich">
@@ -165,6 +165,6 @@ const STORE="in-this-town-feedback-v1";
 function loadFeedback(){const list=document.getElementById("feedback-list");list.replaceChildren();let items=[];try{items=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){items=[]}items.forEach((value,index)=>{const row=el("div","feedback-item"),txt=el("span","",value),remove=el("button","","Entfernen");remove.type="button";remove.addEventListener("click",()=>{items.splice(index,1);localStorage.setItem(STORE,JSON.stringify(items));loadFeedback()});row.append(txt,remove);list.append(row)})}
 document.getElementById("save-feedback").addEventListener("click",()=>{const field=document.getElementById("feedback-input"),value=field.value.trim();if(!value)return;let items=[];try{items=JSON.parse(localStorage.getItem(STORE)||"[]")}catch(e){}items.unshift(value);localStorage.setItem(STORE,JSON.stringify(items.slice(0,20)));field.value="";document.getElementById("feedback-status").textContent="Gespeichert auf diesem Gerät – noch keine Änderung an den KI-Regeln.";loadFeedback()});
 document.getElementById("issue-feedback").addEventListener("click",()=>{const value=document.getElementById("feedback-input").value.trim();if(!value){document.getElementById("feedback-status").textContent="Schreib zuerst deinen Vorschlag in das Feld.";return}const title=encodeURIComponent("KI-Town Feedback / Verbesserung");const body=encodeURIComponent("## Vorschlag aus KI-Town\n\n"+value+"\n\nBitte prüfen, ob diese Änderung sinnvoll und sicher ist. Noch nicht automatisch in Produktionsregeln übernehmen.");location.href="https://github.com/"+OWNER+"/"+REPO+"/issues/new?title="+title+"&body="+body});
-loadFeedback();setSelected("story");loadSystems();refresh();setInterval(refresh,180000);
+loadFeedback();setSelected("story");loadSystems();refresh();setInterval(refresh,180000);setInterval(loadSystems,900000);
 </script>
 </body></html>
