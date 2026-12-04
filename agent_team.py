@@ -250,6 +250,12 @@ def _technical_report(video: Path, work: Path) -> dict:
     }
 
 
+def _run_openai_team(work: Path, video: Path) -> dict:
+    """Load and run the optional API-backed brain in its own worker thread."""
+    from openai_video_team import run_openai_team
+    return run_openai_team(work, video)
+
+
 def run_agent_team(work: Path, video: Path) -> dict:
     """Run specialist reviews concurrently and create a fail-closed release gate."""
     model = os.getenv("OLLAMA_MODEL", "").strip()
@@ -267,10 +273,11 @@ def run_agent_team(work: Path, video: Path) -> dict:
     def run_vision():
         return _vision_review(work, vision_model, url)
 
-    # Submit all four text specialists and the image inspector together.
-    # Ollama may internally queue work according to available memory, but no
-    # reviewer is deliberately held back until the other review stage finishes.
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5, thread_name_prefix="video-agent") as pool:
+    # Brain 1 (local Ollama), Brain 2 (optional OpenAI), and the rendered
+    # vision reviewer in Brain 3 are submitted together. The deterministic
+    # guardian runs only after every report has arrived and can only block.
+    openai_enabled = os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1"
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6, thread_name_prefix="video-brain") as pool:
         futures = {}
         if model:
             for role in ROLES:
@@ -279,7 +286,7 @@ def run_agent_team(work: Path, video: Path) -> dict:
             for role in ROLES:
                 reports[role] = {
                     "agent": role, "status": "skipped", "critical_issues": [],
-                    "warnings": ["OLLAMA_MODEL is not configured; no AI review was performed."],
+                    "warnings": ["OLLAMA_MODEL is not configured; no local text review was performed."],
                 }
         if vision_model:
             futures[pool.submit(run_vision)] = "rendered_visual_inspector"
@@ -290,52 +297,49 @@ def run_agent_team(work: Path, video: Path) -> dict:
                 "warnings": ["OLLAMA_VISION_MODEL is not configured; rendered frames were not visually inspected."],
                 "pixel_inspection": False,
             }
+        if openai_enabled:
+            futures[pool.submit(_run_openai_team, work, video)] = "openai_team"
 
         for future in concurrent.futures.as_completed(futures):
             role = futures[future]
             try:
                 result = future.result()
-                if role == "rendered_visual_inspector":
+                if role == "openai_team":
+                    reports["openai_executive_producer"] = result
+                    reports["openai_independent_auditor"] = result.get(
+                        "independent_ai_auditor",
+                        {
+                            "agent": "openai_independent_auditor",
+                            "status": "blocked",
+                            "critical_issues": ["OpenAI team did not return its independent AI audit."],
+                            "warnings": [],
+                        },
+                    )
+                    reports["openai_independent_auditor"]["agent"] = "openai_independent_auditor"
+                elif role == "rendered_visual_inspector":
                     reports[role] = result
                 else:
                     _, reports[role] = result
             except Exception as exc:
-                reports[role] = {
-                    "agent": role, "status": "skipped", "critical_issues": [],
-                    "warnings": [f"Reviewer unavailable or invalid response: {type(exc).__name__}: {exc}"],
-                    **({"pixel_inspection": False} if role == "rendered_visual_inspector" else {}),
-                }
+                failure = f"Reviewer unavailable or invalid response: {type(exc).__name__}: {exc}"
+                if role == "openai_team":
+                    reports["openai_executive_producer"] = {
+                        "agent": "openai_executive_producer", "status": "blocked",
+                        "critical_issues": [f"OpenAI team unavailable: {failure}"], "warnings": [],
+                        "pixel_inspection": False,
+                    }
+                    reports["openai_independent_auditor"] = {
+                        "agent": "openai_independent_auditor", "status": "blocked",
+                        "critical_issues": [f"OpenAI team unavailable: {failure}"], "warnings": [],
+                    }
+                else:
+                    reports[role] = {
+                        "agent": role, "status": "skipped", "critical_issues": [],
+                        "warnings": [failure],
+                        **({"pixel_inspection": False} if role == "rendered_visual_inspector" else {}),
+                    }
 
     reports["technical_render_qa"] = _technical_report(video, work)
-
-    # Optional paid OpenAI Agents SDK creative review; never substitutes for
-    # actual rendered-image inspection or deterministic technical QA.
-    if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
-        try:
-            from openai_video_team import run_openai_team
-            openai_report = run_openai_team(work, video)
-            reports["openai_executive_producer"] = openai_report
-            reports["openai_independent_auditor"] = openai_report.get(
-                "independent_ai_auditor",
-                {
-                    "agent": "openai_independent_auditor",
-                    "status": "blocked",
-                    "critical_issues": ["OpenAI team did not return its independent AI audit."],
-                    "warnings": [],
-                },
-            )
-            reports["openai_independent_auditor"]["agent"] = "openai_independent_auditor"
-        except Exception as exc:
-            failure = f"OpenAI team unavailable: {type(exc).__name__}: {exc}"
-            reports["openai_executive_producer"] = {
-                "agent": "openai_executive_producer", "status": "blocked",
-                "critical_issues": [failure], "warnings": [],
-                "pixel_inspection": False,
-            }
-            reports["openai_independent_auditor"] = {
-                "agent": "openai_independent_auditor", "status": "blocked",
-                "critical_issues": [failure], "warnings": [],
-            }
 
     required_roles = set(ROLES) | {"technical_render_qa", "rendered_visual_inspector"}
     if os.getenv("OPENAI_AGENT_TEAM", "").strip() == "1":
@@ -377,6 +381,30 @@ def run_agent_team(work: Path, video: Path) -> dict:
         "skipped_reviewers": skipped,
         "manual_visual_review_required": not visual_review_available,
         "independent_quality_guardian": independent,
+        "brain_triad": {
+            "brain_1_local_ollama": {
+                "enabled": bool(model),
+                "reviewers": {role: reports.get(role, {}).get("status", "missing") for role in ROLES},
+            },
+            "brain_2_openai_agents": {
+                "enabled": openai_enabled,
+                "status": reports.get("openai_executive_producer", {}).get("status", "disabled"),
+                "reviewers": {
+                    "executive_producer": reports.get("openai_executive_producer", {}).get("status", "disabled"),
+                    "independent_ai_auditor": reports.get("openai_independent_auditor", {}).get("status", "disabled"),
+                },
+            },
+            "brain_3_independent_quality": {
+                "enabled": True,
+                "independent": True,
+                "reviewers": {
+                    "rendered_visual_inspector": reports.get("rendered_visual_inspector", {}).get("status", "missing"),
+                    "technical_render_qa": reports.get("technical_render_qa", {}).get("status", "missing"),
+                    "deterministic_guardian": independent.get("status", "missing"),
+                },
+            },
+            "parallel_launch": ["brain_1_local_ollama", "brain_2_openai_agents", "brain_3_independent_quality.rendered_visual_inspector"],
+        },
         "reason": (
             "All specialist reviewers and the actual rendered-image inspection passed."
             if release_allowed else
