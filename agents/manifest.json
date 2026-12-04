@@ -272,6 +272,24 @@
       "license": "MIT",
       "installation_mode": "optional dependency via optional-requirements-openai.txt",
       "runtime_note": "Optional API-backed specialist review team; requires OPENAI_API_KEY and an explicitly configured model; API usage may incur charges."
+    },
+    {
+      "name": "generative-media-skills",
+      "version": "upstream-main",
+      "source": "https://github.com/calesthio/generative-media-skills",
+      "license": "MIT",
+      "installs_on_skills_sh": 34100,
+      "installation_mode": "audited source SKILL.md files vendored into skills/generative-media-*",
+      "skills": [
+        "character-design-continuity",
+        "cinematic-shot-direction",
+        "storyboard-previsualization",
+        "editing-montage",
+        "sound-design-foley",
+        "generated-media-qa",
+        "social-short-production"
+      ],
+      "runtime_note": "Seven provider-independent production skill prompts copied with upstream MIT attribution. They guide agents; they do not install video models or guarantee identity/quality."
     }
   ],
   "feedback_loop": {
@@ -326,7 +344,12 @@
       "setup_script": "scripts/setup-second-brain.sh",
       "local_only": true,
       "embedding_default": false
-    }
+    },
+    "skill_sources": [
+      "brain/*.md",
+      "skills/generative-media-*/SKILL.md"
+    ],
+    "retrieval": "OpenAI team prefers local GBrain CLI search; falls back to deterministic lexical retrieval across the Obsidian brain and vendored media skills."
   },
   "openai_agent_team": {
     "runtime": "OpenAI Agents SDK",
