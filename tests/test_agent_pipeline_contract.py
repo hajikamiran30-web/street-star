@@ -153,7 +153,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('def choose_fallback_story(banned_titles)', source)
         self.assertIn('story["title"].casefold() not in banned', source)
         workflow = (ROOT / ".github" / "workflows" / "free-tiktok.yml").read_text()
-        self.assertIn('ENABLE_PUBLISH: "1"', workflow)
+        self.assertNotIn('ENABLE_PUBLISH: "1"', workflow)
 
     def test_pipeline_can_require_real_3d_without_static_fallback(self):
         source = (ROOT / "free_pipeline.py").read_text()
