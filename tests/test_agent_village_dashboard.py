@@ -10,6 +10,10 @@ class AgentVillageDashboardTests(unittest.TestCase):
         html = (ROOT / "dashboard" / "index.html").read_text(encoding="utf-8")
         for required in (
             "Das Agenten-Dorf",
+            "Drei Gehirne – ein gemeinsames Gedächtnis",
+            "Kreativ-Gehirn · Ollama",
+            "Strategie-Gehirn · OpenAI",
+            "Kontroll-Gehirn · QA",
             "Geschichten-Haus",
             "Regie-Haus",
             "Bewegungs-Haus",
