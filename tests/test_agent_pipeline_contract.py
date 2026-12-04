@@ -130,7 +130,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         stories = ast.literal_eval(story_node.value)
         helper_node = next(item for item in tree.body if isinstance(item, ast.FunctionDef)
                            and item.name == "expand_fallback_story")
-        namespace = {}
+        namespace = {"SCENE_COUNT": 24}
         exec(compile(ast.Module(body=[helper_node], type_ignores=[]), "free_pipeline.py", "exec"), namespace)
         self.assertEqual(len(stories), 3)
         for story in stories:
