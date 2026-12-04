@@ -45,3 +45,17 @@ Use the uploaded OpenHuman and GBrain projects as complementary systems, not as 
 - Never mark a skipped reviewer as passed.
 - Never claim pixel-level visual inspection unless the rendered frames were actually inspected.
 - Never call a preview render production quality.
+
+## Three-brain execution model
+
+The rendered-video review now launches three separate lanes in one worker pool:
+
+1. **Brain 1 — local creative brain (Ollama):** four focused text reviewers run concurrently using the local model and retrieve applicable notes from `brain/`.
+2. **Brain 2 — strategic review brain (OpenAI Agents SDK, optional):** five specialist agents and an executive producer run as an independent provider team. When enabled, this team is submitted at the same time as the Ollama reviewers; API calls may incur charges.
+3. **Brain 3 — independent quality brain:** the image-capable reviewer inspects the actual contact sheet and keyframes while the other lanes run. Technical ffprobe/FFmpeg checks and the deterministic guardian then validate the artifacts and reports. This lane cannot waive a failed review.
+
+The coordinator records per-brain statuses in `agent_reviews/release_gate.json`. A disabled, skipped, blocked, or needs-work reviewer remains visible and blocks automatic release. Parallel review does not lower render quality or change the fail-closed publishing policy.
+
+### ChatGPT access boundary
+
+When the GitHub project is available in this conversation, ChatGPT can read and use the repository's `brain/` Markdown notes as project context. This is not the same as installing a persistent GBrain MCP server or the Obsidian app inside ChatGPT. GBrain remains a separate local index until its CLI/MCP runtime is installed and connected; Obsidian remains the human-facing vault application. The repository notes are the portable shared source of truth.
