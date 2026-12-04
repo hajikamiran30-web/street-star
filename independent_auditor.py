@@ -71,7 +71,8 @@ def audit_reviews(
             ),
             "no_reported_critical_issues": not any("critical_issues" in item or "critical issue(s)" in item for item in findings),
             "actual_visual_evidence_present": not any(
-                "pixel inspection" in item or "visual evidence" in item for item in findings
+                "pixel inspection" in item.lower() or "visual evidence" in item.lower()
+                for item in findings
             ),
             "technical_checks_all_pass": not any("Technical QA" in item for item in findings),
             "final_video_present": video.is_file() and video.stat().st_size > 0,
