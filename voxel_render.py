@@ -324,7 +324,7 @@ def main():
     rng = build_environment(args.seed, args.scene_index)
     # Add a different story location/prop silhouette to each beat.
     shot_id = args.scene_index % 6
-    cycle = args.scene_index // 2
+    cycle = (args.scene_index // 2) % 6
     if cycle == 1:  # Nile bank and river reflections
         river = material("nile_water", (0.025, 0.22, 0.34, 1), metallic=0.25, roughness=0.18)
         cube("nile_river", (0, 6.0, -0.02), (24, 4.5, 0.18), river, 0)
@@ -344,6 +344,25 @@ def main():
             lantern = bpy.context.object
             lantern.data.energy = 120
             lantern.data.color = (0.12, 0.45, 1.0)
+    elif cycle == 4:  # deep temple interior with a central altar
+        for x in (-4.2, 4.2):
+            for y in (0.5, 4.5, 8.5):
+                cube("inner_temple_column", (x, y, 2.4), (0.7, 0.7, 4.8), MATS["stone_dark"], 0)
+                cube("inner_temple_capital", (x, y, 4.85), (1.0, 0.95, 0.38), MATS["gold"], 0)
+        cube("inner_temple_altar", (0, 5.0, 0.72), (2.8, 1.8, 1.44), MATS["stone"])
+        cube("inner_temple_altar_inlay", (0, 4.98, 1.47), (1.9, 1.0, 0.12), MATS["gold"], 0)
+    elif cycle == 5:  # oasis pool and palm silhouettes
+        water = material("oasis_water", (0.02, 0.34, 0.42, 1), metallic=0.25, roughness=0.15)
+        palm_green = material("palm_green", (0.035, 0.24, 0.12, 1), roughness=0.9)
+        cube("oasis_pool", (0, 6.0, -0.04), (12.0, 5.0, 0.16), water, 0)
+        for x in (-5.0, -2.0, 2.0, 5.0):
+            cube("palm_trunk", (x, 6.0, 1.9), (0.34, 0.34, 3.8), MATS["sand_light"], 0)
+            for angle in (0, 90, 180, 270):
+                frond = cube("palm_frond", (x, 6.0, 3.9), (0.28, 1.7, 0.12), palm_green, 0)
+                frond.rotation_euler[2] = math.radians(angle)
+        for x in (-7.0, 7.0):
+            cube("oasis_house", (x, 7.0, 1.0), (2.2, 2.0, 2.0), MATS["stone"])
+            cube("oasis_roof", (x, 7.0, 2.1), (2.6, 2.3, 0.28), MATS["sand_light"])
     if shot_id == 1:  # torch-lit corridor
         for x in (-3.6, 3.6):
             cube("corridor_wall", (x, 1.8, 2.0), (0.35, 9.0, 4.0), MATS["stone_dark"], 0)
