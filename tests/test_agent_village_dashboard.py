@@ -15,8 +15,8 @@ class AgentVillageDashboardTests(unittest.TestCase):
             "Bewegungs-Haus",
             "Wissens-Bibliothek",
             "Wächter-Turm",
-            "Independent",
-            "github.com/hajikamiran30-web/street-star/actions/runs",
+            "Unabhängig",
+            "api.github.com/repos/hajikamiran30-web/street-star/actions/runs",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, html)
