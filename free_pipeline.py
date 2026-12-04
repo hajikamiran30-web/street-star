@@ -235,11 +235,12 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
     master_preset = "slow" if profile_name == "production" else "medium"
     run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:3:3:0.12,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=300'",
       "-r","24","-c:v","libx264","-preset",master_preset,"-crf",master_crf,"-c:a","copy","-movflags","+faststart",str(final)])
-    contact=render_dir/"contact-sheet.jpg"
-    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf","fps=24/67,scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=4x6","-frames:v","1",str(contact)])
     duration_probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
         "-of","default=noprint_wrappers=1:nokey=1",str(final)],check=True,capture_output=True,text=True)
     master_duration=float(duration_probe.stdout.strip())
+    contact=render_dir/"contact-sheet.jpg"
+    contact_fps = f"fps=24/{master_duration:.6f}"
+    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf",f"{contact_fps},scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=4x6","-frames:v","24",str(contact)])
     keyframe_times=(("hook",min(0.5,master_duration/4)),
                     ("middle",master_duration/2),
                     ("ending",max(0.0,master_duration-0.5)))
