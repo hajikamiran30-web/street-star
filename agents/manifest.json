@@ -264,6 +264,14 @@
         "remotion-best-practices"
       ],
       "runtime_note": "The uploaded ZIP is a UI Skills website/catalog; it references video skills but does not contain their actual SKILL.md packages. No UI runtime is installed."
+    },
+    {
+      "name": "openai-agents-sdk",
+      "version": "optional-pip",
+      "source": "https://openai.github.io/openai-agents-python/",
+      "license": "MIT",
+      "installation_mode": "optional dependency via optional-requirements-openai.txt",
+      "runtime_note": "Optional API-backed specialist review team; requires OPENAI_API_KEY and an explicitly configured model; API usage may incur charges."
     }
   ],
   "feedback_loop": {
@@ -309,5 +317,34 @@
     "status": "pending-high-quality-production-render-validation",
     "vision_model_env": "OLLAMA_VISION_MODEL",
     "release_policy": "fail closed; needs_work, skipped, missing evidence, or vision non-pass blocks publishing"
+  },
+  "second_brain": {
+    "format": "Obsidian-compatible Markdown",
+    "source_of_truth": "brain/",
+    "gbrain": {
+      "optional": true,
+      "setup_script": "scripts/setup-second-brain.sh",
+      "local_only": true,
+      "embedding_default": false
+    }
+  },
+  "openai_agent_team": {
+    "runtime": "OpenAI Agents SDK",
+    "entrypoint": "openai_video_team.py",
+    "integration": "agent_team.py",
+    "enabled_by_default": false,
+    "enable_env": "OPENAI_AGENT_TEAM=1",
+    "model_env": "OPENAI_AGENT_MODEL",
+    "api_key_env": "OPENAI_API_KEY",
+    "specialists": [
+      "story_editor",
+      "visual_director",
+      "motion_director",
+      "audio_caption_editor",
+      "retention_editor"
+    ],
+    "coordinator": "executive_producer",
+    "scope": "text and JSON evidence only; no pixel inspection or audio listening",
+    "release_gate": "required only when explicitly enabled"
   }
 }
