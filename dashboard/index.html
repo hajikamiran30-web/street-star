@@ -181,8 +181,8 @@ async function refresh(){
    };
    Object.keys(agentNames).forEach(context=>{
     const s=newest.get(context);if(!s)return;
-    const label=s.state==="success"?"Bestanden":s.state==="pending"?"Läuft":s.state==="failure"?"Nacharbeit nötig":s.state==="error"?"Blockiert":s.state;
-    const cls=s.state==="success"?"success":s.state==="pending"?"running":s.state==="failure"||s.state==="error"?"failure":"";
+    const label=s.state==="success"?"Bestanden":s.state==="pending"?(latest.status==="completed"?"Kein Abschlussbericht":"Läuft"):s.state==="failure"?"Nacharbeit nötig":s.state==="error"?"Blockiert":s.state;
+    const cls=s.state==="success"?"success":s.state==="pending"?(latest.status==="completed"?"failure":"running"):s.state==="failure"||s.state==="error"?"failure":"";
     addActivity(activity,"🤖 "+agentNames[context],s.description||"Agentenstatus",label,cls,s.target_url||latest.html_url);
     const dot=document.querySelector('.building[data-id="'+stationIds[context]+'"] .dot');
     if(dot){dot.classList.remove("idle","active","done","failed");dot.classList.add(s.state==="success"?"done":s.state==="pending"?"active":"failed")}
