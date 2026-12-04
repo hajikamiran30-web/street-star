@@ -109,9 +109,9 @@ class AgentTeamContractTests(unittest.TestCase):
                 "OLLAMA_MODEL": "test-text-model",
                 "OLLAMA_VISION_MODEL": "test-vision-model",
                 "OPENAI_AGENT_TEAM": "1",
-            }), patch("agent_team._review", side_effect=local_review), \\
-                 patch("agent_team._vision_review", side_effect=vision_review), \\
-                 patch("agent_team._run_openai_team", side_effect=openai_review), \\
+            }), patch("agent_team._review", side_effect=local_review), \
+                 patch("agent_team._vision_review", side_effect=vision_review), \
+                 patch("agent_team._run_openai_team", side_effect=openai_review), \
                  patch("agent_team._technical_report", return_value={
                      "agent": "technical_render_qa", "status": "pass",
                      "critical_issues": [],
