@@ -174,19 +174,62 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         raise RuntimeError("REQUIRE_3D is enabled but Blender is not installed.")
     mode = "BLENDER_VOXEL_3D" if blender else "STATIC_FALLBACK"
     print("RENDER_MODE:", mode, flush=True)
+    prepared=[]
+    piper_model=os.getenv("PIPER_MODEL","en_US-john-medium")
+    piper_data=os.getenv("PIPER_DATA_DIR",str(ROOT/".piper"))
     for i, scene in enumerate(scenes):
         narration = scene["narration"]
-        image=work/f"scene_{i}.jpg"; audio=audio_dir/f"voice_{i}.wav"; clip=shots_dir/f"clip_{i}.mp4"
+        audio=audio_dir/f"voice_{i}.wav"
         raw_audio=audio_dir/f"voice_{i}_raw.wav"
-        piper_model=os.getenv("PIPER_MODEL","en_US-john-medium")
-        piper_data=os.getenv("PIPER_DATA_DIR",str(ROOT/".piper"))
         subprocess.run(["python","-m","piper","-m",piper_model,"--data-dir",piper_data,
                         "--sentence-silence","0.12","-f",str(raw_audio),"--",narration],check=True)
         run_ffmpeg(["ffmpeg","-y","-i",str(raw_audio),"-af","atempo=0.95,apad=pad_dur=0.10",str(audio)])
         raw_audio.unlink(missing_ok=True)
         probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(audio)],check=True,capture_output=True,text=True)
-        duration=max(2.0,float(probe.stdout.strip()))
-        audio_entries.append({"scene_index":i,"path":f"audio/voice_{i}.wav","duration_seconds":round(duration,3),"voice":f"Piper {piper_model}","speech_rate":"0.95x"})
+        prepared.append({"scene_index":i,"scene":scene,"audio":audio,"base_duration":float(probe.stdout.strip())})
+
+    base_total=sum(max(2.0,item["base_duration"]) for item in prepared)
+    speed_factor=1.0
+    if base_total > TARGET_SECONDS:
+        speed_factor=base_total/TARGET_SECONDS
+        if speed_factor > 1.08:
+            raise RuntimeError(f"Narration takes {base_total:.2f}s before scene holds; shorten the script rather than rushing the voice.")
+        for item in prepared:
+            sped=audio_dir/f"voice_{item['scene_index']}_paced.wav"
+            run_ffmpeg(["ffmpeg","-y","-i",str(item["audio"]),"-af",f"atempo={speed_factor:.5f}",str(sped)])
+            sped.replace(item["audio"])
+            probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(item["audio"])],check=True,capture_output=True,text=True)
+            item["base_duration"]=float(probe.stdout.strip())
+        base_total=sum(max(2.0,item["base_duration"]) for item in prepared)
+
+    if base_total > 70:
+        raise RuntimeError(f"Narration still exceeds the 70-second hard limit after gentle pacing: {base_total:.2f}s.")
+    visual_hold=max(0.0,(TARGET_SECONDS-base_total)/len(prepared))
+    effective_speech_rate=0.95*speed_factor
+
+    for item in prepared:
+        i=item["scene_index"]
+        scene=item["scene"]
+        narration=scene["narration"]
+        audio=item["audio"]
+        image=work/f"scene_{i}.jpg"
+        clip=shots_dir/f"clip_{i}.mp4"
+        base_duration=item["base_duration"]
+        duration=max(2.0,base_duration)+visual_hold
+        padding=max(0.0,2.0-base_duration)+visual_hold
+        if padding > 0.001:
+            padded=audio_dir/f"voice_{i}_padded.wav"
+            run_ffmpeg(["ffmpeg","-y","-i",str(audio),"-af",f"apad=pad_dur={padding:.3f}","-t",f"{duration:.3f}",str(padded)])
+            padded.replace(audio)
+        audio_entries.append({
+            "scene_index":i,
+            "path":f"audio/voice_{i}.wav",
+            "duration_seconds":round(duration,3),
+            "speech_duration_seconds":round(base_duration,3),
+            "visual_hold_seconds":round(visual_hold,3),
+            "voice":f"Piper {piper_model}",
+            "speech_rate":f"{effective_speech_rate:.3f}x"
+        })
         if blender:
             script=Path(__file__).with_name("voxel_render.py")
             cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
@@ -217,7 +260,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
               "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
         clips.append(clip)
 
-    (work/"audio_manifest.json").write_text(json.dumps({"voice":os.getenv("PIPER_MODEL","en_US-john-medium"),"speech_rate":"0.95x","word_alignment_model":os.getenv("WHISPER_MODEL","small.en"),"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
+    (work/"audio_manifest.json").write_text(json.dumps({"voice":os.getenv("PIPER_MODEL","en_US-john-medium"),"speech_rate":f"{effective_speech_rate:.3f}x","target_seconds":TARGET_SECONDS,"word_alignment_model":os.getenv("WHISPER_MODEL","small.en"),"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
     audio_concat=work/"audio_concat.txt"
     audio_files=[audio_dir/f"voice_{i}.wav" for i in range(len(scenes))]
     audio_concat.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in audio_files),encoding="utf-8")
