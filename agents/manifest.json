@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "In This Town — Voxel Video Studio",
-  "execution_model": "single coordinator; sequential production stages; five concurrent local AI review tasks after rendering",
+  "execution_model": "single coordinator; sequential production stages; three independent review brains launched concurrently after rendering; fail-closed guardian reconciles evidence",
   "default_policy": {
     "free_first": true,
     "paid_apis_required": false,
@@ -325,7 +325,7 @@
   },
   "agent_team": {
     "runtime": "agent_team.py",
-    "execution": "four parallel local Ollama text-specialist reviews plus a concurrent image-capable reviewer and deterministic technical QA",
+    "execution": "four concurrent local Ollama text reviewers, one concurrent rendered-image reviewer, optional OpenAI Agents SDK team launched concurrently, deterministic media QA, then independent guardian",
     "reviewers": "four parallel text reviewers, one concurrent vision reviewer inspecting the 12-shot contact sheet plus hook/middle/ending keyframes, and deterministic technical media QA",
     "release_gate": "agent_reviews/release_gate.json",
     "publish_requires_all_reviews": true,
@@ -382,5 +382,30 @@
     "release_gate": "required only when explicitly enabled",
     "independent_auditor": "openai_independent_auditor",
     "auditor_model_env": "OPENAI_AUDITOR_MODEL"
+  },
+  "brain_triad": {
+    "brain_1_local_ollama": {
+      "purpose": "creative and production text review",
+      "execution": "four specialist reviewers submitted concurrently",
+      "model_env": "OLLAMA_MODEL"
+    },
+    "brain_2_openai_agents": {
+      "purpose": "independent strategy and specialist review",
+      "execution": "five specialists and executive producer; launched concurrently with local Ollama reviewers",
+      "optional": true,
+      "enable_env": "OPENAI_AGENT_TEAM=1",
+      "api_key_env": "OPENAI_API_KEY"
+    },
+    "brain_3_independent_quality": {
+      "purpose": "rendered visual inspection and independent technical evidence verification",
+      "execution": "vision reviewer runs concurrently; ffprobe/FFmpeg and deterministic guardian reconcile results afterward",
+      "required": true,
+      "fail_closed": true
+    },
+    "shared_memory": {
+      "source_of_truth": "brain/",
+      "format": "Obsidian-compatible Markdown",
+      "index": "GBrain optional local cited index"
+    }
   }
 }
