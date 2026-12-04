@@ -215,8 +215,10 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         image=work/f"scene_{i}.jpg"
         clip=shots_dir/f"clip_{i}.mp4"
         base_duration=item["base_duration"]
-        duration=max(2.0,base_duration)+visual_hold
-        padding=max(0.0,2.0-base_duration)+visual_hold
+        nominal_duration=max(2.0,base_duration)+visual_hold
+        duration=max(12,int(nominal_duration*30))/30.0
+        padding=max(0.0,duration-base_duration)
+        actual_visual_hold=max(0.0,duration-max(2.0,base_duration))
         if padding > 0.001:
             padded=audio_dir/f"voice_{i}_padded.wav"
             run_ffmpeg(["ffmpeg","-y","-i",str(audio),"-af",f"apad=pad_dur={padding:.3f}","-t",f"{duration:.3f}",str(padded)])
@@ -226,7 +228,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
             "path":f"audio/voice_{i}.wav",
             "duration_seconds":round(duration,3),
             "speech_duration_seconds":round(base_duration,3),
-            "visual_hold_seconds":round(visual_hold,3),
+            "visual_hold_seconds":round(actual_visual_hold,3),
             "voice":f"Piper {piper_model}",
             "speech_rate":f"{effective_speech_rate:.3f}x"
         })
@@ -282,8 +284,14 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         "-of","default=noprint_wrappers=1:nokey=1",str(final)],check=True,capture_output=True,text=True)
     master_duration=float(duration_probe.stdout.strip())
     contact=render_dir/"contact-sheet.jpg"
-    contact_fps = f"fps=30/{master_duration:.6f}"
-    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf",f"{contact_fps},scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=4x6","-frames:v","24",str(contact)])
+    scene_frame_samples=[]
+    scene_cursor=0.0
+    for audio_item in audio_entries:
+        scene_frame_samples.append(max(0,round((scene_cursor+audio_item["duration_seconds"]/2)*30)))
+        scene_cursor += audio_item["duration_seconds"]
+    select_terms=[f"eq(n\\,{frame})" for frame in scene_frame_samples]
+    contact_filter="select='" + "+".join(select_terms) + "',scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2,tile=4x6"
+    run_ffmpeg(["ffmpeg","-y","-i",str(final),"-vf",contact_filter,"-frames:v","1",str(contact)])
     keyframe_times=(("hook",min(0.5,master_duration/4)),
                     ("middle",master_duration/2),
                     ("ending",max(0.0,master_duration-0.5)))
