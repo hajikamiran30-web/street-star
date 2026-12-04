@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101a22">
+<title>Agenten-Dorf · In This Town</title>
+<style>
+:root{color-scheme:dark;--bg:#101a22;--panel:#172630;--panel2:#1d303b;--line:#304753;--ink:#f2f1e9;--muted:#a9bac0;--gold:#edc76b;--mint:#8ed4b7;--blue:#8eb8e6;--red:#e58b82;--shadow:0 16px 40px #06101666}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#284353 0,transparent 58%),var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--gold)}.wrap{max-width:1180px;margin:auto;padding:28px 22px 64px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:12px;background:var(--gold);display:grid;place-items:center;color:#18242a;font-size:23px;font-weight:900;box-shadow:0 6px 20px #0004}.eyebrow{color:var(--mint);font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800}.brand h1{font-size:clamp(23px,4vw,36px);line-height:1.08;letter-spacing:-.04em;margin:3px 0 0}.toplinks{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}.toplinks a{text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 12px}.intro{display:flex;justify-content:space-between;align-items:end;gap:22px;margin:26px 0 18px}.intro h2{font-size:clamp(27px,4vw,42px);line-height:1.08;letter-spacing:-.04em;margin:0 0 8px}.intro p{max-width:700px;color:var(--muted);margin:0}.live{min-width:190px;background:#1a2e36;border:1px solid var(--line);padding:12px 14px;border-radius:14px}.live small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.1em}.live strong{display:block;margin:4px 0;font-size:14px}.live span{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0 28px}.stat{background:linear-gradient(145deg,#1c303b,#15242d);border:1px solid var(--line);border-radius:16px;padding:15px 17px;box-shadow:var(--shadow)}.stat b{display:block;font-size:28px;letter-spacing:-.04em}.stat span{color:var(--muted);font-size:12px}
+.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:30px 0 13px}.sectionhead h3{margin:0;font-size:20px}.sectionhead p{margin:0;color:var(--muted);font-size:12px}
+.village{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;padding:22px;background:linear-gradient(180deg,#1a3039 0%,#1a3039 53%,#263e3a 53%,#20352f 100%);box-shadow:var(--shadow)}
+.village:before{content:"";position:absolute;inset:auto -10% -90px;height:210px;border-radius:50%;background:#7c9a6230;filter:blur(16px)}.sky{position:absolute;top:15px;right:24px;color:#c7d7c7;font-size:12px}.mapgrid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.house{position:relative;background:#14242ce8;border:1px solid #49606a;border-radius:15px;padding:12px;min-height:145px;box-shadow:0 10px 24px #07151a55}.roof{height:12px;width:calc(100% + 6px);margin:-7px -3px 10px;border-radius:7px 7px 2px 2px;background:#a65d48;transform:skewY(-3deg)}.house:nth-child(3n) .roof{background:#668d86}.house:nth-child(3n+2) .roof{background:#b18a4d}.househead{display:flex;justify-content:space-between;gap:8px;align-items:start}.house .emoji{font-size:21px}.house h4{margin:4px 0 5px;font-size:14px}.house p{margin:0;color:var(--muted);font-size:11px;line-height:1.4}.tag{display:inline-flex;margin-top:9px;padding:3px 7px;border-radius:999px;background:#31434c;color:#c9d6d5;font-size:10px;font-weight:700}.tag.optional{color:#f2d89e;background:#55482d}.tag.guard{color:#9fe0c3;background:#254739}
+.connector{position:relative;z-index:1;text-align:center;padding:11px 8px;color:#c6d9cd;font-size:12px;letter-spacing:.03em}.connector b{color:var(--gold)}.tower{position:relative;z-index:1;max-width:620px;margin:2px auto 0;border:1px solid #8e7748;background:#2d332f;border-radius:16px;padding:15px 18px;text-align:center;box-shadow:0 0 0 5px #edc76b12}.tower h4{margin:0 0 4px;color:var(--gold)}.tower p{margin:0;color:#d0d5c9;font-size:12px}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}.panel h3{margin:0 0 12px;font-size:17px}.runrow{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #2d424c}.runrow:first-of-type{border-top:0}.runrow a{font-weight:700;text-decoration:none}.runrow small{display:block;color:var(--muted);font-size:11px}.pill{white-space:nowrap;align-self:start;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;background:#344651;color:#d2dfe0}.pill.success{background:#1c483c;color:#a6e3c9}.pill.failure{background:#512d31;color:#f0aaa3}.pill.running{background:#53472b;color:#f5d992}.pill.neutral{background:#344651;color:#c2d0d2}.flow{display:grid;gap:8px}.step{display:flex;gap:11px;align-items:center;padding:10px 12px;border:1px solid #304650;border-radius:12px;background:#1b2c35}.step i{font-style:normal;width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:#314853;color:var(--gold);font-weight:800}.step b{display:block;font-size:13px}.step small{display:block;color:var(--muted);font-size:11px}.note{margin-top:13px;padding:12px;border-left:3px solid var(--gold);background:#26333a;border-radius:0 10px 10px 0;color:#cbd5d2;font-size:12px}.footer{margin-top:28px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.loading{color:var(--muted)}
+@media(max-width:800px){.mapgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.intro{align-items:stretch;flex-direction:column}.live{max-width:none}.top{align-items:start;flex-direction:column}}
+@media(max-width:430px){.wrap{padding:18px 13px 44px}.mapgrid{gap:9px}.house{padding:10px;min-height:154px}.house h4{font-size:13px}.toplinks a{padding:7px 9px}.village{padding:14px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+  <div class="brand"><div class="mark">✦</div><div><div class="eyebrow">In This Town · Control room</div><h1>Das Agenten-Dorf</h1></div></div>
+  <nav class="toplinks"><a href="https://github.com/hajikamiran30-web/street-star">GitHub-Projekt</a><a href="https://github.com/hajikamiran30-web/street-star/actions">Alle Prüfungen</a><a href="https://github.com/hajikamiran30-web/street-star/tree/feature/fluid-character-animation/brain">Zweites Gehirn</a></nav>
+</header>
+<section class="intro">
+  <div><h2>Wer arbeitet woran?</h2><p>Jedes Haus steht für eine Aufgabe. Die Produktions-Agenten erstellen und prüfen Inhalte, das zweite Gehirn liefert gespeichertes Wissen, und ein unabhängiger Wächter kontrolliert die Nachweise ein zweites Mal.</p></div>
+  <div class="live"><small>GitHub-Live-Status</small><strong id="live-status" class="loading">Lade letzten Workflow …</strong><span id="live-detail">Verbinde mit GitHub Actions</span></div>
+</section>
+<section class="stats" aria-label="Systemübersicht">
+  <div class="stat"><b>11</b><span>mögliche KI-Agentenrollen</span></div>
+  <div class="stat"><b>5</b><span>lokale Prüf-Agenten</span></div>
+  <div class="stat"><b>6</b><span>optionale OpenAI-Rollen inkl. Leitung</span></div>
+  <div class="stat"><b>2</b><span>unabhängige Prüfschichten</span></div>
+</section>
+<div class="sectionhead"><div><h3>Die Häuser im Dorf</h3><p>Rollen und Zuständigkeiten – keine erfundenen Aktivitätsanzeigen.</p></div><p>Aktivität: tatsächlicher Workflow unten</p></div>
+<section class="village" aria-label="Karte des Agenten-Dorfs">
+  <div class="sky">☾  Wissen · Ideen · Qualitätskontrolle</div>
+  <div class="mapgrid">
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">📜</span><span class="tag">Lokal · KI</span></div><h4>Geschichten-Haus</h4><p>Story Editor prüft Einstieg, Logik, Wendung und emotionales Ende.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🎬</span><span class="tag">Lokal · KI</span></div><h4>Regie-Haus</h4><p>Visual Director prüft Figuren-Kontinuität, Szenenwechsel und Bildaufbau anhand der Pläne.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🏃</span><span class="tag">Lokal · KI</span></div><h4>Bewegungs-Haus</h4><p>Motion Reviewer kontrolliert Kamera, Aktion, Timing und Wiederholungen.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🎧</span><span class="tag">Lokal · KI</span></div><h4>Ton & Untertitel</h4><p>Audio/Captions Reviewer prüft Metadaten, Untertitel-Reihenfolge und Lesbarkeit.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">👁️</span><span class="tag">Lokal · Vision-KI</span></div><h4>Bild-Prüfhaus</h4><p>Ein Bildmodell muss Kontaktbogen und Schlüsselbilder wirklich ansehen.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🧠</span><span class="tag optional">Optional · API</span></div><h4>OpenAI-Studio</h4><p>Fünf Spezialisten für Story, Look, Motion, Ton und Zuschauerbindung plus Executive Producer.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">📚</span><span class="tag guard">Zweites Gehirn</span></div><h4>Wissens-Bibliothek</h4><p>Obsidian-Markdown, Produktionsregeln, Entscheidungen und Skills; GBrain kann sie lokal indexieren.</p></article>
+    <article class="house"><div class="roof"></div><div class="househead"><span class="emoji">🛡️</span><span class="tag guard">Unabhängig</span></div><h4>Wächter-Turm</h4><p>Prüft Berichte, echte Bildnachweise, technische Checks und MP4-Datei erneut.</p></article>
+  </div>
+  <div class="connector">Artefakte und Prüfberichte fließen zum <b>Kontrollzentrum</b> · kein Prüfer darf seine eigene Arbeit allein freigeben</div>
+  <div class="tower"><h4>🏰 Kontrollzentrum · Coordinator / Release Gate</h4><p>Vergleicht alle Ergebnisse. Fehlt ein Nachweis oder meldet ein Prüfer „needs work“, bleibt Veröffentlichung gesperrt.</p></div>
+</section>
+<div class="sectionhead"><div><h3>So läuft eine Produktion</h3><p>Die zweite Wissensschicht begleitet Planung und Prüfung.</p></div></div>
+<section class="grid">
+  <div class="panel"><h3>Live: letzte GitHub-Prüfungen</h3><div id="runs"><p class="loading">Lade Workflow-Läufe …</p></div><div class="note">Die Seite fragt öffentliche GitHub-Actions-Metadaten ab. Interne Agenten gelten erst dann als gelaufen, wenn ein entsprechender Workflow tatsächlich ausgeführt wurde.</div></div>
+  <div class="panel"><h3>Arbeitsfluss</h3><div class="flow">
+    <div class="step"><i>1</i><div><b>Planen</b><small>Story, Storyboard und Szenen-Artefakte</small></div></div>
+    <div class="step"><i>2</i><div><b>Produzieren</b><small>Blender · Piper · Whisper · FFmpeg</small></div></div>
+    <div class="step"><i>3</i><div><b>Parallel prüfen</b><small>Vier Text-Agenten + Bildprüfung + technische QA</small></div></div>
+    <div class="step"><i>4</i><div><b>Zweites Gehirn abfragen</b><small>Regeln, Stilbibel und frühere QA-Lektionen</small></div></div>
+    <div class="step"><i>5</i><div><b>Unabhängig gegenprüfen</b><small>Berichte und Nachweise erneut validieren</small></div></div>
+    <div class="step"><i>6</i><div><b>Freigabe oder Stopp</b><small>Buffer bleibt gesperrt, bis alle Pflichtprüfungen bestehen</small></div></div>
+  </div></div>
+</section>
+<footer class="footer"><span>Agenten-Dorf · read-only Statusanzeige · keine API-Schlüssel im Browser</span><span id="updated">Noch nicht aktualisiert</span></footer>
+</main>
+<script>
+const API="https://api.github.com/repos/hajikamiran30-web/street-star/actions/runs?per_page=30";
+const RUNS="https://github.com/hajikamiran30-web/street-star/actions";
+function label(run){if(run.status!=="completed")return run.status==="in_progress"?"Läuft":"Wartet";return run.conclusion==="success"?"Bestanden":run.conclusion==="failure"?"Fehlgeschlagen":run.conclusion==="cancelled"?"Abgebrochen":run.conclusion||"Beendet"}
+function stateClass(run){if(run.status!=="completed")return "running";if(run.conclusion==="success")return "success";if(run.conclusion==="failure"||run.conclusion==="cancelled")return "failure";return "neutral"}
+function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el}
+async function refresh(){
+ const main=document.getElementById("live-status"),detail=document.getElementById("live-detail"),list=document.getElementById("runs");
+ try{
+  const response=await fetch(API,{headers:{"Accept":"application/vnd.github+json"}});
+  if(!response.ok)throw new Error("GitHub API antwortet mit "+response.status);
+  const data=await response.json();
+  const items=(data.workflow_runs||[]).filter(r=>r.path===".github/workflows/validate.yml"||r.name==="Validate free video pipeline").slice(0,6);
+  list.replaceChildren();
+  if(!items.length){main.textContent="Keine Prüfung gefunden";detail.textContent="Noch kein passender Workflow-Lauf";list.append(node("p","loading","Noch keine Validierung vorhanden."));return}
+  const latest=items[0];main.textContent=label(latest);detail.textContent="Run #"+latest.run_number+" · "+new Date(latest.updated_at).toLocaleString("de-DE");
+  for(const run of items){
+   const row=node("div","runrow"),left=node("div"),link=node("a","",run.display_title||run.name),small=node("small","", "#"+run.run_number+" · "+new Date(run.updated_at).toLocaleString("de-DE"));
+   link.href=run.html_url||RUNS;link.target="_blank";link.rel="noopener noreferrer";left.append(link,small);
+   const pill=node("span","pill "+stateClass(run),label(run));row.append(left,pill);list.append(row);
+  }
+  document.getElementById("updated").textContent="Zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE");
+ }catch(error){main.textContent="Status nicht erreichbar";detail.textContent=error.message;list.replaceChildren(node("p","loading","GitHub-Metadaten konnten nicht geladen werden. Die Teamrollen oben bleiben als Architekturübersicht sichtbar."))}
+}
+refresh();setInterval(refresh,60000);
+</script>
+</body></html>
