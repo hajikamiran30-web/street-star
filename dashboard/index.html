@@ -15,6 +15,7 @@ a{color:var(--gold)}.wrap{max-width:1180px;margin:auto;padding:28px 22px 64px}.t
 .village:before{content:"";position:absolute;inset:auto -10% -90px;height:210px;border-radius:50%;background:#7c9a6230;filter:blur(16px)}.sky{position:absolute;top:15px;right:24px;color:#c7d7c7;font-size:12px}.mapgrid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.house{position:relative;background:#14242ce8;border:1px solid #49606a;border-radius:15px;padding:12px;min-height:145px;box-shadow:0 10px 24px #07151a55}.roof{height:12px;width:calc(100% + 6px);margin:-7px -3px 10px;border-radius:7px 7px 2px 2px;background:#a65d48;transform:skewY(-3deg)}.house:nth-child(3n) .roof{background:#668d86}.house:nth-child(3n+2) .roof{background:#b18a4d}.househead{display:flex;justify-content:space-between;gap:8px;align-items:start}.house .emoji{font-size:21px}.house h4{margin:4px 0 5px;font-size:14px}.house p{margin:0;color:var(--muted);font-size:11px;line-height:1.4}.tag{display:inline-flex;margin-top:9px;padding:3px 7px;border-radius:999px;background:#31434c;color:#c9d6d5;font-size:10px;font-weight:700}.tag.optional{color:#f2d89e;background:#55482d}.tag.guard{color:#9fe0c3;background:#254739}
 .connector{position:relative;z-index:1;text-align:center;padding:11px 8px;color:#c6d9cd;font-size:12px;letter-spacing:.03em}.connector b{color:var(--gold)}.tower{position:relative;z-index:1;max-width:620px;margin:2px auto 0;border:1px solid #8e7748;background:#2d332f;border-radius:16px;padding:15px 18px;text-align:center;box-shadow:0 0 0 5px #edc76b12}.tower h4{margin:0 0 4px;color:var(--gold)}.tower p{margin:0;color:#d0d5c9;font-size:12px}
 .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}.panel h3{margin:0 0 12px;font-size:17px}.runrow{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #2d424c}.runrow:first-of-type{border-top:0}.runrow a{font-weight:700;text-decoration:none}.runrow small{display:block;color:var(--muted);font-size:11px}.pill{white-space:nowrap;align-self:start;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;background:#344651;color:#d2dfe0}.pill.success{background:#1c483c;color:#a6e3c9}.pill.failure{background:#512d31;color:#f0aaa3}.pill.running{background:#53472b;color:#f5d992}.pill.neutral{background:#344651;color:#c2d0d2}.flow{display:grid;gap:8px}.step{display:flex;gap:11px;align-items:center;padding:10px 12px;border:1px solid #304650;border-radius:12px;background:#1b2c35}.step i{font-style:normal;width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:#314853;color:var(--gold);font-weight:800}.step b{display:block;font-size:13px}.step small{display:block;color:var(--muted);font-size:11px}.note{margin-top:13px;padding:12px;border-left:3px solid var(--gold);background:#26333a;border-radius:0 10px 10px 0;color:#cbd5d2;font-size:12px}.footer{margin-top:28px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.loading{color:var(--muted)}
+.triad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:12px 0 24px}.brain{border:1px solid var(--line);border-radius:16px;padding:16px;background:linear-gradient(145deg,#1d303b,#14232c);box-shadow:var(--shadow);min-height:180px}.brain .brainicon{font-size:25px}.brain h4{margin:7px 0 6px;font-size:15px}.brain p{margin:0;color:var(--muted);font-size:12px}.brain small{display:block;margin-top:12px;color:var(--mint);font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.brain:nth-child(2){border-color:#806e48}.brain:nth-child(3){border-color:#547d70}
 @media(max-width:800px){.mapgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.intro{align-items:stretch;flex-direction:column}.live{max-width:none}.top{align-items:start;flex-direction:column}}
 @media(max-width:430px){.wrap{padding:18px 13px 44px}.mapgrid{gap:9px}.house{padding:10px;min-height:154px}.house h4{font-size:13px}.toplinks a{padding:7px 9px}.village{padding:14px}}
 </style>
@@ -26,14 +27,20 @@ a{color:var(--gold)}.wrap{max-width:1180px;margin:auto;padding:28px 22px 64px}.t
   <nav class="toplinks"><a href="https://github.com/hajikamiran30-web/street-star">GitHub-Projekt</a><a href="https://github.com/hajikamiran30-web/street-star/actions">Alle Prüfungen</a><a href="https://github.com/hajikamiran30-web/street-star/tree/feature/fluid-character-animation/brain">Zweites Gehirn</a></nav>
 </header>
 <section class="intro">
-  <div><h2>Wer arbeitet woran?</h2><p>Jedes Haus steht für eine Aufgabe. Die Produktions-Agenten erstellen und prüfen Inhalte, das zweite Gehirn liefert gespeichertes Wissen, und ein unabhängiger Wächter kontrolliert die Nachweise ein zweites Mal.</p></div>
+  <div><h2>Wer arbeitet woran?</h2><p>Drei getrennte Gehirne arbeiten parallel: lokales Ollama, das optionale OpenAI-Team und eine unabhängige Qualitätsinstanz. Alle greifen auf dieselbe Obsidian-kompatible Wissensbasis zu; GBrain ergänzt später die zitierte Suche.</p></div>
   <div class="live"><small>GitHub-Live-Status</small><strong id="live-status" class="loading">Lade letzten Workflow …</strong><span id="live-detail">Verbinde mit GitHub Actions</span></div>
 </section>
 <section class="stats" aria-label="Systemübersicht">
-  <div class="stat"><b>12</b><span>mögliche KI-Agentenrollen</span></div>
-  <div class="stat"><b>5</b><span>lokale Prüf-Agenten</span></div>
-  <div class="stat"><b>7</b><span>optionale OpenAI-Rollen inkl. Leitung und Zweitprüfer</span></div>
-  <div class="stat"><b>2</b><span>unabhängige Prüfschichten</span></div>
+  <div class="stat"><b>3</b><span>getrennte Gehirne / Arbeitsstränge</span></div>
+  <div class="stat"><b>5</b><span>lokale Ollama-Prüfer gleichzeitig</span></div>
+  <div class="stat"><b>5</b><span>optionale OpenAI-Spezialisten parallel</span></div>
+  <div class="stat"><b>1</b><span>unabhängige, fail-closed Freigabe</span></div>
+</section>
+<div class="sectionhead"><div><h3>Drei Gehirne – ein gemeinsames Gedächtnis</h3><p>Die drei Arbeitsstränge werden im Review-Lauf parallel gestartet; die Freigabe erfolgt erst nach dem unabhängigen Abgleich.</p></div></div>
+<section class="triad" aria-label="Drei unabhängige KI-Gehirne">
+  <article class="brain"><div class="brainicon">🧠 01</div><h4>Kreativ-Gehirn · Ollama</h4><p>Lokales Modell für Story, Ideen und vier Fachprüfungen. Arbeitet ohne kostenpflichtige API.</p><small>Lokaler Arbeitsstrang · parallel</small></article>
+  <article class="brain"><div class="brainicon">🌐 02</div><h4>Strategie-Gehirn · OpenAI</h4><p>Fünf spezialisierte Agenten und Executive Producer prüfen dieselben Produktionsdaten unabhängig. API-Nutzung kann Kosten verursachen.</p><small>Optional · startet parallel zu Ollama</small></article>
+  <article class="brain"><div class="brainicon">🛡️ 03</div><h4>Kontroll-Gehirn · QA</h4><p>Vision-Modell prüft echte Renderbilder; ffprobe/FFmpeg und ein deterministischer Wächter kontrollieren Nachweise separat.</p><small>Unabhängige Freigabe · fail closed</small></article>
 </section>
 <div class="sectionhead"><div><h3>Die Häuser im Dorf</h3><p>Rollen und Zuständigkeiten – keine erfundenen Aktivitätsanzeigen.</p></div><p>Aktivität: tatsächlicher Workflow unten</p></div>
 <section class="village" aria-label="Karte des Agenten-Dorfs">
@@ -51,13 +58,13 @@ a{color:var(--gold)}.wrap{max-width:1180px;margin:auto;padding:28px 22px 64px}.t
   <div class="connector">Artefakte und Prüfberichte fließen zum <b>Kontrollzentrum</b> · kein Prüfer darf seine eigene Arbeit allein freigeben</div>
   <div class="tower"><h4>🏰 Kontrollzentrum · Coordinator / Release Gate</h4><p>Vergleicht alle Ergebnisse. Fehlt ein Nachweis oder meldet ein Prüfer „needs work“, bleibt Veröffentlichung gesperrt.</p></div>
 </section>
-<div class="sectionhead"><div><h3>So läuft eine Produktion</h3><p>Die zweite Wissensschicht begleitet Planung und Prüfung.</p></div></div>
+<div class="sectionhead"><div><h3>So läuft eine Produktion</h3><p>Obsidian ist die gemeinsame Markdown-Quelle; GBrain ist der optionale zitierte Suchindex.</p></div></div>
 <section class="grid">
   <div class="panel"><h3>Live: letzte GitHub-Prüfungen</h3><div id="runs"><p class="loading">Lade Workflow-Läufe …</p></div><div class="note">Die Seite fragt öffentliche GitHub-Actions-Metadaten ab. Interne Agenten gelten erst dann als gelaufen, wenn ein entsprechender Workflow tatsächlich ausgeführt wurde.</div></div>
   <div class="panel"><h3>Arbeitsfluss</h3><div class="flow">
     <div class="step"><i>1</i><div><b>Planen</b><small>Story, Storyboard und Szenen-Artefakte</small></div></div>
     <div class="step"><i>2</i><div><b>Produzieren</b><small>Blender · Piper · Whisper · FFmpeg</small></div></div>
-    <div class="step"><i>3</i><div><b>Parallel prüfen</b><small>Vier Text-Agenten + Bildprüfung + technische QA</small></div></div>
+    <div class="step"><i>3</i><div><b>Parallel prüfen</b><small>Ollama + OpenAI + unabhängige Vision-/Technikprüfung gleichzeitig</small></div></div>
     <div class="step"><i>4</i><div><b>Zweites Gehirn abfragen</b><small>Regeln, Stilbibel und frühere QA-Lektionen</small></div></div>
     <div class="step"><i>5</i><div><b>Unabhängig gegenprüfen</b><small>Berichte und Nachweise erneut validieren</small></div></div>
     <div class="step"><i>6</i><div><b>Freigabe oder Stopp</b><small>Buffer bleibt gesperrt, bis alle Pflichtprüfungen bestehen</small></div></div>
