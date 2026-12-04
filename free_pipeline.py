@@ -221,12 +221,12 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         actual_visual_hold=max(0.0,duration-max(2.0,base_duration))
         if padding > 0.001:
             padded=audio_dir/f"voice_{i}_padded.wav"
-            run_ffmpeg(["ffmpeg","-y","-i",str(audio),"-af",f"apad=pad_dur={padding:.3f}","-t",f"{duration:.3f}",str(padded)])
+            run_ffmpeg(["ffmpeg","-y","-i",str(audio),"-af",f"apad=pad_dur={padding:.3f}","-t",f"{duration:.6f}",str(padded)])
             padded.replace(audio)
         audio_entries.append({
             "scene_index":i,
             "path":f"audio/voice_{i}.wav",
-            "duration_seconds":round(duration,3),
+            "duration_seconds":round(duration,6),
             "speech_duration_seconds":round(base_duration,3),
             "visual_hold_seconds":round(actual_visual_hold,3),
             "voice":f"Piper {piper_model}",
@@ -235,7 +235,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         if blender:
             script=Path(__file__).with_name("voxel_render.py")
             cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
-                 "--duration",f"{duration:.3f}","--scene-index",str(i),
+                 "--duration",f"{duration:.6f}","--scene-index",str(i),
                  "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title,"--narration",scene.get("visual_context",narration)]
             try:
                 result=subprocess.run(cmd,check=True,capture_output=True,text=True)
@@ -249,7 +249,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
                 raise RuntimeError(f"Blender did not produce scene clip {i}.")
             with_audio=shots_dir/f"clip_{i}_audio.mp4"
             run_ffmpeg(["ffmpeg","-y","-i",str(clip),"-i",str(audio),"-map","0:v:0","-map","1:a:0",
-                "-t",f"{duration:.3f}","-c:v","copy","-c:a","aac","-b:a","128k",
+                "-t",f"{duration:.6f}","-c:v","copy","-c:a","aac","-b:a","128k",
                 "-shortest","-movflags","+faststart",str(with_audio)])
             clip=with_audio
         else:
@@ -258,7 +258,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
             make_scene(image, i, int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16), title)
             run_ffmpeg(["ffmpeg","-y","-loop","1","-i",str(image),"-i",str(audio),
               "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
-              "-t",f"{duration:.3f}","-r","30","-c:v","libx264","-preset","ultrafast","-crf","28",
+              "-t",f"{duration:.6f}","-r","30","-c:v","libx264","-preset","ultrafast","-crf","28",
               "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
         clips.append(clip)
 
