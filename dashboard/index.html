@@ -156,6 +156,41 @@ async function refresh(){
    const detailText=latest.name==="Free TikTok automation"?"Produktionslauf: Job- und Schrittstatus werden aus GitHub Actions gelesen. Interne Reviewer werden erst nach ihren konkreten Reports als geprüft gezählt.":"Validierungslauf: prüft Code, Verträge und Richtlinien. Er rendert nicht automatisch ein vollständiges Video.";
    const note=el("div","fine",detailText);activity.append(note);
   }else addActivity(activity,"Jobdetails nicht abrufbar","GitHub hat keine Jobdaten geliefert","Nicht verfügbar","",latest.html_url);
+  const statusRes=await fetch(API+"/commits/"+latest.head_sha+"/statuses?per_page=100",{headers:{"Accept":"application/vnd.github+json"}});
+  if(statusRes.ok){
+   const statuses=await statusRes.json();
+   const own=statuses.filter(s=>(s.target_url||"").includes("/actions/runs/"+latest.id));
+   const newest=new Map();own.forEach(s=>{if(!newest.has(s.context))newest.set(s.context,s)});
+   const agentNames={
+    "ki-town/agent/story":"Story Editor",
+    "ki-town/agent/storyboard":"Visual Director",
+    "ki-town/agent/motion":"Motion Reviewer",
+    "ki-town/agent/audio-captions":"Audio & Captions",
+    "ki-town/agent/vision":"Vision Inspector",
+    "ki-town/agent/technical-qa":"Technical QA",
+    "ki-town/agent/quality-guardian":"Quality Guardian"
+   };
+   const stationIds={
+    "ki-town/agent/story":"story",
+    "ki-town/agent/storyboard":"board",
+    "ki-town/agent/motion":"motion",
+    "ki-town/agent/audio-captions":"audio",
+    "ki-town/agent/vision":"vision",
+    "ki-town/agent/technical-qa":"edit",
+    "ki-town/agent/quality-guardian":"gate"
+   };
+   Object.keys(agentNames).forEach(context=>{
+    const s=newest.get(context);if(!s)return;
+    const label=s.state==="success"?"Bestanden":s.state==="pending"?"Läuft":s.state==="failure"?"Nacharbeit nötig":s.state==="error"?"Blockiert":s.state;
+    const cls=s.state==="success"?"success":s.state==="pending"?"running":s.state==="failure"||s.state==="error"?"failure":"";
+    addActivity(activity,"🤖 "+agentNames[context],s.description||"Agentenstatus",label,cls,s.target_url||latest.html_url);
+    const dot=document.querySelector('.building[data-id="'+stationIds[context]+'"] .dot');
+    if(dot){dot.classList.remove("idle","active","done","failed");dot.classList.add(s.state==="success"?"done":s.state==="pending"?"active":"failed")}
+   });
+   if(!own.length)addActivity(activity,"KI-Agentenstatus noch nicht vorhanden","Wird erst nach konkreten Agentenberichten angezeigt.","Noch nicht gemeldet","",latest.html_url);
+  }else{
+   addActivity(activity,"KI-Agentenstatus nicht abrufbar","GitHub hat keine Commit-Statusdaten geliefert.","Nicht verfügbar","",latest.html_url);
+  }
   const recent=runs.slice(0,5);
   recent.forEach(run=>addActivity(activity,run.name,"Run #"+run.run_number+" · "+time(run.updated_at),statusLabel(run),statusClass(run),run.html_url));
   document.getElementById("updated").textContent="Aktualisiert: "+new Date().toLocaleTimeString("de-DE");
