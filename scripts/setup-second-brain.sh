@@ -21,5 +21,9 @@ fi
 gbrain --version
 gbrain init --pglite --no-embedding
 gbrain import "$ROOT/brain" --no-embed
-echo "Second brain imported. Search with: gbrain search 'character continuity'"
+for skill_dir in "$ROOT"/skills/generative-media-*; do
+  [ -d "$skill_dir" ] || continue
+  gbrain import "$skill_dir" --no-embed
+done
+echo "Second brain and curated production skills indexed. Search with: gbrain search 'character continuity'"
 echo "Obsidian: open this repository's brain/ folder as a vault."
