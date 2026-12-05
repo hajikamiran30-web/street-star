@@ -100,6 +100,25 @@ def verify_output(video: Path, expected_scene_duration: float,
     }
 
 
+def create_visual_evidence(video: Path, qa_dir: Path, duration: float) -> dict[str, str]:
+    qa_dir.mkdir(parents=True, exist_ok=True)
+    contact_sheet = qa_dir / "contact_sheet_4x6.png"
+    fps_filter = f"fps=24/{duration:.6f},scale=270:480,tile=4x6:padding=4:margin=4"
+    run(["ffmpeg", "-y", "-i", str(video), "-vf", fps_filter, "-frames:v", "1",
+         str(contact_sheet)])
+    keyframes: dict[str, str] = {}
+    for label, timestamp in (("hook", 1.0), ("middle", duration / 2), ("ending", max(0.0, duration - 1.0))):
+        target = qa_dir / f"keyframe_{label}.jpg"
+        run(["ffmpeg", "-y", "-ss", f"{timestamp:.3f}", "-i", str(video),
+             "-frames:v", "1", "-q:v", "2", str(target)])
+        keyframes[label] = str(target)
+    if not contact_sheet.is_file() or contact_sheet.stat().st_size == 0:
+        raise RuntimeError("Visual QA contact sheet was not generated")
+    if any(not Path(path).is_file() or Path(path).stat().st_size == 0 for path in keyframes.values()):
+        raise RuntimeError("One or more visual QA keyframes were not generated")
+    return {"contact_sheet_4x6": str(contact_sheet), **{f"keyframe_{k}": v for k, v in keyframes.items()}}
+
+
 def assemble(workspace: Path, output: Path) -> dict[str, Any]:
     story_path = workspace / "story.json"
     if not story_path.is_file():
@@ -151,7 +170,9 @@ def assemble(workspace: Path, output: Path) -> dict[str, Any]:
     report["caption_file"] = str(ass_path)
     report["audio_mix"] = "voice + sidechain-ducked original ambient bed + scene SFX"
     qa_dir = workspace / "qa"
-    qa_dir.mkdir(exist_ok=True)
+    visual_evidence = create_visual_evidence(output, qa_dir, float(report["duration_sec"]))
+    report["visual_evidence"] = visual_evidence
+    report["visual_review_status"] = "evidence_generated_pending_image_review"
     (qa_dir / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                                         encoding="utf-8")
     return report
