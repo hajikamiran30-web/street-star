@@ -206,6 +206,43 @@ def story_props(item: dict[str, Any], bronze: Any, gold: Any, frames: int) -> No
                  (0.72 - row * 0.08, 0.018, 0.025), bronze)
     if "mother and son embrace" in elements:
         cube("GoldenMemoryHalo", (0.0, 0.4, 3.0), (3.6, 0.12, 3.2), gold)
+    if "small brass key" in elements:
+        key_head = bpy.ops.mesh.primitive_torus_add(major_radius=0.16, minor_radius=0.045,
+                                                    location=(-0.7, -0.92, 1.45))
+        key_ring = bpy.context.object
+        key_ring.name = "BrassKeyRing"
+        key_ring.data.materials.append(gold)
+        shaft = cube("BrassKeyShaft", (-0.35, -0.92, 1.45), (0.52, 0.075, 0.075), gold)
+        tooth = cube("BrassKeyTooth", (-0.18, -0.92, 1.36), (0.10, 0.075, 0.16), gold)
+    if "old family photographs" in elements or "photo collage" in elements or "old photograph" in elements:
+        for index, x in enumerate((-2.5, 0.0, 2.5)):
+            frame = cube(f"FamilyPhotoFrame{index}", (x, 2.55, 4.0), (1.45, 0.12, 1.55), bronze)
+            image = cube(f"FamilyPhotoImage{index}", (x, 2.46, 4.0), (1.20, 0.045, 1.30), paper)
+    if "staircase" in elements or "long staircase" in elements or "boy sprinting downstairs" in elements:
+        for step in range(7):
+            cube(f"AtticStair_{step}", (-3.8 + step * 0.72, -1.0 + step * 0.22,
+                 0.18 + step * 0.24), (1.15, 1.35, 0.22), wood)
+    if "rain across window" in elements or "storm through skylight" in elements:
+        for index in range(24):
+            x = -3.2 + (index % 8) * 0.9
+            z = 3.1 + (index // 8) * 0.62
+            drop = cube(f"RainDrop_{index}", (x, 2.25, z), (0.025, 0.045, 0.30), glass)
+            drop.keyframe_insert(data_path="location", frame=1)
+            drop.location.z -= 0.55
+            drop.keyframe_insert(data_path="location", frame=frames)
+    if "empty doorway" in elements:
+        for x in (-1.0, 1.0):
+            cube(f"DoorFrameSide_{x}", (x, 3.0, 2.0), (0.16, 0.25, 4.0), wood)
+        cube("DoorFrameTop", (0.0, 3.0, 3.95), (2.15, 0.25, 0.16), wood)
+    if "watch face" in elements or "Noah turning crown" in elements:
+        crown = cube("PocketWatchCrown", (1.35, -0.30, 2.67), (0.18, 0.16, 0.20), bronze)
+        crown.rotation_euler[1] = 0.2
+    if "grandfather holding baby" in elements or "grandfather memory silhouette" in elements:
+        grey = material("GrandfatherSilverHair", (0.62, 0.65, 0.68))
+        elder_skin = material("GrandfatherSkin", (0.58, 0.38, 0.27))
+        elder_clothes = material("GrandfatherSandCardigan", (0.58, 0.43, 0.27))
+        character("Grandfather", 2.5, elder_clothes, elder_skin, frames, False)
+        cube("GrandfatherSilverHairCap", (2.5, 0.03, 3.02), (0.84, 0.76, 0.24), grey)
 
 
 def render_in_blender(story_path: Path, scene_index: int, output: Path, profile: str = "production") -> None:
