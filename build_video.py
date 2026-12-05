@@ -44,6 +44,7 @@ def main() -> None:
         sys.executable, str(ROOT / "audio_pipeline.py"),
         "--story", str(run_story), "--workspace", str(workspace),
     ])
+    shutil.copy2(run_story, story_source)  # persist measured duration_sec back to the source story
     stage("Phase 3/5 · animated Blender voxel scenes", [
         sys.executable, str(ROOT / "scene_renderer.py"),
         "--story", str(run_story), "--output-dir", str(workspace / "renders"),
