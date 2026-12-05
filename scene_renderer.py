@@ -230,7 +230,7 @@ def render_in_blender(story_path: Path, scene_index: int, output: Path, profile:
     scene.render.fps = fps
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = samples
-    elif profile == "production":
+    else:
         raise RuntimeError("This Blender Eevee build does not expose the required render-sample setting")
     print(f"Render profile={profile} resolution={width}x{height} samples={samples} fps={fps}", flush=True)
     scene.frame_start, scene.frame_end = 1, frames
