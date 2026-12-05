@@ -46,6 +46,9 @@ class StoryPipelineContractTests(unittest.TestCase):
         source = (ROOT / "scene_renderer.py").read_text(encoding="utf-8")
         self.assertIn('"production": (900, 1600, 48)', source)
         self.assertIn('"preview": (540, 960, 8)', source)
+        assembly = (ROOT / "assemble_video.py").read_text(encoding="utf-8")
+        self.assertIn('"slow", "-crf", "16"', assembly)
+        self.assertIn("64 <= duration <= 70", assembly)
         self.assertIn('choices=("preview", "production")', source)
 
     def test_story_validation_rejects_duplicate_scene_ids(self):
