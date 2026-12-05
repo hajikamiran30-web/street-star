@@ -39,7 +39,7 @@ jobs:
       - name: Install minimal test dependency
         run: python -m pip install requests
       - name: Compile changed Python modules
-        run: python -m compileall -q agent_team.py independent_auditor.py openai_video_team.py scripts tests
+        run: python -m compileall -q agent_team.py independent_auditor.py openai_video_team.py scripts tests audio_pipeline.py scene_renderer.py assemble_video.py build_video.py
       - name: Run independent contract tests
         run: python -m unittest discover -s tests -v
       - name: Audit repository diff and release policies
@@ -112,4 +112,52 @@ jobs:
           name: voxel-render-${{ github.run_id }}
           path: output/**/*
           if-no-files-found: error
+          retention-days: 7
+
+  full-story-pipeline-render:
+    name: Full German 9:16 story pipeline smoke render
+    needs: independent-code-audit
+    if: >-
+      needs.independent-code-audit.result == 'success' &&
+      github.ref == 'refs/heads/feature/fluid-character-animation' &&
+      github.event_name == 'push' &&
+      contains(github.event.head_commit.message, '[story-pipeline-render]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender, FFmpeg and German local speech tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender ffmpeg espeak-ng fonts-dejavu-core libegl1 libgl1 libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pipeline dependencies
+        run: python -m pip install --upgrade pip -r requirements.txt
+      - name: Verify native render tools
+        run: |
+          blender --version
+          ffmpeg -version
+          espeak-ng --voices=de
+      - name: Render the German story (dry run, publishing disabled)
+        env:
+          DRY_RUN: "1"
+          ENABLE_PUBLISH: "0"
+          TTS_PROVIDER: "local"
+          ESPEAK_VOICE: "de"
+          WHISPER_MODEL: "small"
+          WHISPER_COMPUTE_TYPE: "int8"
+          OMP_NUM_THREADS: "2"
+        run: python build_video.py --story story.json --workspace output/story_run --output output/final_video.mp4
+      - name: Upload final video and stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: german-voxel-story-${{ github.run_id }}
+          path: |
+            output/final_video.mp4
+            output/story_run/**
+          if-no-files-found: warn
           retention-days: 7
