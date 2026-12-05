@@ -216,7 +216,11 @@ def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
     frames = max(2, round(float(item["duration_sec"]) * fps))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    available_engines = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
+    preferred_engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
+    if preferred_engine not in available_engines:
+        raise RuntimeError(f"No supported Eevee engine in this Blender build: {sorted(available_engines)}")
+    scene.render.engine = preferred_engine
     scene.render.resolution_x = width
     scene.render.resolution_y = height
     scene.render.resolution_percentage = 100
@@ -289,6 +293,9 @@ def render_scene(story_path: Path, scene_index: int, output: Path) -> None:
                "--", "--story", str(story_path.resolve()), "--scene-index", str(scene_index),
                "--output", str(output.resolve())]
     subprocess.run(command, check=True)
+    rendered = output if output.exists() else output.with_suffix(".mp4")
+    if not rendered.exists() or rendered.stat().st_size == 0:
+        raise RuntimeError(f"Blender subprocess returned without a valid scene clip: {rendered}")
 
 
 def main() -> None:
