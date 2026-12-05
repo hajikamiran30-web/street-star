@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "title": "Zehn Sekunden für immer",
+  "logline": "Ein Junge entdeckt eine Taschenuhr, die zehn Sekunden zurückdreht – und versteht erst im letzten Moment, welches Geschenk sein Großvater ihm hinterlassen hat.",
+  "language": "de",
+  "target_seconds": 96,
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "aspect_ratio": "9:16"
+  },
+  "style": {
+    "render": "stylized_voxel_3d",
+    "palette": [
+      "warm amber",
+      "midnight blue",
+      "weathered bronze"
+    ],
+    "caption_highlight": "#FFD700"
+  },
+  "characters": [
+    {
+      "name": "Noah",
+      "description": "12-jähriger Block-Junge, dunkle lockige Haare, petrolblauer Pullover, braune Hose, große ausdrucksstarke Augen"
+    },
+    {
+      "name": "Mutter",
+      "description": "Noahs Mutter, dunkelroter Cardigan, dunkle Haare zum Zopf, warme und entschlossene Ausstrahlung"
+    },
+    {
+      "name": "Großvater",
+      "description": "freundlicher älterer Mann mit silbernem Haar, sandfarbener Strickjacke und runder Brille"
+    }
+  ],
+  "locations": [
+    "staubiger Dachboden bei Nacht",
+    "Treppe und Wohnzimmer im Gewitter"
+  ],
+  "scenes": [
+    {
+      "scene_id": "scene_01",
+      "duration_sec": 7,
+      "narration_text": "Um Mitternacht schlug die alte Taschenuhr dreizehnmal. Dann flüsterte sie den Namen des Jungen.",
+      "camera_angle": "close_up",
+      "lighting_preset": "cool_night",
+      "visual_elements": [
+        "dusty attic",
+        "glowing bronze pocket watch",
+        "wide eyes"
+      ],
+      "sfx_cue": "mystery_chime"
+    },
+    {
+      "scene_id": "scene_02",
+      "duration_sec": 8,
+      "narration_text": "Noah hatte sie auf dem Dachboden seines Großvaters gefunden, versteckt in einer Spielzeugkiste unter vergilbten Fotos.",
+      "camera_angle": "wide_tracking",
+      "lighting_preset": "warm_indoor",
+      "visual_elements": [
+        "wooden attic beams",
+        "toy chest",
+        "old family photographs"
+      ],
+      "sfx_cue": "wood_creak"
+    },
+    {
+      "scene_id": "scene_03",
+      "duration_sec": 8,
+      "narration_text": "Auf dem Deckel stand: Für Noah. Darunter war ein winziger Kratzer, genau wie auf Opas Lieblingsuhr.",
+      "camera_angle": "over_shoulder",
+      "lighting_preset": "warm_indoor",
+      "visual_elements": [
+        "engraved initials",
+        "matching scratch",
+        "boy holding watch"
+      ],
+      "sfx_cue": "metal_click"
+    },
+    {
+      "scene_id": "scene_04",
+      "duration_sec": 8,
+      "narration_text": "Als Noah die Krone drehte, fiel ein Glas vom Tisch. Es zersprang – und sprang plötzlich zurück.",
+      "camera_angle": "close_up",
+      "lighting_preset": "golden_glow",
+      "visual_elements": [
+        "falling glass",
+        "golden rewind particles",
+        "shards reversing"
+      ],
+      "sfx_cue": "glass_reverse"
+    },
+    {
+      "scene_id": "scene_05",
+      "duration_sec": 8,
+      "narration_text": "Zehn Sekunden. Die Uhr hatte die Zeit zurückgedreht. Noah probierte es noch einmal und hörte Opas Lachen.",
+      "camera_angle": "orbit_close",
+      "lighting_preset": "golden_glow",
+      "visual_elements": [
+        "clock hands spinning backward",
+        "warm memory glow",
+        "floating dust"
+      ],
+      "sfx_cue": "clock_tick"
+    },
+    {
+      "scene_id": "scene_06",
+      "duration_sec": 8,
+      "narration_text": "Doch jedes Zurückdrehen ließ einen goldenen Lichtpunkt im Zifferblatt verschwinden. Noah bemerkte ihn kaum.",
+      "camera_angle": "macro_reveal",
+      "lighting_preset": "cool_night",
+      "visual_elements": [
+        "dimming golden pin",
+        "watch face",
+        "faint reflection"
+      ],
+      "sfx_cue": "soft_pulse"
+    },
+    {
+      "scene_id": "scene_07",
+      "duration_sec": 8,
+      "narration_text": "Da krachte es unten. Ein Sturm riss das Dachfenster auf, und ein schwerer Balken löste sich über seiner Mutter.",
+      "camera_angle": "wide_tracking",
+      "lighting_preset": "sunset_dramatic",
+      "visual_elements": [
+        "storm through skylight",
+        "falling roof beam",
+        "mother below stairs"
+      ],
+      "sfx_cue": "wood_crack"
+    },
+    {
+      "scene_id": "scene_08",
+      "duration_sec": 8,
+      "narration_text": "Noah rannte los. Seine Mutter stand direkt unter dem Balken. Er war zu weit entfernt, um sie rechtzeitig zu erreichen.",
+      "camera_angle": "low_tracking",
+      "lighting_preset": "cool_night",
+      "visual_elements": [
+        "boy sprinting downstairs",
+        "falling beam",
+        "mother looking up"
+      ],
+      "sfx_cue": "heartbeat_riser"
+    },
+    {
+      "scene_id": "scene_09",
+      "duration_sec": 8,
+      "narration_text": "Er drehte die Uhr. Zehn Sekunden zurück. Er sprang – doch der Balken fiel wieder, und das Licht wurde schwächer.",
+      "camera_angle": "close_up",
+      "lighting_preset": "golden_glow",
+      "visual_elements": [
+        "rewinding room",
+        "boy reaching",
+        "watch almost dark"
+      ],
+      "sfx_cue": "rewind_whoosh"
+    },
+    {
+      "scene_id": "scene_10",
+      "duration_sec": 8,
+      "narration_text": "Beim letzten Lichtblitz sah Noah ein Foto: Opa hielt ihn als Baby fest. Auf der Rückseite stand eine Nachricht.",
+      "camera_angle": "flashback_grid",
+      "lighting_preset": "golden_glow",
+      "visual_elements": [
+        "photo collage",
+        "grandfather holding baby",
+        "handwritten note"
+      ],
+      "sfx_cue": "memory_swell"
+    },
+    {
+      "scene_id": "scene_11",
+      "duration_sec": 8,
+      "narration_text": "Ich habe diese zehn Sekunden einst für dich verbraucht, stand dort. Jetzt gehören sie dir. Noah verstand endlich.",
+      "camera_angle": "over_shoulder",
+      "lighting_preset": "warm_indoor",
+      "visual_elements": [
+        "grandfather memory silhouette",
+        "note close-up",
+        "watch glowing"
+      ],
+      "sfx_cue": "soft_strings"
+    },
+    {
+      "scene_id": "scene_12",
+      "duration_sec": 9,
+      "narration_text": "Er warf sich vor seine Mutter und zog sie fort. Der Balken schlug hinter ihnen auf. Die Uhr erlosch – aber Noah lächelte. Opa hatte ihm Zeit geschenkt.",
+      "camera_angle": "wide_emotional",
+      "lighting_preset": "golden_glow",
+      "visual_elements": [
+        "mother and son embrace",
+        "fallen beam",
+        "watch fading into golden dust"
+      ],
+      "sfx_cue": "emotional_resolve"
+    }
+  ],
+  "content_notes": [
+    "Originale fiktionale Geschichte",
+    "Keine Veröffentlichung oder kostenpflichtigen API-Aufrufe im Standardlauf"
+  ]
+}
