@@ -8,7 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       render_video:
-        description: "Run the complete Blender/TTS/FFmpeg story render"
+        description: "Run the complete production Blender/TTS/FFmpeg story render"
+        required: false
+        type: boolean
+        default: false
+      render_preview:
+        description: "Render scene 1 only at 540x960 / 8 samples to measure CPU performance"
         required: false
         type: boolean
         default: false
@@ -93,5 +98,37 @@ jobs:
           path: |
             output/final_video.mp4
             output/story_run/**
+          if-no-files-found: warn
+          retention-days: 7
+
+
+  preview-render:
+    name: Low-cost preview smoke test (not production evidence)
+    needs: contract-tests
+    if: >-
+      needs.contract-tests.result == 'success' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.render_preview == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender ffmpeg libegl1 libgl1 libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6
+      - name: Render first scene using preview-only profile
+        env:
+          OMP_NUM_THREADS: "2"
+        run: |
+          blender --version
+          python scene_renderer.py --story story.json --scene-index 0 --profile preview --output output/preview_scene_01.mp4
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of json output/preview_scene_01.mp4
+      - name: Upload preview smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: street-star-preview-${{ github.run_id }}
+          path: output/preview_scene_01.mp4
           if-no-files-found: warn
           retention-days: 7
