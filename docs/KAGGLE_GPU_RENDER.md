@@ -12,7 +12,7 @@ Render PR #6 auf einer kostenlosen, vom Nutzer gestarteten NVIDIA-GPU-Notebook-S
 
 ## Ausführung
 
-1. Nutzer öffnet das Notebook in Kaggle, aktiviert **Internet** und wählt unter **Settings → Accelerator** GPU.
+1. In Kaggle **Create → New Notebook → File → Import Notebook → Load from URL** wählen und die [Raw-IPYNB-URL](https://raw.githubusercontent.com/hajikamiran30-web/street-star/feature/fluid-character-animation/notebooks/street_star_kaggle_gpu.ipynb) einfügen. Kaggle dokumentiert den URL-Import in seiner Community-Antwort: https://www.kaggle.com/product-feedback/188453. Danach **Internet** aktivieren und unter **Settings → Accelerator** GPU wählen.
 2. Setup-Zelle installiert FFmpeg, espeak-ng, Projektabhängigkeiten und Blender 4.5.17. Das Repo wird öffentlich und ohne Token vom Branch `feature/fluid-character-animation` geklont.
 3. Vorschauzelle rendert Szene 1 in 540×960 / 8 Samples und prüft MP4-Metadaten sowie 30 fps.
 4. Erst nach echter Sichtprüfung setzt der Nutzer `RUN_PRODUCTION = True` und startet den Vollrender.
