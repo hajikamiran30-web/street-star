@@ -86,6 +86,8 @@ jobs:
           TTS_PROVIDER: "local"
           PIPER_MODEL_PATH: ${{ runner.temp }}/piper/de_DE-thorsten-medium.onnx
           ESPEAK_VOICE: "de"
+          ESPEAK_SPEED: "125"
+          PIPER_LENGTH_SCALE: "1.15"
           WHISPER_MODEL: "small"
           WHISPER_COMPUTE_TYPE: "int8"
           OMP_NUM_THREADS: "2"
