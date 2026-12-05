@@ -82,7 +82,7 @@ class StoryPipelineContractTests(unittest.TestCase):
         self.assertIn('1080x1920', source)
         self.assertIn('60 <= duration <= 120', source)
         self.assertIn('sidechaincompress', source)
-        self.assertIn('full MP4 decode', source)
+        self.assertIn('Full MP4 decode', source)
         self.assertIn('timeline_drift_sec', source)
 
 
