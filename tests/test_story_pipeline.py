@@ -94,7 +94,7 @@ class StoryPipelineContractTests(unittest.TestCase):
         source = (ROOT / "assemble_video.py").read_text(encoding="utf-8")
         self.assertIn('ffprobe', source)
         self.assertIn('1080x1920', source)
-        self.assertIn('60 <= duration <= 120', source)
+        self.assertIn('64 <= duration <= 70', source)
         self.assertIn('sidechaincompress', source)
         self.assertIn('Full MP4 decode', source)
         self.assertIn('timeline_drift_sec', source)
