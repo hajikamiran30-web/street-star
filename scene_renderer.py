@@ -161,6 +161,52 @@ def camera_for(scene: Any, shot: str, frames: int) -> None:
         cam.keyframe_insert(data_path="rotation_euler", frame=frame)
 
 
+
+def story_props(item: dict[str, Any], bronze: Any, gold: Any, frames: int) -> None:
+    elements = " ".join(str(value).lower() for value in item.get("visual_elements", []))
+    wood = material("StoryWood", (0.25, 0.13, 0.065))
+    paper = material("OldPaper", (0.72, 0.60, 0.39))
+    glass = material("BrokenGlass", (0.18, 0.52, 0.68), 0.35, 0.12)
+    if "toy chest" in elements:
+        cube("GrandfatherToyChest", (-3.0, -0.5, 0.45), (2.1, 1.0, 0.85), wood)
+        lid = cube("ChestLid", (-3.0, -0.5, 0.92), (2.15, 1.05, 0.18), bronze)
+        lid.rotation_euler[1] = -0.18
+    if "falling glass" in elements or "shards reversing" in elements:
+        for index in range(7):
+            shard = cube(f"RewindingGlassShard{index}", (1.7 + index * 0.16, -0.65, 1.2 + (index % 3) * 0.2),
+                         (0.10, 0.08, 0.22), glass)
+            shard.rotation_euler[1] = index * 0.31
+            shard.keyframe_insert(data_path="location", frame=1)
+            shard.location.z += 0.9
+            shard.keyframe_insert(data_path="location", frame=frames)
+    if "storm through skylight" in elements:
+        cube("StormWindowFrame", (2.8, 2.7, 5.3), (3.0, 0.18, 1.8), bronze)
+        cube("StormWindowGlass", (2.8, 2.58, 5.3), (2.72, 0.06, 1.52), glass)
+        bpy.ops.object.light_add(type="AREA", location=(2.8, -1.5, 6.0))
+        lightning = bpy.context.object
+        lightning.name = "StormLightning"
+        lightning.data.energy = 2400
+        lightning.data.color = (0.35, 0.58, 1.0)
+        lightning.data.keyframe_insert(data_path="energy", frame=1)
+        lightning.data.energy = 100
+        lightning.data.keyframe_insert(data_path="energy", frame=max(2, frames // 2))
+    if "falling roof beam" in elements or "fallen beam" in elements:
+        beam = cube("FallingRoofBeam", (2.4, -0.8, 4.5), (5.0, 0.42, 0.42), wood)
+        beam.rotation_euler[1] = -0.12
+        beam.keyframe_insert(data_path="location", frame=1)
+        beam.location.z = 2.1
+        beam.rotation_euler[1] = 0.72
+        beam.keyframe_insert(data_path="location", frame=frames)
+        beam.keyframe_insert(data_path="rotation_euler", frame=frames)
+    if "handwritten note" in elements:
+        cube("GrandfatherLetter", (1.5, -0.75, 2.9), (1.05, 0.06, 0.72), paper)
+        for row in range(3):
+            cube(f"LetterInkLine{row}", (1.5, -0.80, 3.08 - row * 0.16),
+                 (0.72 - row * 0.08, 0.018, 0.025), bronze)
+    if "mother and son embrace" in elements:
+        cube("GoldenMemoryHalo", (0.0, 0.4, 3.0), (3.6, 0.12, 3.2), gold)
+
+
 def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
     story = json.loads(story_path.read_text(encoding="utf-8"))
     item = story["scenes"][scene_index]
@@ -205,6 +251,7 @@ def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
     if scene_index >= 6:
         character("Mother", 1.2, mother_outfit, skin, frames, False)
     create_watch(bronze, gold, frames)
+    story_props(item, bronze, gold, frames)
     if item["camera_angle"] == "flashback_grid":
         photo = material("MemorySepia", (0.65, 0.48, 0.27))
         for idx, x in enumerate((-2.2, 0.0, 2.2)):
