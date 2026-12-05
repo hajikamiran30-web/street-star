@@ -17,12 +17,12 @@ class StoryPipelineContractTests(unittest.TestCase):
     def setUp(self):
         self.story = json.loads((ROOT / "story.json").read_text(encoding="utf-8"))
 
-    def test_example_story_has_160_to_240_german_words_and_complete_scene_contract(self):
+    def test_example_story_has_105_to_155_german_words_24_scenes_and_complete_scene_contract(self):
         narration = " ".join(scene["narration_text"] for scene in self.story["scenes"])
-        self.assertGreaterEqual(len(narration.split()), 160)
-        self.assertLessEqual(len(narration.split()), 240)
+        self.assertGreaterEqual(len(narration.split()), 105)
+        self.assertLessEqual(len(narration.split()), 155)
         audio_pipeline.validate_story(self.story)
-        self.assertEqual(len(self.story["scenes"]), 12)
+        self.assertEqual(len(self.story["scenes"]), 24)
         for scene in self.story["scenes"]:
             self.assertTrue(scene["scene_id"])
             self.assertGreater(scene["duration_sec"], 0)
@@ -32,6 +32,11 @@ class StoryPipelineContractTests(unittest.TestCase):
             self.assertTrue(scene["sfx_cue"])
 
     def test_story_output_contract_is_portrait_1080x1920_at_30fps(self):
+        self.assertEqual(self.story["render"]["source_width"], 900)
+        self.assertEqual(self.story["render"]["source_height"], 1600)
+        self.assertEqual(self.story["render"]["eevee_samples"], 48)
+        self.assertEqual(self.story["render"]["crf"], 16)
+        self.assertEqual(self.story["render"]["preset"], "slow")
         self.assertEqual(self.story["format"]["width"], 1080)
         self.assertEqual(self.story["format"]["height"], 1920)
         self.assertEqual(self.story["format"]["fps"], 30)
