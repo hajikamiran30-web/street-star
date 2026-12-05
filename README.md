@@ -66,6 +66,26 @@ python -m unittest discover -s tests -v
 python -m compileall -q .
 ```
 
+
+## Reproducible German 9:16 story pipeline
+
+A separate, story-driven pipeline is available without changing the existing System A workflow:
+
+- `story.json`: editable German script (160–240 words), scene durations, camera angles, lighting presets, visual elements and SFX cues.
+- `audio_pipeline.py`: local Piper/espeak-ng narration by default, measured per-scene WAV duration, Faster-Whisper word timestamps, original generated ambient music and scene SFX. Optional OpenAI/ElevenLabs adapters are disabled unless explicitly selected with `TTS_PROVIDER`; credentials are read only from environment variables.
+- `scene_renderer.py`: headless Blender renders actual animated voxel geometry and moving cameras at 1080×1920 / 30fps. It fails if Blender is missing; there is no static-frame fallback.
+- `assemble_video.py`: FFmpeg concatenation, three-word karaoke captions with gold active-word highlighting, voice/music side-chain ducking, SFX mix, ffprobe and full-decode checks.
+- `build_video.py`: runs the stages in order and writes the QA report.
+
+Install Blender, FFmpeg, espeak-ng and the Python requirements, then run:
+
+```bash
+python -m pip install -r requirements.txt
+python build_video.py --story story.json
+```
+
+The default run writes measured scene timing back to `story.json`, stores voice/music/SFX and word timestamps under `output/story_run/audio/` and `output/story_run/subtitles.json`, renders clips under `output/story_run/renders/`, writes `output/story_run/qa/report.json`, and creates `output/final_video.mp4`. No publish, deploy, paid API, or external upload is part of this pipeline. A full GitHub Actions smoke render can be requested with a commit message containing `[story-pipeline-render]`; it runs dry and uploads the result as an artifact.
+
 ## Publishing and secrets
 
 Publishing is performed only after video generation succeeds. The worker uses GitHub Release assets as public video URLs and Buffer to queue the video. Required GitHub Actions secrets:
