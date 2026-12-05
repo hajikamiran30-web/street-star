@@ -101,7 +101,7 @@ class AgentPipelineContractTests(unittest.TestCase):
     def test_camera_grammar_has_24_unique_motivated_profiles(self):
         source = (ROOT / "voxel_render.py").read_text()
         self.assertIn("Camera grammar requires 24 distinct shot profiles.", source)
-        self.assertIn('shot = shots[scene_index % len(shots)]', source)
+        self.assertIn('shot = shots[select_camera_profile_index(narration, scene_index)]', source)
         self.assertIn('"name": "macro_artifact"', source)
         self.assertIn('"name": "three_quarter_orbit"', source)
         self.assertIn('"name": "symmetrical_closing"', source)
