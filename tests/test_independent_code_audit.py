@@ -1,10 +1,31 @@
 import unittest
 from pathlib import Path
 
-from scripts.independent_code_audit import SECRET_PATTERNS
+from scripts.independent_code_audit import SECRET_PATTERNS, render_job_is_feature_branch_only
 
 
 class IndependentCodeAuditTests(unittest.TestCase):
+
+    def test_expensive_render_is_gated_to_feature_branch_and_explicit_opt_in(self):
+        workflow = """  full-preview-render:
+    if: >-
+      needs.independent-code-audit == 'success' &&
+      github.ref == 'refs/heads/feature/fluid-character-animation' &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.full_preview == true) ||
+        (github.event_name == 'push' && contains(github.event.head_commit.message, '[render-video]'))
+      )
+    runs-on: ubuntu-latest
+"""
+        self.assertTrue(render_job_is_feature_branch_only(workflow))
+
+    def test_expensive_render_cannot_run_from_main(self):
+        workflow = """  full-preview-render:
+    if: (github.event_name == 'push' && contains(github.event.head_commit.message, '[render-video]'))
+    runs-on: ubuntu-latest
+"""
+        self.assertFalse(render_job_is_feature_branch_only(workflow))
+
     def test_detects_common_secret_shapes(self):
         examples = [
             "sk-" + "a" * 24,

@@ -27,6 +27,28 @@ def changed_paths() -> list[str]:
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
 
 
+
+def render_job_is_feature_branch_only(workflow: str) -> bool:
+    """Require the expensive render job to be explicitly gated to its feature branch."""
+    job = re.search(
+        r"(?ms)^  full-preview-render:\n(?P<body>.*?)(?=^  [A-Za-z0-9_-]+:\s*$|\Z)",
+        workflow,
+    )
+    if not job:
+        return False
+    condition = re.search(r"(?ms)^    if: >-\n(?P<expr>(?:^      .*\n?)+)", job.group("body"))
+    if not condition:
+        return False
+    normalized = " ".join(condition.group("expr").split())
+    expected = (
+        "needs.independent-code-audit == 'success' "
+        "&& github.ref == 'refs/heads/feature/fluid-character-animation' "
+        "&& ( (github.event_name == 'workflow_dispatch' && inputs.full_preview == true) "
+        "|| (github.event_name == 'push' && contains(github.event.head_commit.message, '[render-video]')) )"
+    )
+    return normalized == expected
+
+
 def audit_repository() -> dict:
     findings: list[str] = []
     changed = changed_paths()
@@ -67,6 +89,9 @@ def audit_repository() -> dict:
         findings.append("Validation workflow must keep DRY_RUN=1.")
     if "ENABLE_PUBLISH: \"1\"" in validate_workflow:
         findings.append("Validation workflow must never enable publishing.")
+
+    if not render_job_is_feature_branch_only(validate_workflow):
+        findings.append("Full video render must be gated to the feature branch and explicit opt-in.")
 
     report = {
         "auditor": "independent_code_audit",
