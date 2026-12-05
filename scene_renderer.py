@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -226,17 +227,13 @@ def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
     scene.render.resolution_percentage = 100
     scene.render.fps = fps
     scene.frame_start, scene.frame_end = 1, frames
-    scene.render.image_settings.file_format = "FFMPEG"
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "HIGH"
-    scene.render.ffmpeg.ffmpeg_preset = "GOOD"
-    scene.render.filepath = str(output.with_suffix(""))
-    scene.render.use_file_extension = True
-    scene.render.film_transparent = False
+    # Blender 5 removed FFmpeg from ImageSettings.file_format. Render a PNG
+    # sequence (supported across Blender versions), then encode with system FFmpeg.
+    scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
-    scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.color_depth = "8"
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "AgX"
 
     floor = material("MidnightSandstone", (0.11, 0.095, 0.085))
     wall = material("AtticWood", (0.23, 0.13, 0.075))
@@ -274,12 +271,27 @@ def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
         particle.keyframe_insert(data_path="location", frame=frames)
     setup_world(scene, item["lighting_preset"])
     camera_for(scene, item["camera_angle"], frames)
-    scene.render.filepath = str(output.with_suffix(""))
     output.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.render.render(animation=True)
-    rendered = output if output.exists() else output.with_suffix(".mp4")
-    if not rendered.exists() or rendered.stat().st_size == 0:
-        raise RuntimeError(f"Blender did not produce scene clip: {rendered}")
+    ffmpeg = shutil.which(os.getenv("FFMPEG_BIN", "ffmpeg"))
+    if not ffmpeg:
+        raise RuntimeError("FFmpeg is required to encode the rendered PNG sequence")
+    with tempfile.TemporaryDirectory(prefix=f"{output.stem}_frames_", dir=output.parent) as frame_dir:
+        scene.render.filepath = str(Path(frame_dir) / "frame_")
+        scene.render.use_file_extension = True
+        bpy.ops.render.render(animation=True)
+        first_frame = Path(frame_dir) / "frame_0001.png"
+        if not first_frame.exists():
+            raise RuntimeError(f"Blender produced no PNG frames in {frame_dir}")
+        command = [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            "-framerate", str(fps), "-i", str(Path(frame_dir) / "frame_%04d.png"),
+            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            "-an", str(output),
+        ]
+        subprocess.run(command, check=True)
+    if not output.exists() or output.stat().st_size == 0:
+        raise RuntimeError(f"FFmpeg did not produce scene clip: {output}")
 
 
 def render_scene(story_path: Path, scene_index: int, output: Path) -> None:
