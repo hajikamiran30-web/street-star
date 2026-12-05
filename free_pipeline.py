@@ -296,7 +296,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
             clips[i] = clip
 
     if executor is not None:
-        executor.shutdown(wait=True, cancel_futures=True)
+        executor.shutdown(wait=True)
         for scene_index, future in render_futures.items():
             clips[scene_index] = future.result()
     if any(clip is None for clip in clips):

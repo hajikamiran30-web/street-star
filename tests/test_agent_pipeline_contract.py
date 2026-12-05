@@ -130,7 +130,8 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn("executor.submit(", source)
         self.assertIn('"--threads", "1"', source)
         self.assertIn("timeout=45 * 60", source)
-        self.assertIn("executor.shutdown(wait=True, cancel_futures=True)", source)
+        self.assertIn("executor.shutdown(wait=True)", source)
+        self.assertNotIn("cancel_futures=True", source)
 
     def test_pipeline_builds_word_level_captions_and_slower_voice(self):
         source = (ROOT / "free_pipeline.py").read_text()
