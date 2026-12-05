@@ -208,12 +208,14 @@ def story_props(item: dict[str, Any], bronze: Any, gold: Any, frames: int) -> No
         cube("GoldenMemoryHalo", (0.0, 0.4, 3.0), (3.6, 0.12, 3.2), gold)
 
 
-def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
+def render_in_blender(story_path: Path, scene_index: int, output: Path, profile: str = "production") -> None:
     story = json.loads(story_path.read_text(encoding="utf-8"))
     item = story["scenes"][scene_index]
     fps = int(story.get("format", {}).get("fps", 30))
-    width = int(story.get("format", {}).get("width", 1080))
-    height = int(story.get("format", {}).get("height", 1920))
+    profiles = {"production": (900, 1600, 48), "preview": (540, 960, 8)}
+    if profile not in profiles:
+        raise ValueError(f"Unknown render profile: {profile}")
+    width, height, samples = profiles[profile]
     frames = max(2, round(float(item["duration_sec"]) * fps))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -226,6 +228,11 @@ def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
     scene.render.resolution_y = height
     scene.render.resolution_percentage = 100
     scene.render.fps = fps
+    if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = samples
+    elif profile == "production":
+        raise RuntimeError("This Blender Eevee build does not expose the required render-sample setting")
+    print(f"Render profile={profile} resolution={width}x{height} samples={samples} fps={fps}", flush=True)
     scene.frame_start, scene.frame_end = 1, frames
     # Blender 5 removed FFmpeg from ImageSettings.file_format. Render a PNG
     # sequence (supported across Blender versions), then encode with system FFmpeg.
@@ -294,16 +301,16 @@ def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
         raise RuntimeError(f"FFmpeg did not produce scene clip: {output}")
 
 
-def render_scene(story_path: Path, scene_index: int, output: Path) -> None:
+def render_scene(story_path: Path, scene_index: int, output: Path, profile: str = "production") -> None:
     if bpy is not None:
-        render_in_blender(story_path, scene_index, output)
+        render_in_blender(story_path, scene_index, output, profile)
         return
     blender = shutil.which(os.getenv("BLENDER_BIN", "blender"))
     if not blender:
         raise RuntimeError("Blender is required for genuine 3D rendering; no static-image fallback is permitted")
     command = [blender, "--background", "--python", str(Path(__file__).resolve()),
                "--", "--story", str(story_path.resolve()), "--scene-index", str(scene_index),
-               "--output", str(output.resolve())]
+               "--output", str(output.resolve()), "--profile", profile]
     subprocess.run(command, check=True)
     rendered = output if output.exists() else output.with_suffix(".mp4")
     if not rendered.exists() or rendered.stat().st_size == 0:
@@ -316,6 +323,7 @@ def main() -> None:
     parser.add_argument("--scene-index", type=int)
     parser.add_argument("--output-dir", type=Path, default=Path("output/story_run/renders"))
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--profile", choices=("preview", "production"), default="production")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else None)
     story = json.loads(args.story.read_text(encoding="utf-8"))
     indices = [args.scene_index] if args.scene_index is not None else list(range(len(story["scenes"])))
@@ -324,7 +332,7 @@ def main() -> None:
             raise IndexError(f"Scene index {index} is outside story.json")
         scene_id = story["scenes"][index]["scene_id"]
         target = args.output or (args.output_dir / f"{scene_id}.mp4")
-        render_scene(args.story, index, target)
+        render_scene(args.story, index, target, args.profile)
         print(f"Rendered {scene_id}: {target}")
 
 
