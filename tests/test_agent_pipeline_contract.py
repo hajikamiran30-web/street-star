@@ -143,6 +143,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('def generate_word_cues', source)
         self.assertIn('FontSize=58', source)
         self.assertIn('Outline=6', source)
+        self.assertIn('MarginV=60', source)
         self.assertIn("scene_frame_samples", source)
         self.assertIn("select_terms", source)
         self.assertIn("tile=4x6", source)
