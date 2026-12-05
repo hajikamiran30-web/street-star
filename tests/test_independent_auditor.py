@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from independent_auditor import audit_reviews
+from independent_auditor import REQUIRED_TECHNICAL_CHECKS, audit_reviews
 
 
 class IndependentAuditorTests(unittest.TestCase):
@@ -27,8 +27,7 @@ class IndependentAuditorTests(unittest.TestCase):
             "evidence_files": ["render/contact-sheet.jpg", "render/keyframes.jpg"],
         })
         reports["technical_render_qa"]["checks"] = {
-            "video_stream": True, "audio_stream": True, "full_decode": True,
-            "resolution_1080x1920": True, "fps_24": True,
+            name: True for name in REQUIRED_TECHNICAL_CHECKS
         }
         return reports, required, video
 
@@ -59,6 +58,34 @@ class IndependentAuditorTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("pixel inspection" in item for item in result["critical_issues"]))
         self.assertTrue(any("full_decode" in item for item in result["critical_issues"]))
+
+    def test_rejects_stale_24fps_check_even_when_all_reported_checks_pass(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            reports, required, video = self.make_inputs(root)
+            reports["technical_render_qa"]["checks"].pop("fps_30")
+            reports["technical_render_qa"]["checks"]["fps_24"] = True
+            result = audit_reviews(reports, required, root, video)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("fps_30" in item for item in result["critical_issues"]))
+
+    def test_rejects_missing_required_check_even_if_remaining_checks_pass(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            reports, required, video = self.make_inputs(root)
+            reports["technical_render_qa"]["checks"].pop("resolution_1080x1920")
+            result = audit_reviews(reports, required, root, video)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("resolution_1080x1920" in item for item in result["critical_issues"]))
+
+    def test_blocks_visual_evidence_path_outside_job_workspace(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            reports, required, video = self.make_inputs(root)
+            reports["rendered_visual_inspector"]["evidence_files"] = ["../outside.jpg"]
+            result = audit_reviews(reports, required, root, video)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("escapes the job workspace" in item for item in result["critical_issues"]))
 
 
 if __name__ == "__main__":
