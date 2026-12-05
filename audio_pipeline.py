@@ -47,8 +47,10 @@ def validate_story(story: dict[str, Any]) -> None:
         if not str(scene["narration_text"]).strip():
             raise ValueError(f"Scene {scene['scene_id']} has no narration")
     words = " ".join(s["narration_text"] for s in scenes).split()
-    if not 160 <= len(words) <= 240:
-        raise ValueError(f"German narration must contain 160-240 words; found {len(words)}")
+    if len(scenes) != 24:
+        raise ValueError(f"Production story must contain exactly 24 scenes; found {len(scenes)}")
+    if not 105 <= len(words) <= 155:
+        raise ValueError(f"German narration must contain 105-155 words; found {len(words)}")
 
 
 def _convert_to_wav(source: Path, target: Path) -> None:
@@ -94,7 +96,7 @@ def synthesize(scene_text: str, target: Path) -> str:
             model = os.getenv("PIPER_MODEL_PATH")
             espeak = shutil.which("espeak-ng") or shutil.which("espeak")
             if piper and model and Path(model).is_file():
-                run([piper, "--model", model, "--output_file", str(raw)], input_text=scene_text)
+                run([piper, "--model", model, "--length_scale", os.getenv("PIPER_LENGTH_SCALE", "1.15"), "--output_file", str(raw)], input_text=scene_text)
                 provider = "piper"
             elif espeak:
                 raw = Path(tmp) / "speech.wav"
