@@ -69,6 +69,8 @@ python -m compileall -q .
 
 ## Reproducible German 9:16 story pipeline
 
+Detailed stage contract and troubleshooting: [docs/GERMAN_STORY_PIPELINE.md](docs/GERMAN_STORY_PIPELINE.md).
+
 A separate, story-driven pipeline is available without changing the existing System A workflow:
 
 - `story.json`: editable German script (160–240 words), scene durations, camera angles, lighting presets, visual elements and SFX cues.
