@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Headless Blender renderer for one animated portrait voxel scene at a time."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+try:
+    import bpy
+    from mathutils import Vector
+except ImportError:  # Running in ordinary Python: dispatch to headless Blender.
+    bpy = None
+    Vector = None
+
+
+LIGHTS = {
+    "warm_indoor": ((1.0, 0.62, 0.30), (0.12, 0.055, 0.025), 1200),
+    "golden_glow": ((1.0, 0.78, 0.34), (0.18, 0.095, 0.025), 1900),
+    "sunset_dramatic": ((1.0, 0.34, 0.16), (0.035, 0.025, 0.09), 1700),
+    "cool_night": ((0.30, 0.48, 1.0), (0.012, 0.025, 0.09), 1100),
+}
+CAMERAS = {
+    "close_up": ((0.0, -7.0, 3.2), (0.0, 0.0, 2.2), 58),
+    "wide_tracking": ((0.0, -12.0, 5.2), (0.0, 0.0, 1.8), 42),
+    "over_shoulder": ((2.5, -8.0, 3.1), (0.0, 0.0, 2.0), 52),
+    "flashback_grid": ((0.0, -10.0, 4.0), (0.0, 0.0, 2.0), 48),
+    "orbit_close": ((-3.5, -7.0, 3.4), (0.0, 0.0, 2.0), 55),
+    "macro_reveal": ((0.0, -5.0, 2.7), (0.0, 0.0, 2.3), 68),
+    "low_tracking": ((-1.0, -10.0, 1.5), (0.0, 0.0, 1.8), 48),
+    "wide_emotional": ((0.0, -13.0, 5.0), (0.0, 0.0, 1.8), 40),
+}
+
+
+def material(name: str, color: tuple[float, float, float], metallic: float = 0.0,
+             roughness: float = 0.65) -> Any:
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1.0)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
+    return mat
+
+
+def cube(name: str, location: tuple[float, float, float],
+         scale: tuple[float, float, float], mat: Any) -> Any:
+    bpy.ops.mesh.primitive_cube_add(size=1, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.dimensions = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.data.materials.append(mat)
+    return obj
+
+
+def animated_limb(name: str, location: tuple[float, float, float],
+                  dimensions: tuple[float, float, float], mat: Any,
+                  frames: int, phase: float) -> Any:
+    bpy.ops.object.empty_add(type="PLAIN_AXES", location=location)
+    pivot = bpy.context.object
+    pivot.name = name + "_pivot"
+    limb = cube(name, (0, 0, 0), dimensions, mat)
+    limb.parent = pivot
+    limb.location = (0, 0, -dimensions[2] * 0.42)
+    for frame, angle in ((1, -phase), (max(2, frames // 2), phase),
+                         (frames, -phase)):
+        pivot.rotation_euler[0] = angle
+        pivot.keyframe_insert(data_path="rotation_euler", frame=frame)
+    return pivot
+
+
+def character(name: str, x: float, outfit: Any, skin: Any,
+              frames: int, energetic: bool = False) -> None:
+    body = cube(name + "_torso", (x, 0, 1.75), (0.9, 0.52, 1.25), outfit)
+    head = cube(name + "_head", (x, -0.02, 2.65), (0.78, 0.72, 0.78), skin)
+    hair = material(name + "_hair", (0.055, 0.035, 0.025))
+    cube(name + "_hair_cap", (x, 0.03, 3.02), (0.82, 0.75, 0.22), hair)
+    eye = material(name + "_eyes", (0.025, 0.018, 0.012))
+    cube(name + "_eye_left", (x - 0.18, -0.39, 2.73), (0.09, 0.035, 0.10), eye)
+    cube(name + "_eye_right", (x + 0.18, -0.39, 2.73), (0.09, 0.035, 0.10), eye)
+    arm_phase = 0.42 if energetic else 0.18
+    leg_phase = 0.48 if energetic else 0.16
+    animated_limb(name + "_arm_left", (x - 0.58, 0, 2.12),
+                   (0.28, 0.34, 0.92), outfit, frames, arm_phase)
+    animated_limb(name + "_arm_right", (x + 0.58, 0, 2.12),
+                   (0.28, 0.34, 0.92), outfit, frames, -arm_phase)
+    pants = material(name + "_pants", (0.12, 0.18, 0.24))
+    animated_limb(name + "_leg_left", (x - 0.24, 0, 1.10),
+                   (0.34, 0.42, 0.95), pants, frames, leg_phase)
+    animated_limb(name + "_leg_right", (x + 0.24, 0, 1.10),
+                   (0.34, 0.42, 0.95), pants, frames, -leg_phase)
+    for frame, z in ((1, 1.75), (max(2, frames // 2), 1.83), (frames, 1.75)):
+        body.location.z = z
+        body.keyframe_insert(data_path="location", frame=frame)
+        head.location.z = 2.65 + (z - 1.75)
+        head.keyframe_insert(data_path="location", frame=frame)
+
+
+def setup_world(scene: Any, preset: str) -> None:
+    color, background, energy = LIGHTS.get(preset, LIGHTS["warm_indoor"])
+    world = bpy.data.worlds.new("VoxelStoryWorld") if not bpy.data.worlds else bpy.data.worlds[0]
+    scene.world = world
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (*background, 1)
+    world.node_tree.nodes["Background"].inputs[1].default_value = 0.35
+    bpy.ops.object.light_add(type="AREA", location=(-5, -5, 9))
+    key = bpy.context.object
+    key.name = "CinematicKey"
+    key.data.energy = energy
+    key.data.shape = "DISK"
+    key.data.size = 7
+    key.data.color = color
+    key.rotation_euler = (0.35, 0.0, -0.55)
+    bpy.ops.object.light_add(type="POINT", location=(2, -1, 3))
+    rim = bpy.context.object
+    rim.name = "WarmRim"
+    rim.data.energy = energy * 0.24
+    rim.data.color = (1.0, 0.48, 0.16)
+    rim.data.shadow_soft_size = 2.0
+
+
+def create_watch(bronze: Any, gold: Any, frames: int) -> None:
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.46, depth=0.13,
+                                        location=(1.35, -0.3, 2.15),
+                                        rotation=(1.5708, 0, 0))
+    case = bpy.context.object
+    case.name = "PocketWatchCase"
+    case.data.materials.append(bronze)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.34, depth=0.025,
+                                        location=(1.35, -0.39, 2.15),
+                                        rotation=(1.5708, 0, 0))
+    face = bpy.context.object
+    face.name = "PocketWatchFace"
+    face.data.materials.append(gold)
+    for frame, angle in ((1, 0.0), (frames, 6.28318)):
+        case.rotation_euler[1] = angle
+        case.keyframe_insert(data_path="rotation_euler", frame=frame)
+
+
+def camera_for(scene: Any, shot: str, frames: int) -> None:
+    start, target, lens = CAMERAS.get(shot, CAMERAS["wide_tracking"])
+    data = bpy.data.cameras.new("StoryCamera")
+    cam = bpy.data.objects.new("StoryCamera", data)
+    bpy.context.collection.objects.link(cam)
+    data.lens = lens
+    scene.camera = cam
+    end = (start[0] + 0.65, start[1] + 0.45, start[2] + 0.18)
+    middle = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2,
+              (start[2] + end[2]) / 2)
+    for frame, location in ((1, start), (max(2, frames // 2), middle), (frames, end)):
+        cam.location = location
+        cam.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+        cam.keyframe_insert(data_path="location", frame=frame)
+        cam.keyframe_insert(data_path="rotation_euler", frame=frame)
+
+
+def render_in_blender(story_path: Path, scene_index: int, output: Path) -> None:
+    story = json.loads(story_path.read_text(encoding="utf-8"))
+    item = story["scenes"][scene_index]
+    fps = int(story.get("format", {}).get("fps", 30))
+    width = int(story.get("format", {}).get("width", 1080))
+    height = int(story.get("format", {}).get("height", 1920))
+    frames = max(2, round(float(item["duration_sec"]) * fps))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.resolution_x = width
+    scene.render.resolution_y = height
+    scene.render.resolution_percentage = 100
+    scene.render.fps = fps
+    scene.frame_start, scene.frame_end = 1, frames
+    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.ffmpeg.format = "MPEG4"
+    scene.render.ffmpeg.codec = "H264"
+    scene.render.ffmpeg.constant_rate_factor = "HIGH"
+    scene.render.ffmpeg.ffmpeg_preset = "GOOD"
+    scene.render.filepath = str(output.with_suffix(""))
+    scene.render.use_file_extension = True
+    scene.render.film_transparent = False
+    scene.render.image_settings.color_mode = "RGB"
+    scene.view_settings.view_transform = "AgX"
+    scene.render.image_settings.color_depth = "8"
+
+    floor = material("MidnightSandstone", (0.11, 0.095, 0.085))
+    wall = material("AtticWood", (0.23, 0.13, 0.075))
+    outfit = material("NoahTeal", (0.035, 0.30, 0.34))
+    skin = material("WarmSkin", (0.55, 0.31, 0.19))
+    bronze = material("AgedBronze", (0.32, 0.17, 0.055), 0.72, 0.24)
+    gold = material("ClockGold", (0.95, 0.64, 0.18), 0.65, 0.2)
+    mother_outfit = material("MotherRed", (0.38, 0.055, 0.075))
+    cube("Ground", (0, 0, -0.25), (16, 16, 0.5), floor)
+    cube("AtticBackWall", (0, 3.8, 3.5), (15, 0.4, 8), wall)
+    for x in range(-6, 7, 2):
+        cube("AtticBeam", (x, 2.9, 6.5), (0.22, 1.6, 0.22), bronze)
+    energetic = any(word in " ".join(item["visual_elements"]).lower()
+                    for word in ("sprint", "falling", "reaching", "running"))
+    character("Noah", -1.0, outfit, skin, frames, energetic)
+    if scene_index >= 6:
+        character("Mother", 1.2, mother_outfit, skin, frames, False)
+    create_watch(bronze, gold, frames)
+    if item["camera_angle"] == "flashback_grid":
+        photo = material("MemorySepia", (0.65, 0.48, 0.27))
+        for idx, x in enumerate((-2.2, 0.0, 2.2)):
+            cube(f"MemoryFrame{idx}", (x, -0.8, 4.3), (1.65, 0.12, 1.8), bronze)
+            cube(f"MemoryPhoto{idx}", (x, -0.9, 4.3), (1.42, 0.06, 1.55), photo)
+    # Story-motivated floating dust / rewind particles, animated across the beat.
+    particle_mat = material("GoldenParticles", (1.0, 0.63, 0.12), 0.2, 0.3)
+    for idx in range(18):
+        x = ((idx % 6) - 2.5) * 0.55
+        z = 1.3 + (idx // 6) * 0.65
+        particle = cube(f"Particle{idx}", (x, -0.55, z), (0.055, 0.055, 0.055), particle_mat)
+        particle.location.x += 0.6
+        particle.keyframe_insert(data_path="location", frame=1)
+        particle.location.x -= 1.2
+        particle.location.z += 0.25
+        particle.keyframe_insert(data_path="location", frame=frames)
+    setup_world(scene, item["lighting_preset"])
+    camera_for(scene, item["camera_angle"], frames)
+    scene.render.filepath = str(output.with_suffix(""))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.render.render(animation=True)
+    rendered = output if output.exists() else output.with_suffix(".mp4")
+    if not rendered.exists() or rendered.stat().st_size == 0:
+        raise RuntimeError(f"Blender did not produce scene clip: {rendered}")
+
+
+def render_scene(story_path: Path, scene_index: int, output: Path) -> None:
+    if bpy is not None:
+        render_in_blender(story_path, scene_index, output)
+        return
+    blender = shutil.which(os.getenv("BLENDER_BIN", "blender"))
+    if not blender:
+        raise RuntimeError("Blender is required for genuine 3D rendering; no static-image fallback is permitted")
+    command = [blender, "--background", "--python", str(Path(__file__).resolve()),
+               "--", "--story", str(story_path.resolve()), "--scene-index", str(scene_index),
+               "--output", str(output.resolve())]
+    subprocess.run(command, check=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--story", type=Path, default=Path("story.json"))
+    parser.add_argument("--scene-index", type=int)
+    parser.add_argument("--output-dir", type=Path, default=Path("output/story_run/renders"))
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else None)
+    story = json.loads(args.story.read_text(encoding="utf-8"))
+    indices = [args.scene_index] if args.scene_index is not None else list(range(len(story["scenes"])))
+    for index in indices:
+        if index < 0 or index >= len(story["scenes"]):
+            raise IndexError(f"Scene index {index} is outside story.json")
+        scene_id = story["scenes"][index]["scene_id"]
+        target = args.output or (args.output_dir / f"{scene_id}.mp4")
+        render_scene(args.story, index, target)
+        print(f"Rendered {scene_id}: {target}")
+
+
+if __name__ == "__main__":
+    main()
