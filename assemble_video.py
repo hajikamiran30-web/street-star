@@ -79,8 +79,8 @@ def verify_output(video: Path, expected_scene_duration: float,
         raise RuntimeError(f"Expected 1080x1920, got {width}x{height}")
     if abs(fps - 30.0) > 0.05:
         raise RuntimeError(f"Expected native 30fps, got {fps:.3f}")
-    if not 60 <= duration <= 120:
-        raise RuntimeError(f"Final duration must be 60-120 seconds; got {duration:.2f}")
+    if not 64 <= duration <= 70:
+        raise RuntimeError(f"Production master must be 64-70 seconds; got {duration:.2f}")
     if abs(duration - expected_scene_duration) > 0.45:
         raise RuntimeError(
             f"Scene timeline ({expected_scene_duration:.3f}s) and master ({duration:.3f}s) drift"
@@ -140,7 +140,7 @@ def assemble(workspace: Path, output: Path) -> dict[str, Any]:
         "-filter_complex", filter_graph, "-vf",
         f"subtitles='{ass_filter_path}':force_style='FontName=DejaVu Sans,FontSize=66,Outline=6,Shadow=2,Alignment=2,MarginV=420'",
         "-map", "0:v:0", "-map", "[aout]", "-r", "30", "-s", "1080x1920",
-        "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart",
         str(output),
     ])
