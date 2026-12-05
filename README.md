@@ -4,7 +4,7 @@ Automated English-language Egyptian mythology/mystery short videos for the TikTo
 
 ## Production pipeline
 
-The free-first GitHub Actions worker now uses Blender for real voxel/block-world 3D scenes:
+The free-first GitHub Actions worker now uses one unified, action-led Blender renderer for real voxel/block-world 3D scenes. It combines the 24-shot cinematic camera library with beat-aware framing and renders isolated scenes in parallel (up to four Blender workers, one thread each):
 1. Ollama attempts an original 24-scene, 67-second mystery; three curated 12-beat fallback stories are deterministically expanded into 24 distinct visual beats without repeating narration if the small local model returns invalid output.
 2. Scene planning creates exactly 24 distinct visual beats across approximately 67 seconds, with consistent character descriptions and varied camera/set prompts.
 3. Blender builds actual block-world 3D geometry and articulated character rigs, rendering native 30 fps at a CI-feasible 540×960 source profile with 8 Eevee samples; FFmpeg upscales to a 1080×1920 vertical master.
@@ -85,7 +85,7 @@ Automatic scheduling is disabled while render quality is being validated. The pr
 - Blender-based 3D scene renderer: present.
 - Free pipeline integration with a strict 3D requirement in GitHub Actions: present.
 - A previous 3D sample rendered but was visually repetitive and did not pass the visual review.
-- The first native-24fps CI attempt passed syntax and unit tests but spent about 76 minutes rendering one short scene before the run was cancelled; the optimized source profile is awaiting a fresh full render.
+- The December 5 preview run reached 11 of 24 scenes before the 120-minute job timeout: CPU-only hosted rendering and serial scene processing were the bottleneck. The unified renderer now parallelizes scene jobs and prevents newer pushes from cancelling an active render; a fresh full render is still required to validate the improvement.
 - No new final MP4 or TikTok publication is currently verified.
 - Buffer/TikTok publication: separate from rendering and must be verified in Buffer.
 

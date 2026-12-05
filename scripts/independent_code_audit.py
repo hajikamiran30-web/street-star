@@ -49,6 +49,12 @@ def render_job_is_feature_branch_only(workflow: str) -> bool:
     return normalized == expected
 
 
+
+def workflow_preserves_active_render(workflow: str) -> bool:
+    """Ensure a later push cannot cancel an already-running full render."""
+    return re.search(r"(?m)^  cancel-in-progress:\s*false\s*$", workflow) is not None
+
+
 def audit_repository() -> dict:
     findings: list[str] = []
     changed = changed_paths()
@@ -92,6 +98,8 @@ def audit_repository() -> dict:
 
     if not render_job_is_feature_branch_only(validate_workflow):
         findings.append("Full video render must be gated to the feature branch and explicit opt-in.")
+    if not workflow_preserves_active_render(validate_workflow):
+        findings.append("A newer push must not cancel an active full video render.")
 
     report = {
         "auditor": "independent_code_audit",

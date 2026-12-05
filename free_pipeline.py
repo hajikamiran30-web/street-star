@@ -1,5 +1,6 @@
 from __future__ import annotations
 import hashlib, json, os, random, re, shutil, subprocess, time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
@@ -145,8 +146,49 @@ def generate_word_cues(audio: Path):
     return cues
 
 
+
+def render_blender_clip(blender: str, script: Path, clip: Path, audio: Path,
+                        duration: float, scene_index: int, seed: int,
+                        title: str, narration: str) -> Path:
+    """Render one isolated Blender scene; the caller bounds concurrent workers."""
+    print(f"BLENDER_SCENE_START {scene_index + 1}/{SCENE_COUNT}", flush=True)
+    cmd = [
+        blender, "-b", "--threads", "1", "--python-exit-code", "1",
+        "--python", str(script), "--",
+        "--output", str(clip), "--duration", f"{duration:.6f}",
+        "--scene-index", str(scene_index), "--seed", str(seed),
+        "--title", title, "--narration", narration,
+    ]
+    try:
+        result = subprocess.run(
+            cmd, check=True, capture_output=True, text=True, timeout=45 * 60
+        )
+    except subprocess.TimeoutExpired as exc:
+        print(f"BLENDER_SCENE_TIMEOUT {scene_index + 1}: 45 minutes", flush=True)
+        raise RuntimeError(
+            f"Blender scene {scene_index + 1} exceeded its 45-minute safety timeout."
+        ) from exc
+    except subprocess.CalledProcessError as exc:
+        print("BLENDER_STDOUT:", (exc.stdout or "")[-4000:], flush=True)
+        print("BLENDER_STDERR:", (exc.stderr or "")[-8000:], flush=True)
+        raise
+    if result.stdout:
+        print(result.stdout[-1600:], flush=True)
+    if not clip.exists() or clip.stat().st_size == 0:
+        raise RuntimeError(f"Blender did not produce scene clip {scene_index}.")
+    with_audio = clip.with_name(clip.stem + "_audio.mp4")
+    run_ffmpeg([
+        "ffmpeg", "-y", "-i", str(clip), "-i", str(audio),
+        "-map", "0:v:0", "-map", "1:a:0", "-t", f"{duration:.6f}",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
+        "-shortest", "-movflags", "+faststart", str(with_audio),
+    ])
+    print(f"BLENDER_SCENE_DONE {scene_index + 1}/{SCENE_COUNT}", flush=True)
+    return with_audio
+
+
 def render(title: str, scenes: list[dict], work: Path) -> Path:
-    clips=[]; audio_entries=[]
+    clips=[None] * len(scenes); audio_entries=[]
     profiles = {
         "preview": {"width": 540, "height": 960, "samples": 8},
         "production": {"width": 900, "height": 1600, "samples": 48},
@@ -174,6 +216,10 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
         raise RuntimeError("REQUIRE_3D is enabled but Blender is not installed.")
     mode = "BLENDER_VOXEL_3D" if blender else "STATIC_FALLBACK"
     print("RENDER_MODE:", mode, flush=True)
+    render_workers = max(1, min(4, int(os.getenv("VIDEO_RENDER_WORKERS", "4"))))
+    print(f"RENDER_WORKERS: {render_workers}", flush=True)
+    executor = ThreadPoolExecutor(max_workers=render_workers) if blender else None
+    render_futures = {}
     prepared=[]
     piper_model=os.getenv("PIPER_MODEL","en_US-john-medium")
     piper_data=os.getenv("PIPER_DATA_DIR",str(ROOT/".piper"))
@@ -233,25 +279,12 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
             "speech_rate":f"{effective_speech_rate:.3f}x"
         })
         if blender:
-            script=Path(__file__).with_name("voxel_render.py")
-            cmd=[blender,"-b","--python-exit-code","1","--python",str(script),"--","--output",str(clip),
-                 "--duration",f"{duration:.6f}","--scene-index",str(i),
-                 "--seed",str(int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)),"--title",title,"--narration",scene.get("visual_context",narration)]
-            try:
-                result=subprocess.run(cmd,check=True,capture_output=True,text=True)
-            except subprocess.CalledProcessError as exc:
-                print("BLENDER_STDOUT:", (exc.stdout or "")[-4000:], flush=True)
-                print("BLENDER_STDERR:", (exc.stderr or "")[-8000:], flush=True)
-                raise
-            if result.stdout:
-                print(result.stdout[-1200:],flush=True)
-            if not clip.exists() or clip.stat().st_size == 0:
-                raise RuntimeError(f"Blender did not produce scene clip {i}.")
-            with_audio=shots_dir/f"clip_{i}_audio.mp4"
-            run_ffmpeg(["ffmpeg","-y","-i",str(clip),"-i",str(audio),"-map","0:v:0","-map","1:a:0",
-                "-t",f"{duration:.6f}","-c:v","copy","-c:a","aac","-b:a","128k",
-                "-shortest","-movflags","+faststart",str(with_audio)])
-            clip=with_audio
+            script = Path(__file__).with_name("voxel_render.py")
+            seed = int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16)
+            render_futures[i] = executor.submit(
+                render_blender_clip, blender, script, clip, audio, duration,
+                i, seed, title, scene.get("visual_context", narration),
+            )
         else:
             if require_3d:
                 raise RuntimeError("A static image fallback is not permitted when REQUIRE_3D is enabled.")
@@ -260,7 +293,14 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
               "-vf","scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p",
               "-t",f"{duration:.6f}","-r","30","-c:v","libx264","-preset","ultrafast","-crf","28",
               "-c:a","aac","-b:a","96k","-shortest","-movflags","+faststart",str(clip)])
-        clips.append(clip)
+            clips[i] = clip
+
+    if executor is not None:
+        executor.shutdown(wait=True, cancel_futures=True)
+        for scene_index, future in render_futures.items():
+            clips[scene_index] = future.result()
+    if any(clip is None for clip in clips):
+        raise RuntimeError("One or more scene clips were not rendered.")
 
     (work/"audio_manifest.json").write_text(json.dumps({"voice":os.getenv("PIPER_MODEL","en_US-john-medium"),"speech_rate":f"{effective_speech_rate:.3f}x","target_seconds":TARGET_SECONDS,"word_alignment_model":os.getenv("WHISPER_MODEL","small.en"),"scenes":audio_entries},indent=2)+"\n",encoding="utf-8")
     audio_concat=work/"audio_concat.txt"

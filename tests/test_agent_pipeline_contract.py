@@ -68,7 +68,7 @@ class AgentPipelineContractTests(unittest.TestCase):
         source = (ROOT / "voxel_render.py").read_text()
         self.assertIn('Portrait-safe camera blocking', source)
         self.assertIn("Camera grammar requires 24 distinct shot profiles.", source)
-        self.assertIn('shot = shots[scene_index % len(shots)]', source)
+        self.assertIn('shot = shots[select_camera_profile_index(narration, scene_index)]', source)
         self.assertIn('"preview": {"width": 540, "height": 960, "samples": 8', source)
         self.assertIn('"production": {"width": 900, "height": 1600, "samples": 48', source)
         self.assertIn('profile["width"]', source)
@@ -105,6 +105,32 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('"name": "macro_artifact"', source)
         self.assertIn('"name": "three_quarter_orbit"', source)
         self.assertIn('"name": "symmetrical_closing"', source)
+
+    def test_action_led_camera_selection_uses_the_24_profile_library(self):
+        import ast
+        source = (ROOT / "voxel_render.py").read_text()
+        tree = ast.parse(source)
+        helper = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                      and node.name == "select_camera_profile_index")
+        namespace = {}
+        exec(compile(ast.Module(body=[helper], type_ignores=[]), "voxel_render.py", "exec"), namespace)
+        choose = namespace["select_camera_profile_index"]
+        self.assertEqual(choose("She whispers to the mirror", 0), 2)
+        self.assertEqual(choose("The city appears beneath the temple", 0), 0)
+        self.assertEqual(choose("They run to escape the flood", 0), 1)
+        self.assertEqual(choose("Sami is alone and forgotten", 0), 9)
+        self.assertEqual(choose("A hand finds the scarab key", 0), 6)
+        self.assertEqual(choose("A quiet beat with no action words", 23), 23)
+        self.assertIn("setup_camera(scene, frame_end, args.scene_index, args.narration)", source)
+
+    def test_blender_scene_rendering_is_bounded_and_parallel(self):
+        source = (ROOT / "free_pipeline.py").read_text()
+        self.assertIn("from concurrent.futures import ThreadPoolExecutor", source)
+        self.assertIn('os.getenv("VIDEO_RENDER_WORKERS", "4")', source)
+        self.assertIn("executor.submit(", source)
+        self.assertIn('"--threads", "1"', source)
+        self.assertIn("timeout=45 * 60", source)
+        self.assertIn("executor.shutdown(wait=True, cancel_futures=True)", source)
 
     def test_pipeline_builds_word_level_captions_and_slower_voice(self):
         source = (ROOT / "free_pipeline.py").read_text()

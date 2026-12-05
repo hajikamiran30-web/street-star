@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from scripts.independent_code_audit import SECRET_PATTERNS, render_job_is_feature_branch_only
+from scripts.independent_code_audit import SECRET_PATTERNS, render_job_is_feature_branch_only, workflow_preserves_active_render
 
 
 class IndependentCodeAuditTests(unittest.TestCase):
@@ -18,6 +18,12 @@ class IndependentCodeAuditTests(unittest.TestCase):
     runs-on: ubuntu-latest
 """
         self.assertTrue(render_job_is_feature_branch_only(workflow))
+
+    def test_active_render_is_not_cancelled_by_a_new_push(self):
+        self.assertTrue(workflow_preserves_active_render("concurrency:\n  cancel-in-progress: false\n"))
+
+    def test_active_render_cancellation_is_rejected(self):
+        self.assertFalse(workflow_preserves_active_render("concurrency:\n  cancel-in-progress: true\n"))
 
     def test_expensive_render_cannot_run_from_main(self):
         workflow = """  full-preview-render:

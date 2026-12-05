@@ -215,7 +215,25 @@ def build_environment(seed, scene_index):
     return rng
 
 
-def setup_camera(scene, frame_end, scene_index):
+
+def select_camera_profile_index(narration, scene_index):
+    """Choose an A-quality 24-shot camera profile using B's action-led beat reading."""
+    beat = (narration or "").lower()
+    pools = (
+        (("whisper", "eyes", "reflection", "face", "remember", "afraid", "warning", "mirror"), (2, 10, 14)),
+        (("beneath", "reveals", "appears", "opens", "city", "temple", "emerges", "rises", "glows"), (0, 4, 8, 18, 22)),
+        (("run", "hurry", "chase", "escape", "flood", "explodes", "racing", "follows"), (1, 7, 15, 19)),
+        (("alone", "missing", "vanish", "silence", "forgets", "disappears", "lost"), (9, 23)),
+        (("hand", "key", "artifact", "scarab", "symbol", "lantern"), (6, 20)),
+        (("door", "through", "search", "corridor"), (12, 13)),
+    )
+    for keywords, profile_indices in pools:
+        if any(word in beat for word in keywords):
+            return profile_indices[scene_index % len(profile_indices)]
+    return scene_index % 24
+
+
+def setup_camera(scene, frame_end, scene_index, narration=""):
     # Portrait-safe camera blocking with 24 distinct, motivated shot compositions.
     # Every scene receives its own camera grammar instead of cycling six repeated angles.
     shots = [
@@ -246,7 +264,7 @@ def setup_camera(scene, frame_end, scene_index):
     ]
     if len(shots) != 24 or len({shot["name"] for shot in shots}) != 24:
         raise RuntimeError("Camera grammar requires 24 distinct shot profiles.")
-    shot = shots[scene_index % len(shots)]
+    shot = shots[select_camera_profile_index(narration, scene_index)]
     target = Vector(shot["target"])
     cam = bpy.data.objects.new("cinematic_camera_" + shot["name"], bpy.data.cameras.new("cinematic_lens_" + shot["name"]))
     bpy.context.collection.objects.link(cam)
@@ -469,7 +487,7 @@ def main():
         animate(mote, 1, (x, y, z - 0.25), frame_end, (x + rng.uniform(-0.25, 0.25), y, z + 0.45))
 
     setup_lighting(scene)
-    setup_camera(scene, frame_end, args.scene_index)
+    setup_camera(scene, frame_end, args.scene_index, args.narration)
     scene.frame_set(1)
     output_path = Path(args.output).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
