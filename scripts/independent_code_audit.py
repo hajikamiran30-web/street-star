@@ -36,7 +36,7 @@ def render_job_is_feature_branch_only(workflow: str) -> bool:
     )
     if not job:
         return False
-    condition = re.search(r"(?ms)^    if: >-\n(?P<expr>(?:^      .*\n?)+)", job.group("body"))
+    condition = re.search(r"(?m)^    if: >-\\n(?P<expr>(?:^      [^\\n]*\\n?)+)", job.group("body"))
     if not condition:
         return False
     normalized = " ".join(condition.group("expr").split())
