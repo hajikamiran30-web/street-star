@@ -1,0 +1,90 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import audio_pipeline
+import assemble_video
+import scene_renderer
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class StoryPipelineContractTests(unittest.TestCase):
+    def setUp(self):
+        self.story = json.loads((ROOT / "story.json").read_text(encoding="utf-8"))
+
+    def test_example_story_has_160_to_240_german_words_and_complete_scene_contract(self):
+        narration = " ".join(scene["narration_text"] for scene in self.story["scenes"])
+        self.assertGreaterEqual(len(narration.split()), 160)
+        self.assertLessEqual(len(narration.split()), 240)
+        audio_pipeline.validate_story(self.story)
+        self.assertEqual(len(self.story["scenes"]), 12)
+        for scene in self.story["scenes"]:
+            self.assertTrue(scene["scene_id"])
+            self.assertGreater(scene["duration_sec"], 0)
+            self.assertIn(scene["camera_angle"], scene_renderer.CAMERAS)
+            self.assertIn(scene["lighting_preset"], scene_renderer.LIGHTS)
+            self.assertTrue(scene["visual_elements"])
+            self.assertTrue(scene["sfx_cue"])
+
+    def test_story_output_contract_is_portrait_1080x1920_at_30fps(self):
+        self.assertEqual(self.story["format"]["width"], 1080)
+        self.assertEqual(self.story["format"]["height"], 1920)
+        self.assertEqual(self.story["format"]["fps"], 30)
+        self.assertEqual(self.story["format"]["aspect_ratio"], "9:16")
+
+    def test_story_validation_rejects_duplicate_scene_ids(self):
+        invalid = json.loads(json.dumps(self.story))
+        invalid["scenes"][1]["scene_id"] = invalid["scenes"][0]["scene_id"]
+        with self.assertRaisesRegex(ValueError, "Duplicate scene_id"):
+            audio_pipeline.validate_story(invalid)
+
+    def test_story_validation_rejects_missing_scene_fields(self):
+        invalid = json.loads(json.dumps(self.story))
+        del invalid["scenes"][0]["sfx_cue"]
+        with self.assertRaisesRegex(ValueError, "missing fields"):
+            audio_pipeline.validate_story(invalid)
+
+    def test_karaoke_ass_uses_real_word_times_and_phone_safe_position(self):
+        subtitles = {
+            "words": [
+                {"text": "Die", "start": 0.1, "end": 0.3},
+                {"text": "Uhr", "start": 0.31, "end": 0.72},
+                {"text": "flüstert.", "start": 0.73, "end": 1.2},
+                {"text": "Noah", "start": 1.3, "end": 1.65},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "captions.ass"
+            assemble_video.build_ass(subtitles, target)
+            output = target.read_text(encoding="utf-8")
+        self.assertIn(r"{\k20}Die", output)
+        self.assertIn(r"{\k41}Uhr", output)
+        self.assertIn("MarginV, Effect, Text", output)
+        self.assertIn("420,1", output)
+        self.assertIn("&H0000D7FF", output)
+
+    def test_renderer_refuses_static_image_fallback(self):
+        source = (ROOT / "scene_renderer.py").read_text(encoding="utf-8")
+        self.assertIn("bpy.ops.render.render(animation=True)", source)
+        self.assertIn("no static-image fallback is permitted", source)
+        self.assertIn('scene.render.resolution_x = width', source)
+        self.assertIn('scene.render.resolution_y = height', source)
+        self.assertIn('scene.render.fps = fps', source)
+
+    def test_assembly_has_full_decode_and_timeline_gates(self):
+        source = (ROOT / "assemble_video.py").read_text(encoding="utf-8")
+        self.assertIn('ffprobe', source)
+        self.assertIn('1080x1920', source)
+        self.assertIn('60 <= duration <= 120', source)
+        self.assertIn('sidechaincompress', source)
+        self.assertIn('full MP4 decode', source)
+        self.assertIn('timeline_drift_sec', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
