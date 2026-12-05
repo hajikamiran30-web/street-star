@@ -101,7 +101,9 @@ def verify_output(video: Path, expected_scene_duration: float,
 
 
 def assemble(workspace: Path, output: Path) -> dict[str, Any]:
-    story_path = Path("story.json")
+    story_path = workspace / "story.json"
+    if not story_path.is_file():
+        story_path = Path("story.json")
     story = json.loads(story_path.read_text(encoding="utf-8"))
     audio_dir, render_dir = workspace / "audio", workspace / "renders"
     manifest = json.loads((audio_dir / "audio_manifest.json").read_text(encoding="utf-8"))
