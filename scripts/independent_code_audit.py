@@ -41,7 +41,7 @@ def render_job_is_feature_branch_only(workflow: str) -> bool:
         return False
     normalized = " ".join(condition.group("expr").split())
     expected = (
-        "needs.independent-code-audit == 'success' "
+        "needs.independent-code-audit.result == 'success' "
         "&& github.ref == 'refs/heads/feature/fluid-character-animation' "
         "&& ( (github.event_name == 'workflow_dispatch' && inputs.full_preview == true) "
         "|| (github.event_name == 'push' && contains(github.event.head_commit.message, '[render-video]')) )"

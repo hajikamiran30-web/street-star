@@ -49,7 +49,7 @@ jobs:
     name: Optional full Blender/Ollama video render
     needs: independent-code-audit
     if: >-
-      needs.independent-code-audit == 'success' &&
+      needs.independent-code-audit.result == 'success' &&
       github.ref == 'refs/heads/feature/fluid-character-animation' &&
       (
         (github.event_name == 'workflow_dispatch' && inputs.full_preview == true) ||

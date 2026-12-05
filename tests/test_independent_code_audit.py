@@ -9,7 +9,7 @@ class IndependentCodeAuditTests(unittest.TestCase):
     def test_expensive_render_is_gated_to_feature_branch_and_explicit_opt_in(self):
         workflow = """  full-preview-render:
     if: >-
-      needs.independent-code-audit == 'success' &&
+      needs.independent-code-audit.result == 'success' &&
       github.ref == 'refs/heads/feature/fluid-character-animation' &&
       (
         (github.event_name == 'workflow_dispatch' && inputs.full_preview == true) ||
