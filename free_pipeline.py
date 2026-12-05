@@ -318,7 +318,7 @@ def render(title: str, scenes: list[dict], work: Path) -> Path:
     final=render_dir/"final.mp4"; srtarg=str(srt.resolve()).replace("\\","/").replace(":","\\:")
     master_crf = "16" if profile_name == "production" else "20"
     master_preset = "slow" if profile_name == "production" else "medium"
-    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:3:3:0.12,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=300'",
+    run_ffmpeg(["ffmpeg","-y","-i",str(raw),"-vf",f"scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:3:3:0.12,subtitles='{srtarg}':force_style='FontName=DejaVu Sans,FontSize=58,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=6,Shadow=2,Alignment=2,MarginV=60'",
       "-r","30","-c:v","libx264","-preset",master_preset,"-crf",master_crf,"-c:a","copy","-movflags","+faststart",str(final)])
     duration_probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
         "-of","default=noprint_wrappers=1:nokey=1",str(final)],check=True,capture_output=True,text=True)
