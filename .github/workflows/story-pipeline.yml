@@ -14,7 +14,7 @@ on:
         default: false
 
 concurrency:
-  group: german-story-pipeline-\${{ github.ref }}
+  group: german-story-pipeline-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -79,7 +79,7 @@ jobs:
           DRY_RUN: "1"
           ENABLE_PUBLISH: "0"
           TTS_PROVIDER: "local"
-          PIPER_MODEL_PATH: \${{ runner.temp }}/piper/de_DE-thorsten-medium.onnx
+          PIPER_MODEL_PATH: ${{ runner.temp }}/piper/de_DE-thorsten-medium.onnx
           ESPEAK_VOICE: "de"
           WHISPER_MODEL: "small"
           WHISPER_COMPUTE_TYPE: "int8"
@@ -89,7 +89,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: german-voxel-story-\${{ github.run_id }}
+          name: german-voxel-story-${{ github.run_id }}
           path: |
             output/final_video.mp4
             output/story_run/**
