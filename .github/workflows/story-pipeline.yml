@@ -123,7 +123,20 @@ jobs:
         run: |
           blender --version
           python scene_renderer.py --story story.json --scene-index 0 --profile preview --output output/preview_scene_01.mp4
-          ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of json output/preview_scene_01.mp4
+          python - <<'PY'
+          import json, subprocess
+          metadata = json.loads(subprocess.check_output([
+              "ffprobe", "-v", "error", "-select_streams", "v:0",
+              "-show_entries", "stream=width,height,r_frame_rate",
+              "-show_entries", "format=duration", "-of", "json",
+              "output/preview_scene_01.mp4"
+          ], text=True))
+          stream = metadata["streams"][0]
+          assert (stream["width"], stream["height"]) == (540, 960), stream
+          assert stream["r_frame_rate"] == "30/1", stream
+          assert float(metadata["format"]["duration"]) > 0
+          print(json.dumps(metadata, indent=2))
+          PY
       - name: Upload preview smoke-test evidence
         if: always()
         uses: actions/upload-artifact@v4
