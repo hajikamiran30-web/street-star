@@ -1,0 +1,97 @@
+name: German story video pipeline
+
+on:
+  push:
+    branches: [feature/fluid-character-animation]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      render_video:
+        description: "Run the complete Blender/TTS/FFmpeg story render"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: german-story-pipeline-\${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    name: Story pipeline contract and policy tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install test dependencies
+        run: python -m pip install requests
+      - name: Compile pipeline modules
+        run: python -m compileall -q audio_pipeline.py scene_renderer.py assemble_video.py build_video.py tests
+      - name: Run repository and story-pipeline tests
+        run: python -m unittest discover -s tests -v
+      - name: Audit repository diff and release policies
+        run: python scripts/independent_code_audit.py
+
+  full-story-render:
+    name: Full German 9:16 voxel story render
+    needs: contract-tests
+    if: >-
+      needs.contract-tests.result == 'success' &&
+      (
+        (github.event_name == 'push' && contains(github.event.head_commit.message, '[story-pipeline-render]')) ||
+        (github.event_name == 'workflow_dispatch' && inputs.render_video == true)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender, FFmpeg and local speech tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender ffmpeg espeak-ng fonts-dejavu-core libegl1 libgl1 libxrender1 libxfixes3 libxi6 libxkbcommon0 libsm6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pipeline dependencies
+        run: python -m pip install --upgrade pip -r requirements.txt
+      - name: Download optional German Piper neural voice
+        run: |
+          mkdir -p "$RUNNER_TEMP/piper"
+          python -m piper.download_voices de_DE-thorsten-medium --data-dir "$RUNNER_TEMP/piper" || true
+      - name: Verify render tools and local German voice fallback
+        run: |
+          blender --version
+          ffmpeg -version
+          espeak-ng --voices=de
+      - name: Render the story (dry run, publishing disabled)
+        env:
+          DRY_RUN: "1"
+          ENABLE_PUBLISH: "0"
+          TTS_PROVIDER: "local"
+          PIPER_MODEL_PATH: \${{ runner.temp }}/piper/de_DE-thorsten-medium.onnx
+          ESPEAK_VOICE: "de"
+          WHISPER_MODEL: "small"
+          WHISPER_COMPUTE_TYPE: "int8"
+          OMP_NUM_THREADS: "2"
+        run: python build_video.py --story story.json --workspace output/story_run --output output/final_video.mp4
+      - name: Upload final video and all stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: german-voxel-story-\${{ github.run_id }}
+          path: |
+            output/final_video.mp4
+            output/story_run/**
+          if-no-files-found: warn
+          retention-days: 7
