@@ -259,6 +259,47 @@ def setup_camera(scene, frame_end, scene_index):
         cam.keyframe_insert(data_path="location", frame=frame)
         cam.keyframe_insert(data_path="rotation_euler", frame=frame)
     return cam
+def setup_camera_challenger(scene, frame_end, scene_index, narration=""):
+    """Action-led camera grammar for System B; System A remains the default baseline."""
+    beat = (narration or "").lower()
+    if any(word in beat for word in ("whisper", "eyes", "reflection", "face", "remember")):
+        shot = "close"
+    elif any(word in beat for word in ("beneath", "reveals", "appears", "opens", "city", "temple")):
+        shot = "reveal"
+    elif any(word in beat for word in ("run", "hurry", "chase", "escape", "flood", "explodes")):
+        shot = "tracking"
+    elif any(word in beat for word in ("alone", "missing", "vanish", "silence", "forgets")):
+        shot = "isolation"
+    else:
+        shot = ("wide", "low", "over-shoulder", "tracking", "close", "reveal")[scene_index % 6]
+    profiles = {
+        "wide": {"target": (0.0, 0.6, 1.65), "offset": (0.0, -13.5, 5.2), "lens": 39},
+        "low": {"target": (0.0, 0.1, 1.9), "offset": (-3.4, -10.5, 2.45), "lens": 52},
+        "over-shoulder": {"target": (0.0, 0.45, 1.8), "offset": (2.4, -7.2, 3.2), "lens": 58},
+        "tracking": {"target": (0.0, 0.0, 1.55), "offset": (-4.2, -10.0, 3.4), "lens": 48},
+        "close": {"target": (0.0, -0.12, 2.05), "offset": (0.0, -6.8, 2.75), "lens": 68},
+        "reveal": {"target": (0.0, 1.1, 2.1), "offset": (0.0, -14.5, 6.4), "lens": 43},
+        "isolation": {"target": (0.0, 0.0, 1.7), "offset": (3.8, -14.0, 4.8), "lens": 45},
+    }
+    profile = profiles[shot]
+    target = Vector(profile["target"])
+    ox, oy, oz = profile["offset"]
+    direction = -1 if scene_index % 2 else 1
+    drift = 0.65 + (scene_index % 3) * 0.18
+    start = (ox - direction * drift, oy - 0.5, oz + 0.18)
+    middle = (ox, oy, oz)
+    end = (ox + direction * drift, oy + 0.65, oz - 0.12)
+    cam = bpy.data.objects.new("system_b_action_camera", bpy.data.cameras.new("system_b_action_lens"))
+    bpy.context.collection.objects.link(cam)
+    cam.data.lens = profile["lens"]
+    scene.camera = cam
+    for frame, location in ((1, start), (max(2, frame_end // 2), middle), (frame_end, end)):
+        cam.location = location
+        cam.rotation_euler = (target - Vector(location)).to_track_quat("-Z", "Y").to_euler()
+        cam.keyframe_insert(data_path="location", frame=frame)
+        cam.keyframe_insert(data_path="rotation_euler", frame=frame)
+    return cam
+
 def setup_lighting(scene):
     world = bpy.data.worlds.new("desert_twilight") if not bpy.data.worlds else bpy.data.worlds[0]
     scene.world = world
@@ -469,7 +510,13 @@ def main():
         animate(mote, 1, (x, y, z - 0.25), frame_end, (x + rng.uniform(-0.25, 0.25), y, z + 0.45))
 
     setup_lighting(scene)
-    setup_camera(scene, frame_end, args.scene_index)
+    variant = os.getenv("SYSTEM_VARIANT", "A").strip().upper()
+    if variant == "B":
+        setup_camera_challenger(scene, frame_end, args.scene_index, args.narration)
+    elif variant == "A":
+        setup_camera(scene, frame_end, args.scene_index)
+    else:
+        raise RuntimeError(f"Unknown SYSTEM_VARIANT: {variant}. Expected A or B.")
     scene.frame_set(1)
     output_path = Path(args.output).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)

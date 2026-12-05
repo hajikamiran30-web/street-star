@@ -1,9 +1,9 @@
 name: Validate free video pipeline
 on:
   push:
-    branches: [main, feature/fluid-character-animation]
+    branches: [main, feature/fluid-character-animation, experiment/tiktok-system-b-quality-lab]
   pull_request:
-    branches: [main]
+    branches: [main, feature/fluid-character-animation]
   workflow_dispatch:
     inputs:
       full_preview:

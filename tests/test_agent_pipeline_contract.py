@@ -106,6 +106,14 @@ class AgentPipelineContractTests(unittest.TestCase):
         self.assertIn('"name": "three_quarter_orbit"', source)
         self.assertIn('"name": "symmetrical_closing"', source)
 
+    def test_system_b_uses_action_led_camera_with_shared_render_profile(self):
+        source = (ROOT / "voxel_render.py").read_text()
+        self.assertIn("def setup_camera_challenger", source)
+        self.assertIn('variant = os.getenv("SYSTEM_VARIANT", "A")', source)
+        self.assertIn('if variant == "B":', source)
+        self.assertIn("setup_camera_challenger(scene, frame_end, args.scene_index, args.narration)", source)
+        self.assertIn('"production": {"width": 900, "height": 1600, "samples": 48', source)
+        self.assertIn("scene.render.fps = 30", source)
     def test_pipeline_builds_word_level_captions_and_slower_voice(self):
         source = (ROOT / "free_pipeline.py").read_text()
         self.assertIn('PIPER_MODEL', source)
