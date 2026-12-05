@@ -37,6 +37,12 @@ class StoryPipelineContractTests(unittest.TestCase):
         self.assertEqual(self.story["format"]["fps"], 30)
         self.assertEqual(self.story["format"]["aspect_ratio"], "9:16")
 
+    def test_renderer_has_separate_preview_and_production_profiles(self):
+        source = (ROOT / "scene_renderer.py").read_text(encoding="utf-8")
+        self.assertIn('"production": (900, 1600, 48)', source)
+        self.assertIn('"preview": (540, 960, 8)', source)
+        self.assertIn('choices=("preview", "production")', source)
+
     def test_story_validation_rejects_duplicate_scene_ids(self):
         invalid = json.loads(json.dumps(self.story))
         invalid["scenes"][1]["scene_id"] = invalid["scenes"][0]["scene_id"]
