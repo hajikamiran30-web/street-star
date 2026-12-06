@@ -51,6 +51,25 @@ class StoryPipelineContractTests(unittest.TestCase):
         self.assertIn("64 <= duration <= 70", assembly)
         self.assertIn('choices=("preview", "production")', source)
 
+    def test_camera_motion_is_shot_motivated_and_not_one_repeated_drift(self):
+        start = (0.0, -8.0, 3.0)
+        target = (0.0, 0.0, 2.0)
+        paths = {
+            shot: scene_renderer.camera_path_for(shot, start, target)
+            for shot in scene_renderer.CAMERAS
+        }
+        self.assertEqual(len(paths), 8)
+        self.assertEqual(len({path[-1] for path in paths.values()}), len(paths))
+        for path in paths.values():
+            self.assertEqual(len(path), 3)
+            self.assertNotEqual(path[0], path[-1])
+        distance = lambda point: sum((point[i] - target[i]) ** 2 for i in range(3)) ** 0.5
+        self.assertLess(distance(paths["close_up"][-1]), distance(start))
+        self.assertLess(distance(paths["macro_reveal"][-1]), distance(start))
+        self.assertGreater(distance(paths["wide_emotional"][-1]), distance(start))
+        orbit_radius = distance(start)
+        self.assertAlmostEqual(distance(paths["orbit_close"][-1]), orbit_radius, places=5)
+
     def test_story_validation_rejects_duplicate_scene_ids(self):
         invalid = json.loads(json.dumps(self.story))
         invalid["scenes"][1]["scene_id"] = invalid["scenes"][0]["scene_id"]
