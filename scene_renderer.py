@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -36,6 +37,48 @@ CAMERAS = {
     "low_tracking": ((-1.0, -10.0, 1.5), (0.0, 0.0, 1.8), 48),
     "wide_emotional": ((0.0, -13.0, 5.0), (0.0, 0.0, 1.8), 40),
 }
+
+
+def camera_path_for(
+    shot: str,
+    start: tuple[float, float, float],
+    target: tuple[float, float, float],
+) -> tuple[tuple[float, float, float], ...]:
+    """Return a restrained, shot-motivated three-point camera move.
+
+    The motion system follows the beat's shot grammar: close-ups push in,
+    tracking shots travel laterally, flashbacks crane, orbit shots arc, and
+    emotional wides breathe outward. This keeps motion purposeful rather than
+    repeating the same diagonal drift in every scene.
+    """
+    sx, sy, sz = start
+    tx, ty, tz = target
+    if shot == "close_up":
+        end = (tx + (sx - tx) * 0.90, ty + (sy - ty) * 0.90,
+               tz + (sz - tz) * 0.90)
+    elif shot == "wide_tracking":
+        end = (sx + 1.00, sy + 0.18, sz + 0.06)
+    elif shot == "over_shoulder":
+        end = (sx - 0.72, sy + 0.16, sz + 0.04)
+    elif shot == "flashback_grid":
+        end = (sx + 0.12, sy + 0.18, sz + 0.62)
+    elif shot == "orbit_close":
+        angle = math.radians(9.0)
+        dx, dy = sx - tx, sy - ty
+        end = (tx + dx * math.cos(angle) - dy * math.sin(angle),
+               ty + dx * math.sin(angle) + dy * math.cos(angle), sz + 0.08)
+    elif shot == "macro_reveal":
+        end = (tx + (sx - tx) * 0.82, ty + (sy - ty) * 0.82,
+               tz + (sz - tz) * 0.82)
+    elif shot == "low_tracking":
+        end = (sx + 0.82, sy + 0.12, sz + 0.015)
+    elif shot == "wide_emotional":
+        end = (tx + (sx - tx) * 1.08, ty + (sy - ty) * 1.08,
+               tz + (sz - tz) * 1.08 + 0.10)
+    else:
+        raise ValueError(f"Unknown camera shot: {shot}")
+    middle = tuple((a + b) / 2.0 for a, b in zip(start, end))
+    return (start, middle, end)
 
 
 def material(name: str, color: tuple[float, float, float], metallic: float = 0.0,
@@ -152,10 +195,8 @@ def camera_for(scene: Any, shot: str, frames: int) -> None:
     bpy.context.collection.objects.link(cam)
     data.lens = lens
     scene.camera = cam
-    end = (start[0] + 0.65, start[1] + 0.45, start[2] + 0.18)
-    middle = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2,
-              (start[2] + end[2]) / 2)
-    for frame, location in ((1, start), (max(2, frames // 2), middle), (frames, end)):
+    keyframes = (1, max(2, frames // 2), frames)
+    for frame, location in zip(keyframes, camera_path_for(shot, start, target)):
         cam.location = location
         cam.rotation_euler = (Vector(target) - Vector(location)).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert(data_path="location", frame=frame)
