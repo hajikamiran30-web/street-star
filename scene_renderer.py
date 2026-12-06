@@ -66,7 +66,7 @@ def camera_path_for(
         angle = math.radians(9.0)
         dx, dy = sx - tx, sy - ty
         end = (tx + dx * math.cos(angle) - dy * math.sin(angle),
-               ty + dx * math.sin(angle) + dy * math.cos(angle), sz + 0.08)
+               ty + dx * math.sin(angle) + dy * math.cos(angle), sz)
     elif shot == "macro_reveal":
         end = (tx + (sx - tx) * 0.82, ty + (sy - ty) * 0.82,
                tz + (sz - tz) * 0.82)
