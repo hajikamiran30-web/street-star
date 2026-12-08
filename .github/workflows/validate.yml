@@ -41,7 +41,14 @@ jobs:
 
   full-preview-render:
     name: Optional full Blender/Ollama preview
-    if: github.event_name == 'workflow_dispatch' && inputs.full_preview == true
+    needs: independent-code-audit
+    if: >-
+      needs.independent-code-audit.result == 'success' &&
+      github.ref == 'refs/heads/feature/fluid-character-animation' &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.full_preview == true) ||
+        (github.event_name == 'push' && contains(github.event.head_commit.message, '[render-video]'))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
