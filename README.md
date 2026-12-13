@@ -7,7 +7,7 @@ Automated English-language Egyptian mythology/mystery short videos for the TikTo
 The free-first GitHub Actions worker now uses one unified, action-led Blender renderer for real voxel/block-world 3D scenes. It combines the 24-shot cinematic camera library with beat-aware framing and renders isolated scenes in parallel (up to four Blender workers, one thread each):
 1. Ollama attempts an original 24-scene, 67-second mystery; three curated 12-beat fallback stories are deterministically expanded into 24 distinct visual beats without repeating narration if the small local model returns invalid output.
 2. Scene planning creates exactly 24 distinct visual beats across approximately 67 seconds, with consistent character descriptions and varied camera/set prompts.
-3. Blender builds actual block-world 3D geometry and articulated character rigs, rendering native 30 fps at a CI-feasible 540×960 source profile with 8 Eevee samples; FFmpeg upscales to a 1080×1920 vertical master.
+3. Blender builds actual block-world 3D geometry and articulated character rigs at native 30 fps. Pull-request preview uses 540×960 / 8 Eevee samples; scheduled production uses 900×1600 / 48 samples before finishing to a 1080×1920 vertical master.
 4. Piper creates local neural narration; Faster-Whisper aligns each spoken word for timed yellow captions with a heavy black outline.
 5. Technical QA checks duration, streams, resolution, frame rate, captions, and full-file decoding. Four text specialists and an image-capable reviewer inspect the render concurrently; the release gate blocks publishing unless all required reviews pass.
 6. Only after the release gate passes is the video uploaded as a GitHub Release asset and queued to Buffer. Queueing is not proof of TikTok publication.
