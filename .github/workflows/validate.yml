@@ -16,7 +16,7 @@ on:
         required: false
         type: choice
         options: [A, B]
-        default: A
+        default: B
       render_profile:
         description: "Preview is a smoke test; production is the quality master"
         required: false
@@ -91,7 +91,7 @@ jobs:
           DRY_RUN: "1"
           ENABLE_PUBLISH: "0"
           VIDEO_RENDER_PROFILE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[production]') && 'production' || inputs.render_profile || 'preview' }}
-          SYSTEM_VARIANT: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[system-b]') && 'B' || inputs.system_variant || 'A' }}
+          SYSTEM_VARIANT: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[system-b]') && 'B' || inputs.system_variant || 'B' }}
           REQUIRE_3D: "1"
           PIPER_MODEL: en_US-john-medium
           PIPER_DATA_DIR: ${{ runner.temp }}/piper
