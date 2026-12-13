@@ -15,7 +15,7 @@ on:
 # Fast checks run for every push and pull request. The expensive render is opt-in.
 concurrency:
   group: validate-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   independent-code-audit:
